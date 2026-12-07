@@ -75,6 +75,16 @@ collection is read from the URL, so the active sidebar item follows routing.
 `CollectionsRelationalProvider` lets relational fields (`ListO2M`, `ListM2M`,
 `ListM2A`) open their create, select, and edit dialogs anywhere in the module.
 
+The module sits outside the `app/[lang]/(authenticated)/` route group, so it
+does not inherit that group's layout. The layout therefore mounts
+`DaaSProviderWrapper` itself, which gives every call the session token (on an
+Engine project it also routes calls through the app's `/api` proxies). If a
+parent layout already mounts a `DaaSProvider`, for example because you moved
+the folder under `(authenticated)/`, the layout reuses it instead of nesting a
+second one. If you write your own content layout, keep this: without a
+provider, calls go out with no token and fail with
+`401 - No token provided.`
+
 ```tsx filename="app/[lang]/content/layout.tsx" copy
 "use client";
 
@@ -87,12 +97,21 @@ import { ContentLayout } from '@/components/ui/content-layout';
 import { ContentNavigation } from '@/components/ui/content-navigation';
 import { CollectionsRelationalProvider } from '@/components/ui/collection-form';
 import { useCollections } from '@/lib/buildpad/hooks';
+import { useDaaSContextOptional } from '@/lib/buildpad/services';
+import { DaaSProviderWrapper } from '@/components/DaaSProviderWrapper';
 
 export default function ContentModuleLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Reuse a DaaSProvider mounted by a parent layout; otherwise mount one here.
+  const existing = useDaaSContextOptional();
+  const shell = <ContentShell>{children}</ContentShell>;
+  return existing ? shell : <DaaSProviderWrapper>{shell}</DaaSProviderWrapper>;
+}
+
+function ContentShell({ children }: { children: React.ReactNode }) {
   const router = useLocaleRouter();
   const { t } = useI18n();
   const pathname = usePathname();

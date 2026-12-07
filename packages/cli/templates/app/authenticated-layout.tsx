@@ -1,7 +1,8 @@
 /**
  * Authenticated Route-Group Layout
  *
- * Wraps all authenticated pages (e.g. /content/*, /select-scope) with
+ * Wraps the pages under app/[lang]/(authenticated)/ (e.g. /select-scope and
+ * the route modules: /files, /users, /forms, /workflows, /cron, ...) with
  * DaaSProvider and ScopeProvider, and with CollectionsRelationalProvider, which
  * supplies CollectionForm / CollectionList / VForm to relational fields
  * (ListO2M, ListM2M, ListM2A) rendered outside a CollectionForm -- e.g. a
@@ -9,6 +10,9 @@
  * components on demand, so pages that never open a relational dialog do not
  * bundle them. Without it such fields show an alert and hide create / select /
  * edit.
+ *
+ * The content module (/content/*) installs at app/[lang]/content/, outside
+ * this group, and mounts DaaSProviderWrapper itself in its own layout.
  *
  * This layout lives at  app/(authenticated)/layout.tsx  so that it mounts
  * fresh every time a user logs in and unmounts cleanly on logout.

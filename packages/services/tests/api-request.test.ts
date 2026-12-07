@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { apiRequest, ApiRequestError } from '../src/api-request';
+import { apiRequest, ApiRequestError, NO_PROVIDER_HINT, resetNoProviderWarning } from '../src/api-request';
 
 vi.mock('../src/daas-context', () => ({
   buildApiUrl: (path: string) => `https://daas.test${path}`,
@@ -108,5 +108,45 @@ describe('apiRequest on a 401', () => {
 
     expect((error as ApiRequestError).status).toBe(401);
     expect(renewToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('apiRequest with no DaaSProvider mounted', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    resetNoProviderWarning();
+  });
+
+  it('names the missing provider on a 401 and logs it once', async () => {
+    respond(401, '{"errors":[{"message":"No token provided.","extensions":{"code":"UNAUTHENTICATED"}}]}');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const error = (await apiRequest('/api/fields/tasks').catch((e: unknown) => e)) as ApiRequestError;
+    await apiRequest('/api/collections').catch(() => {});
+
+    expect(error.status).toBe(401);
+    expect(error.message).toBe('API error: 401 - {"errors":[{"message":"No token provided.","extensions":{"code":"UNAUTHENTICATED"}}]}');
+    expect(error.hint).toBe(NO_PROVIDER_HINT);
+    expect(NO_PROVIDER_HINT).toMatch(/DaaSProvider/);
+    expect(NO_PROVIDER_HINT).toMatch(/authenticated layout/);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(String(log.mock.calls[0][0])).toContain('/api/fields/tasks');
+  });
+
+  it('adds no hint when a config was given', async () => {
+    respond(401, '{}');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const error = (await apiRequest('/api/items/posts', { daasConfig: { url: 'https://daas.test', token: 'static' } }).catch((e: unknown) => e)) as ApiRequestError;
+
+    expect(error.hint).toBeNull();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('adds no hint to other statuses', async () => {
+    respond(403, '{}');
+    const error = (await apiRequest('/api/items/posts').catch((e: unknown) => e)) as ApiRequestError;
+    expect(error.hint).toBeNull();
   });
 });
