@@ -1,5 +1,16 @@
 # @buildpad/ui-interfaces
 
+## 3.12.0
+
+### Patch Changes
+
+- 3b5c4c1: Raise DOMPurify to 3.5 (GHSA SAFE_FOR_TEMPLATES bypass via nested `<form>`, fixed in 3.5.0), used by the block editor and map inputs to sanitize HTML.
+- Updated dependencies [edd6248]
+  - @buildpad/services@3.12.0
+  - @buildpad/hooks@3.12.0
+  - @buildpad/types@3.12.0
+  - @buildpad/utils@3.12.0
+
 ## 3.11.0
 
 ### Patch Changes

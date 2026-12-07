@@ -1,5 +1,11 @@
 # @buildpad/utils
 
+## 3.12.0
+
+### Patch Changes
+
+- @buildpad/types@3.12.0
+
 ## 3.11.0
 
 ### Patch Changes

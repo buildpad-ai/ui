@@ -1,5 +1,18 @@
 # @buildpad/ui-cron
 
+## 3.12.0
+
+### Patch Changes
+
+- Updated dependencies [edd6248]
+- Updated dependencies [3b5c4c1]
+  - @buildpad/services@3.12.0
+  - @buildpad/ui-interfaces@3.12.0
+  - @buildpad/hooks@3.12.0
+  - @buildpad/ui-table@3.12.0
+  - @buildpad/types@3.12.0
+  - @buildpad/utils@3.12.0
+
 ## 3.11.0
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @buildpad/ui-collections
 
+## 3.12.0
+
+### Patch Changes
+
+- Updated dependencies [edd6248]
+  - @buildpad/services@3.12.0
+  - @buildpad/ui-table@3.12.0
+  - @buildpad/types@3.12.0
+  - @buildpad/ui-form@3.12.0
+  - @buildpad/utils@3.12.0
+
 ## 3.11.0
 
 ### Minor Changes
