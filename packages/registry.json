@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-11-25T07:30:14.693Z",
+  "generatedAt": "2026-12-07T04:31:14.420Z",
   "version": "3.11.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -627,7 +627,7 @@
         {
           "source": "services/src/api-request.ts",
           "target": "lib/buildpad/services/api-request.ts",
-          "sourceSha256": "39f1b364ca23873527ae14d79c4a6cff3f59e59884f8b522fddc1563549c2c35"
+          "sourceSha256": "06451e60ddbccec1440769014199253516e9b84eb3d1ba4d7e13e1f946d8ddbc"
         },
         {
           "source": "services/src/fields.ts",
@@ -1132,7 +1132,7 @@
         {
           "source": "cli/templates/app/authenticated-layout.tsx",
           "target": "app/[lang]/(authenticated)/layout.tsx",
-          "sourceSha256": "72e329b9fa1a557ae6fbe78b163cb8d77cd9482fe42ea50e1ccdc7b6780dfd31"
+          "sourceSha256": "24df7fd48dd9ce3fbf689d07fab54a2dbbe1b5388d887f139154eb82b555dcc6"
         }
       ],
       "internalDependencies": [
@@ -1300,7 +1300,7 @@
         {
           "source": "cli/templates/app/authenticated-layout.tsx",
           "target": "app/[lang]/(authenticated)/layout.tsx",
-          "sourceSha256": "72e329b9fa1a557ae6fbe78b163cb8d77cd9482fe42ea50e1ccdc7b6780dfd31"
+          "sourceSha256": "24df7fd48dd9ce3fbf689d07fab54a2dbbe1b5388d887f139154eb82b555dcc6"
         }
       ],
       "internalDependencies": [
@@ -1324,7 +1324,7 @@
         {
           "source": "cli/templates/app/content/layout.tsx",
           "target": "app/[lang]/content/layout.tsx",
-          "sourceSha256": "9b847c0d67a6ff16d69fb05e412f7e29498c9e2d074beec841fc00404fe90821"
+          "sourceSha256": "2963fba946540ce5f59d2a7094fd141717bafbd029a861d394d268fbe4315744"
         },
         {
           "source": "cli/templates/app/content/page.tsx",

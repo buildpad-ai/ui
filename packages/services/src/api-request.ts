@@ -39,6 +39,11 @@ export class ApiRequestError extends Error {
    * (not JSON, or another shape).
    */
   readonly detail: string | null;
+  /**
+   * Why the request probably failed, when the cause is on the app's side
+   * rather than the backend's (e.g. no DaaSProvider is mounted); else null.
+   */
+  hint: string | null = null;
 
   constructor(status: number, body: string) {
     super(`API error: ${status} - ${body}`);
@@ -61,6 +66,24 @@ export class ApiRequestError extends Error {
     const sentence = candidates.find((c): c is string => typeof c === 'string' && c.trim() !== '');
     this.detail = sentence ?? null;
   }
+}
+
+/** Explains a 401 from a request made while no DaaSProvider was mounted. */
+export const NO_PROVIDER_HINT =
+  'No DaaSProvider is mounted, so this request was sent without a session token. ' +
+  'The page is probably outside the authenticated layout (app/[lang]/(authenticated)/layout.tsx): ' +
+  'wrap it, or its layout, in <DaaSProviderWrapper>.';
+
+let warnedNoProvider = false;
+function warnNoProvider(path: string) {
+  if (warnedNoProvider) return;
+  warnedNoProvider = true;
+  console.error(`[buildpad] ${path} returned 401. ${NO_PROVIDER_HINT}`);
+}
+
+/** Test helper: lets the next no-provider 401 log again. */
+export function resetNoProviderWarning() {
+  warnedNoProvider = false;
 }
 
 /**
@@ -106,7 +129,14 @@ export async function apiRequest<T = unknown>(
 
   if (!response.ok) {
     const error = await response.text();
-    throw new ApiRequestError(response.status, error);
+    const apiError = new ApiRequestError(response.status, error);
+    // No config at all means no DaaSProvider has mounted (and none was passed), so the call went
+    // out with no token. Name that cause instead of leaving a bare "No token provided." 401.
+    if (response.status === 401 && !effectiveConfig) {
+      apiError.hint = NO_PROVIDER_HINT;
+      warnNoProvider(path);
+    }
+    throw apiError;
   }
 
   // Handle 204 No Content (e.g. DELETE responses)
