@@ -4,3 +4,6 @@ packages:
 
 patchedDependencies:
   nextra-theme-docs@4.6.1: patches/nextra-theme-docs@4.6.1.patch
+
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
