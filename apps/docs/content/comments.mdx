@@ -32,7 +32,7 @@ at any depth, and lets them react with an emoji.
 - **Safe text.** A comment is drawn as React nodes only. Anything that is not
   one of the marks stays plain text, so a comment cannot inject markup.
 
-![CommentsKit on a ticket — a thread four levels deep with reactions, a bulleted reply and the comment box (from the Comments Storybook)](/comments-thread.png)
+![CommentsKit on a ticket — a thread four levels deep with picture thumbnails, @mention chips, reactions, a bulleted reply and the comment box (from the Comments Storybook)](/comments-thread.png)
 
 <Callout type="info">
 This version covers threads, formatting, emoji, @mentions, pictures and reactions on
@@ -169,8 +169,27 @@ Comments are **immutable by default**: a correction is a new reply.
 | `focusId` | Scroll to and highlight a comment (from a `?comment=` link) |
 | `newIds` | Comments to mark **New** |
 | `title` | Replaces the heading |
+| `headingLevel` | `2` to `6`: the level of the heading (`h2` … `h6`), to fit the page the kit sits in. Default `2` |
 | `onError` | Called after a failed load, save, reaction or delete, besides the message the kit shows |
 | `translations` | Overrides for the strings |
+
+### Accessibility
+
+- **Keyboard.** Every control is a button. The emoji and reaction pickers, opened
+  from the keyboard, take focus and give it back on <kbd>Esc</kbd> (opened with the
+  mouse, the emoji picker leaves focus in the comment box so the selection
+  survives). When the control in focus goes away — the delete confirmation opens,
+  an editor or reply box closes, a comment is deleted — focus lands on the control
+  that belongs to the moment, never on the page. The box is read-only while it
+  saves, not disabled, so <kbd>Ctrl</kbd> <kbd>Enter</kbd> does not lose focus.
+- **Screen readers.** The kit is a `section` labelled by its heading (set its level
+  with `headingLevel`). Loading, a picture uploading, a refused or failed upload, a
+  copied link and paging in the picture viewer are announced as status or alert
+  messages. The delete confirmation is an `alertdialog`; reaction chips and emoji
+  categories are toggle buttons (`aria-pressed`).
+- **Contrast and motion.** Muted and accent text reaches 4.5:1 in light and dark,
+  and the upload pulse and the scroll to a linked comment respect
+  `prefers-reduced-motion`.
 
 ### Other column names
 

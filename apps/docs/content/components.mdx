@@ -25,6 +25,15 @@ description: Quick reference for all available components, their CLI commands, a
 | `comments` | `buildpad add comments` | Comments for any record — threads with replies at any depth, a comment box with formatting and an emoji picker, one-click reactions ([recipe](/comments)) |
 | `save-options` | `buildpad add save-options` | Dropdown menu for save actions |
 
+## API Routes
+
+Lib modules installed by `init` / `bootstrap` (or `buildpad add`), not React components.
+
+| Name | Command | Description |
+|---|---|---|
+| `api-routes` | `buildpad add api-routes` | Supabase auth routes (login, logout, callback, user), DaaS proxy routes (fields, items, relations, files), `DaaSProviderWrapper` and the authenticated route-group layout, under `app/[lang]` |
+| `api-routes-engine` | `buildpad add api-routes` on an Engine project | The same routes for an Engine project (`.buildpad/project.json` backend `"engine"`): every browser call goes through the app's own `/api` routes, which forward the session's access token to the Engine as Bearer; a catch-all `app/api/[...path]` forwards every other `/api` path. Replaces `api-routes` |
+
 ## Input Components
 
 | Name | Command |
