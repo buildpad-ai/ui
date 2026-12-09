@@ -75,6 +75,45 @@ Bearer (the Engine accepts no cookie session and no credentialed cross-origin re
 It replaces an unmodified `api-routes`. Installing `api-routes-engine` by name on a project
 whose backend is Supabase is refused.
 
+### XAppHub sign-in at customer hosts
+
+When `.buildpad/project.json` also says `"tenancy": "customer-tenants"`,
+`buildpad add external-oauth` installs **`external-oauth-engine-customers`** instead of
+`external-oauth-engine`. Each person signs in to the customer whose host the request came
+to, `<slug>.<customer domain>`, not to the Blueprint tenant:
+
+- `lib/oauth/tenant.ts` reads the host (the first `x-forwarded-host` entry, else `host`)
+  and looks the slug up in `lib/customer-hosts.ts`. Set `CUSTOMER_HOST_SUFFIX` there to the
+  customer domain.
+- The sign-in start route answers 404 for a customer host it does not know, before any
+  redirect, and sends the person back to that host's own origin. The callback resolves the
+  host again and sends that customer's tenant id as `X-Tenant-Id` (the Blueprint on the
+  bare host).
+- The slug map comes from the server variable **`BUILDPAD_CUSTOMER_HOSTS`**, JSON
+  `{ "<slug>": "<tenant id>" }`. The Platform writes it on each Amplify branch when a member
+  presses **Update and redeploy** on the Customers page: Development's customers on `main`,
+  Production's on `production`. It is server-only, never `NEXT_PUBLIC_`. A missing or
+  unparsable value is the empty map, so every customer host answers 404.
+- `add` writes the variable into `.env.production` in your `amplify.yml`, beside the
+  `BUILDPAD_ONBOARDING_KEY` line; with no such step it prints the line to add:
+
+  ```yaml
+  - '[ -z "$BUILDPAD_CUSTOMER_HOSTS" ] || echo "BUILDPAD_CUSTOMER_HOSTS=$BUILDPAD_CUSTOMER_HOSTS" >> .env.production'
+  ```
+
+Before installing it, a project Admin confirms XAppHub sign-in at customers on the
+Platform's Customers page, and each customer's callback URL is registered in XAppHub (the
+Connectors page lists them). Until then each customer's Engine refuses the sign-in.
+
+`lib/customer-hosts.ts` is written once and never overwritten by `add --overwrite` or
+`upgrade`. An app installed with 3.9.0 keeps its hand-filled map: to switch to the variable,
+note your `CUSTOMER_HOST_SUFFIX`, delete the file and run
+`npx buildpad upgrade external-oauth-engine-customers`, then set the suffix again and add the
+`amplify.yml` line by hand. Use `upgrade`, not `add`: a module named to `add` is copied over
+your edits to its other files. `upgrade` never switches modules; on a customer-tenants
+project that still has `external-oauth-engine` it prints the `add` command that does. The
+`scope` mode, and a project with no `tenancy`, keep `external-oauth-engine` unchanged.
+
 ## Import Transformation
 
 When components are copied to your project, all internal imports are automatically transformed:

@@ -271,6 +271,16 @@ the install steps; in short: edit `CONFIG` at the top of the service, expose `AP
 - **Everyone is emailed at once.** Mentions are sent in parallel, so a slow mail server cannot run out
   the service's time limit partway down the list.
 
+### In-app notifications too
+
+With the [Notifications module](/notifications) installed, the same service can also put each
+mention and reply in the person's bell. Set `CONFIG.inAppNotifications: true` (off by default), and
+`CONFIG.notificationsService` if your notifications service is not named `notifications`. The same
+people are notified, under the same access rule; someone with no email that can receive mail still
+gets the bell notification. A row for someone the service emails is stored as already emailed, so the
+notifications digest does not email it twice. Use this **or** the Notifications module's own comment
+hooks, not both, or everyone is notified twice.
+
 <Callout type="warning">
 These files were tested by running them in a sandbox built like the DaaS's own, against fake
 services, with deliberate bugs to prove the tests fail when they should. They have **not** been run
