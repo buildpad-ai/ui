@@ -244,6 +244,69 @@ export interface FormsTranslations {
     cancel: string;
     submit: string;
   };
+  /** Published versions, submission drafts, read-only/print view, permission by state */
+  formVersions: {
+    publish: string;
+    saveDraft: string;
+    tabs: { versions: string; permissions: string };
+    status: {
+      /** {version} */
+      draftCurrent: string;
+      draftOnly: string;
+    };
+    publishModal: {
+      /** {version} */
+      title: string;
+      effectiveDate: { label: string; description: string };
+      note: { label: string; placeholder: string };
+      cancel: string;
+      confirm: string;
+    };
+    notify: {
+      /** {version} {name} */
+      published: { title: string; message: string };
+      publishFailed: { title: string };
+      /** {count} */
+      permissionConflicts: { title: string; message: string };
+      draftSaved: { title: string; message: string };
+      draftSaveFailed: { title: string };
+    };
+    problems: {
+      /** {field} */
+      missing: string;
+      /** {field} {expected} {actual} */
+      typeChanged: string;
+    };
+    versionsPanel: {
+      empty: string;
+      saveFirst: string;
+      loadFailed: string;
+      column: { version: string; effective: string; publishedBy: string; note: string };
+      current: string;
+      scheduled: string;
+      view: string;
+    };
+    permissionsEditor: {
+      intro: string;
+      workflow: { label: string; placeholder: string; none: string };
+      statusField: { label: string; description: string };
+      policies: { label: string; placeholder: string };
+      stateColumn: string;
+      none: string;
+      view: string;
+      edit: string;
+      noStates: string;
+      loadFailed: string;
+    };
+    readOnly: {
+      /** {version} */
+      shownOnVersion: string;
+      /** {version} {current} */
+      shownOnOlderVersion: string;
+      draftDefinition: string;
+      print: string;
+    };
+  };
 }
 
 export const formsDefaults: FormsTranslations = {
@@ -506,6 +569,63 @@ export const formsDefaults: FormsTranslations = {
     cancel: 'Cancel',
     submit: 'Add field',
   },
+  formVersions: {
+    publish: 'Publish',
+    saveDraft: 'Save draft',
+    tabs: { versions: 'Versions', permissions: 'Permission by state' },
+    status: { draftCurrent: 'Draft · current v{version}', draftOnly: 'Draft · not published' },
+    publishModal: {
+      title: 'Publish v{version}',
+      effectiveDate: {
+        label: 'Effective from',
+        description: 'New submissions use this version from this date. Earlier submissions keep the version they were filled on.',
+      },
+      note: { label: 'Note', placeholder: 'What changed' },
+      cancel: 'Cancel',
+      confirm: 'Publish',
+    },
+    notify: {
+      published: { title: 'Published', message: '"{name}" v{version} published.' },
+      publishFailed: { title: 'Could not publish' },
+      permissionConflicts: {
+        title: 'Some state rules were not applied',
+        message: '{count} role(s) already have a hand-written rule on this collection. It was left as it is; tighten it in Access Control so the state table takes effect.',
+      },
+      draftSaved: { title: 'Draft saved', message: 'You can come back and finish it later.' },
+      draftSaveFailed: { title: 'Could not save the draft' },
+    },
+    problems: {
+      missing: 'Column "{field}" does not exist in the collection.',
+      typeChanged: 'Column "{field}" is {actual}; the last version recorded {expected}.',
+    },
+    versionsPanel: {
+      empty: 'No published versions yet. Until you publish, submissions use the draft.',
+      saveFirst: 'Save the form to see its versions.',
+      loadFailed: 'Could not load the versions. Is the versions collection set up?',
+      column: { version: 'Version', effective: 'Effective from', publishedBy: 'Published by', note: 'Note' },
+      current: 'Current',
+      scheduled: 'Scheduled',
+      view: 'View',
+    },
+    permissionsEditor: {
+      intro: 'Rules are generated on publish and filter on the status column. They never grant more than this table, and hand-written rules are left alone.',
+      workflow: { label: 'Workflow', placeholder: 'Pick a workflow', none: 'No workflow' },
+      statusField: { label: 'Status column', description: 'Column of the collection holding the workflow state' },
+      policies: { label: 'Roles', placeholder: 'Pick the roles (policies) to grant' },
+      stateColumn: 'State',
+      none: '—',
+      view: 'View',
+      edit: 'Edit',
+      noStates: 'The workflow has no states.',
+      loadFailed: 'Could not load workflows or policies.',
+    },
+    readOnly: {
+      shownOnVersion: 'Shown as filled on form v{version}. Read-only.',
+      shownOnOlderVersion: 'Shown as filled on form v{version} (current is v{current}). Read-only.',
+      draftDefinition: 'Shown with the form draft. Read-only.',
+      print: 'Print',
+    },
+  },
 };
 
 export const formsId: FormsTranslations = {
@@ -767,5 +887,62 @@ export const formsId: FormsTranslations = {
     derivedKey: 'Kolom: {fieldKey}',
     cancel: 'Batal',
     submit: 'Tambah kolom',
+  },
+  formVersions: {
+    publish: 'Terbitkan',
+    saveDraft: 'Simpan draf',
+    tabs: { versions: 'Versi', permissions: 'Izin per status' },
+    status: { draftCurrent: 'Draf · versi aktif v{version}', draftOnly: 'Draf · belum diterbitkan' },
+    publishModal: {
+      title: 'Terbitkan v{version}',
+      effectiveDate: {
+        label: 'Berlaku mulai',
+        description: 'Kiriman baru memakai versi ini mulai tanggal ini. Kiriman sebelumnya tetap memakai versi saat diisi.',
+      },
+      note: { label: 'Catatan', placeholder: 'Apa yang berubah' },
+      cancel: 'Batal',
+      confirm: 'Terbitkan',
+    },
+    notify: {
+      published: { title: 'Diterbitkan', message: '"{name}" v{version} diterbitkan.' },
+      publishFailed: { title: 'Tidak dapat menerbitkan' },
+      permissionConflicts: {
+        title: 'Sebagian aturan status tidak diterapkan',
+        message: '{count} peran sudah memiliki aturan buatan tangan pada koleksi ini. Aturan itu dibiarkan; perketat di Kontrol Akses agar tabel status berlaku.',
+      },
+      draftSaved: { title: 'Draf disimpan', message: 'Anda dapat kembali dan menyelesaikannya nanti.' },
+      draftSaveFailed: { title: 'Tidak dapat menyimpan draf' },
+    },
+    problems: {
+      missing: 'Kolom "{field}" tidak ada di koleksi.',
+      typeChanged: 'Kolom "{field}" bertipe {actual}; versi terakhir mencatat {expected}.',
+    },
+    versionsPanel: {
+      empty: 'Belum ada versi yang diterbitkan. Sebelum diterbitkan, kiriman memakai draf.',
+      saveFirst: 'Simpan formulir untuk melihat versinya.',
+      loadFailed: 'Tidak dapat memuat versi. Apakah koleksi versi sudah disiapkan?',
+      column: { version: 'Versi', effective: 'Berlaku mulai', publishedBy: 'Diterbitkan oleh', note: 'Catatan' },
+      current: 'Aktif',
+      scheduled: 'Terjadwal',
+      view: 'Lihat',
+    },
+    permissionsEditor: {
+      intro: 'Aturan dibuat saat diterbitkan dan menyaring kolom status. Aturan tidak pernah memberi lebih dari tabel ini, dan aturan buatan tangan dibiarkan.',
+      workflow: { label: 'Alur kerja', placeholder: 'Pilih alur kerja', none: 'Tanpa alur kerja' },
+      statusField: { label: 'Kolom status', description: 'Kolom koleksi yang menyimpan status alur kerja' },
+      policies: { label: 'Peran', placeholder: 'Pilih peran (kebijakan) yang diberi akses' },
+      stateColumn: 'Status',
+      none: '—',
+      view: 'Lihat',
+      edit: 'Ubah',
+      noStates: 'Alur kerja tidak memiliki status.',
+      loadFailed: 'Tidak dapat memuat alur kerja atau kebijakan.',
+    },
+    readOnly: {
+      shownOnVersion: 'Ditampilkan sesuai formulir v{version} saat diisi. Hanya baca.',
+      shownOnOlderVersion: 'Ditampilkan sesuai formulir v{version} saat diisi (versi aktif v{current}). Hanya baca.',
+      draftDefinition: 'Ditampilkan dengan draf formulir. Hanya baca.',
+      print: 'Cetak',
+    },
   },
 };

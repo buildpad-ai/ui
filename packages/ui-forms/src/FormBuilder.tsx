@@ -29,12 +29,15 @@ import {
   Grid,
   Group,
   Loader,
+  Modal,
   Paper,
   ScrollArea,
   Stack,
   Tabs,
   Text,
   TextInput,
+  Textarea,
+  Badge,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -42,6 +45,9 @@ import {
   IconDeviceFloppy,
   IconEye,
   IconLayoutColumns,
+  IconHistory,
+  IconLock,
+  IconSend,
 } from '@tabler/icons-react';
 import {
   DndContext,
@@ -64,12 +70,19 @@ import {
   useBuildpadI18n,
   useBuildpadTranslations,
 } from '@buildpad/services';
-import { useFormDefinitions, usePermissions } from '@buildpad/hooks';
+import {
+  FormPublishRefusedError,
+  useFormDefinitions,
+  useFormVersions,
+  usePermissions,
+} from '@buildpad/hooks';
 import {
   interfaceForFieldType,
   interfaceRequiresChoices,
   interpolate,
   PROVISIONABLE_INTERFACES,
+  nextVersionNumber,
+  pickCurrentVersion,
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
@@ -80,7 +93,12 @@ import type {
   FormDefinition,
   FormFieldConfig,
   FormSection,
+  FormStatePermission,
+  FormVersion,
+  FormWorkflowBinding,
 } from '@buildpad/types';
+import { FormVersionsPanel } from './FormVersionsPanel';
+import { StatePermissionsEditor } from './StatePermissionsEditor';
 import {
   FieldPalette,
   PALETTE_ID_PREFIX,
@@ -113,6 +131,19 @@ export interface FormBuilderProps {
   formsCollection?: string;
   /** Called after a successful save with the persisted definition. */
   onSaved?: (def: FormDefinition) => void;
+  /**
+   * Versions collection (default `fb_form_versions`). The Publish button, the
+   * Versions tab and the Permission-by-state tab need it; without it the
+   * builder saves drafts exactly as before.
+   */
+  versionsCollection?: string;
+  /**
+   * Show Publish / Versions / Permission by state. Default `true`. Set `false`
+   * for a host that does not use published versions.
+   */
+  enableVersions?: boolean;
+  /** Called after a successful publish with the new version. */
+  onPublished?: (version: FormVersion) => void;
   /**
    * Per-instance overrides of the dictionary strings (`forms` namespace).
    * Passed down to every pane, modal and the preview.
@@ -295,8 +326,12 @@ export function FormBuilder({
   formsCollection,
   onSaved,
   translations,
+  versionsCollection,
+  enableVersions = true,
+  onPublished,
 }: FormBuilderProps) {
   const { get, create, update } = useFormDefinitions(formsCollection);
+  const { list: listVersions, publish } = useFormVersions({ versionsCollection, formsCollection });
   const { canPerform, isAdmin, loading: permsLoading } = usePermissions();
   const t = useBuildpadTranslations((d) => d.forms, translations);
   const { formatCount } = useBuildpadI18n();
@@ -308,6 +343,19 @@ export function FormBuilder({
   const [name, setName] = useState('');
   const [screenKey, setScreenKey] = useState('');
   const [sections, setSections] = useState<FormSection[]>([]);
+  // Permission by workflow state (carried on the draft; applied on publish).
+  const [workflow, setWorkflow] = useState<FormWorkflowBinding | null>(null);
+  const [statePermissions, setStatePermissions] = useState<FormStatePermission[]>([]);
+  const [managedPermissions, setManagedPermissions] = useState<FormDefinition['managed_permissions']>(undefined);
+  // Published versions.
+  const [versions, setVersions] = useState<FormVersion[]>([]);
+  const [versionsNonce, setVersionsNonce] = useState(0);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [effectiveDate, setEffectiveDate] = useState('');
+  const [publishNote, setPublishNote] = useState('');
+  const [publishProblems, setPublishProblems] = useState<string[]>([]);
+  const [viewVersion, setViewVersion] = useState<FormVersion | null>(null);
   const [selectedField, setSelectedField] = useState<string | null>(null);
   // Id of the item currently being dragged (drives the DragOverlay preview).
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
@@ -386,6 +434,9 @@ export function FormBuilder({
             setName(def.name);
             setScreenKey(def.key ?? '');
             setSections(def.sections ?? []);
+            setWorkflow(def.workflow ?? null);
+            setStatePermissions(def.state_permissions ?? []);
+            setManagedPermissions(def.managed_permissions);
             setSavedId(def.id ?? definitionId);
           } catch (err) {
             // Most likely the definitions collection doesn't exist yet.
@@ -914,6 +965,16 @@ export function FormBuilder({
   }, []);
 
   // ---- Save ----
+  // Optional versioning properties: written only once the author used them,
+  // so a definition that never had them is saved exactly as before.
+  const versioningProps = useMemo<Partial<FormDefinition>>(() => {
+    const out: Partial<FormDefinition> = {};
+    if (workflow) out.workflow = workflow;
+    if (workflow || statePermissions.length > 0) out.state_permissions = statePermissions;
+    if (managedPermissions !== undefined) out.managed_permissions = managedPermissions;
+    return out;
+  }, [workflow, statePermissions, managedPermissions]);
+
   const draft = useMemo<FormDefinition>(
     () => ({
       id: savedId != null ? String(savedId) : undefined,
@@ -921,8 +982,9 @@ export function FormBuilder({
       target_collection: collection,
       key: screenKey.trim() || null,
       sections,
+      ...versioningProps,
     }),
-    [savedId, name, screenKey, collection, sections, t],
+    [savedId, name, screenKey, collection, sections, versioningProps, t],
   );
 
   const handleSave = useCallback(async () => {
@@ -1042,6 +1104,7 @@ export function FormBuilder({
         target_collection: resolvedCollection,
         key: screenKey.trim() || null,
         sections,
+        ...versioningProps,
       };
 
       persistingDefinition = true;
@@ -1059,6 +1122,7 @@ export function FormBuilder({
         }),
       });
       onSaved?.(saved);
+      return saved;
     } catch (err) {
       const message =
         err instanceof Error ? err.message : t.formBuilder.error.saveFailed;
@@ -1073,12 +1137,14 @@ export function FormBuilder({
     } finally {
       setSaving(false);
     }
+    return null;
   }, [
     collection,
     canProvisionSchema,
     name,
     screenKey,
     sections,
+    versioningProps,
     savedId,
     update,
     create,
@@ -1086,6 +1152,97 @@ export function FormBuilder({
     t,
     formatCount,
   ]);
+
+  // ---- Published versions ----
+  useEffect(() => {
+    if (!enableVersions || savedId == null) return;
+    let cancelled = false;
+    listVersions(savedId)
+      .then((v) => !cancelled && setVersions(v))
+      .catch(() => !cancelled && setVersions([]));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enableVersions, savedId, versionsNonce]);
+
+  const currentVersion = useMemo(() => pickCurrentVersion(versions), [versions]);
+  const nextVersion = useMemo(() => nextVersionNumber(versions), [versions]);
+
+  const openPublish = useCallback(() => {
+    setPublishProblems([]);
+    setPublishNote('');
+    // datetime-local wants local "YYYY-MM-DDTHH:mm".
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    setEffectiveDate(now.toISOString().slice(0, 16));
+    setPublishOpen(true);
+  }, []);
+
+  /** Save the draft, then freeze it as the next version. */
+  const handlePublish = useCallback(async () => {
+    setPublishing(true);
+    setPublishProblems([]);
+    try {
+      const saved = await handleSave();
+      if (!saved) return;
+      // Fresh schema: the save may just have provisioned columns.
+      const schema = await new FieldsService().readAll(saved.target_collection);
+      setSchemaFields(schema);
+      const at = effectiveDate ? new Date(effectiveDate) : new Date();
+      const result = await publish({
+        draft: saved,
+        schema,
+        effectiveDate: Number.isNaN(at.getTime()) ? undefined : at.toISOString(),
+        note: publishNote.trim() || undefined,
+      });
+      setManagedPermissions(result.draft.managed_permissions);
+      setVersionsNonce((n) => n + 1);
+      setPublishOpen(false);
+      notifications.show({
+        color: 'green',
+        title: t.formVersions.notify.published.title,
+        message: interpolate(t.formVersions.notify.published.message, {
+          name: saved.name,
+          version: result.version.version,
+        }),
+      });
+      const conflicts = result.permissions?.conflicts.length ?? 0;
+      if (conflicts > 0) {
+        notifications.show({
+          color: 'yellow',
+          autoClose: false,
+          title: t.formVersions.notify.permissionConflicts.title,
+          message: interpolate(t.formVersions.notify.permissionConflicts.message, {
+            count: conflicts,
+          }),
+        });
+      }
+      onPublished?.(result.version);
+    } catch (err) {
+      if (err instanceof FormPublishRefusedError) {
+        setPublishProblems(
+          err.problems.map((p) =>
+            p.kind === 'missing'
+              ? interpolate(t.formVersions.problems.missing, { field: p.field })
+              : interpolate(t.formVersions.problems.typeChanged, {
+                  field: p.field,
+                  expected: p.expected ?? '',
+                  actual: p.actual ?? '',
+                }),
+          ),
+        );
+      } else {
+        notifications.show({
+          color: 'red',
+          title: t.formVersions.notify.publishFailed.title,
+          message: err instanceof Error ? err.message : '',
+        });
+      }
+    } finally {
+      setPublishing(false);
+    }
+  }, [handleSave, publish, effectiveDate, publishNote, onPublished, t]);
 
   // Human-readable label for the DragOverlay preview of the active drag.
   const activeDragLabel = useMemo(() => {
@@ -1206,14 +1363,36 @@ export function FormBuilder({
             style={{ width: 180 }}
           />
         </Group>
-        <Button
-          leftSection={<IconDeviceFloppy size={16} />}
-          loading={saving}
-          onClick={handleSave}
-          data-testid="form-builder-save"
-        >
-          {t.formBuilder.save}
-        </Button>
+        <Group gap="xs" align="center">
+          {enableVersions && savedId != null && (
+            <Badge variant="light" color="gray" data-testid="form-builder-version-status">
+              {currentVersion
+                ? interpolate(t.formVersions.status.draftCurrent, {
+                    version: currentVersion.version,
+                  })
+                : t.formVersions.status.draftOnly}
+            </Badge>
+          )}
+          <Button
+            variant={enableVersions ? 'default' : 'filled'}
+            leftSection={<IconDeviceFloppy size={16} />}
+            loading={saving && !publishing}
+            onClick={handleSave}
+            data-testid="form-builder-save"
+          >
+            {t.formBuilder.save}
+          </Button>
+          {enableVersions && (
+            <Button
+              leftSection={<IconSend size={16} />}
+              onClick={openPublish}
+              disabled={saving || publishing}
+              data-testid="form-builder-publish"
+            >
+              {t.formVersions.publish}
+            </Button>
+          )}
+        </Group>
       </Group>
 
       <Text size="xs" c="dimmed">
@@ -1234,6 +1413,16 @@ export function FormBuilder({
           <Tabs.Tab value="preview" leftSection={<IconEye size={14} />}>
             {t.formBuilder.tabs.preview}
           </Tabs.Tab>
+          {enableVersions && (
+            <Tabs.Tab value="versions" leftSection={<IconHistory size={14} />}>
+              {t.formVersions.tabs.versions}
+            </Tabs.Tab>
+          )}
+          {enableVersions && (
+            <Tabs.Tab value="permissions" leftSection={<IconLock size={14} />}>
+              {t.formVersions.tabs.permissions}
+            </Tabs.Tab>
+          )}
         </Tabs.List>
 
         <Tabs.Panel value="build" pt="md">
@@ -1332,7 +1521,101 @@ export function FormBuilder({
             />
           </Box>
         </Tabs.Panel>
+
+        {enableVersions && (
+          <Tabs.Panel value="versions" pt="md">
+            <Stack gap="md">
+              <FormVersionsPanel
+                formId={savedId}
+                versionsCollection={versionsCollection}
+                versions={savedId != null ? versions : undefined}
+                onView={setViewVersion}
+                translations={translations}
+              />
+              {viewVersion && (
+                <Box maw={720} mx="auto" w="100%" data-testid="form-builder-version-view">
+                  <Text size="sm" fw={600} mb="xs">
+                    v{viewVersion.version}
+                  </Text>
+                  <FormPreview
+                    definition={{ ...viewVersion.definition, target_collection: collection }}
+                    schemaFields={schemaFields}
+                    translations={translations}
+                  />
+                </Box>
+              )}
+            </Stack>
+          </Tabs.Panel>
+        )}
+
+        {enableVersions && (
+          <Tabs.Panel value="permissions" pt="md">
+            <StatePermissionsEditor
+              workflow={workflow}
+              value={statePermissions}
+              onWorkflowChange={setWorkflow}
+              onChange={setStatePermissions}
+              translations={translations}
+            />
+          </Tabs.Panel>
+        )}
       </Tabs>
+
+      <Modal
+        opened={publishOpen}
+        onClose={() => !publishing && setPublishOpen(false)}
+        title={interpolate(t.formVersions.publishModal.title, { version: nextVersion })}
+        centered
+        data-testid="form-builder-publish-modal"
+      >
+        <Stack gap="sm">
+          <TextInput
+            type="datetime-local"
+            label={t.formVersions.publishModal.effectiveDate.label}
+            description={t.formVersions.publishModal.effectiveDate.description}
+            value={effectiveDate}
+            onChange={(e) => setEffectiveDate(e.currentTarget.value)}
+            data-testid="form-builder-publish-effective"
+          />
+          <Textarea
+            label={t.formVersions.publishModal.note.label}
+            placeholder={t.formVersions.publishModal.note.placeholder}
+            value={publishNote}
+            onChange={(e) => setPublishNote(e.currentTarget.value)}
+            autosize
+            minRows={2}
+          />
+          {publishProblems.length > 0 && (
+            <Alert
+              icon={<IconAlertCircle size={16} />}
+              color="red"
+              title={t.formVersions.notify.publishFailed.title}
+              data-testid="form-builder-publish-problems"
+            >
+              <Stack gap={2}>
+                {publishProblems.map((p) => (
+                  <Text key={p} size="sm">
+                    {p}
+                  </Text>
+                ))}
+              </Stack>
+            </Alert>
+          )}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setPublishOpen(false)} disabled={publishing}>
+              {t.formVersions.publishModal.cancel}
+            </Button>
+            <Button
+              leftSection={<IconSend size={16} />}
+              loading={publishing}
+              onClick={handlePublish}
+              data-testid="form-builder-publish-confirm"
+            >
+              {t.formVersions.publishModal.confirm}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
 
       <AddFieldModal
         opened={addFieldOpen}

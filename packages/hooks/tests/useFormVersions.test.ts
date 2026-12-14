@@ -1,0 +1,181 @@
+/**
+ * useFormVersions / useFormDefinitions (versioning additions) unit tests.
+ *
+ * `ItemsService` and `apiRequest` are mocked: the tests check what is read and
+ * written — a refused publish writes nothing, a publish freezes the draft as
+ * the next number with its column types, applies the state permission plan
+ * and records the generated rows on the draft — and that a definition without
+ * the new properties reads back exactly as before.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+
+const { apiRequestMock, stores } = vi.hoisted(() => ({
+  apiRequestMock: vi.fn(),
+  stores: {} as Record<string, {
+    readByQuery: ReturnType<typeof vi.fn>;
+    readOne: ReturnType<typeof vi.fn>;
+    createOne: ReturnType<typeof vi.fn>;
+    updateOne: ReturnType<typeof vi.fn>;
+    deleteOne: ReturnType<typeof vi.fn>;
+  }>,
+}));
+
+vi.mock('@buildpad/services', () => ({
+  apiRequest: apiRequestMock,
+  ItemsService: vi.fn().mockImplementation((collection: string) => {
+    stores[collection] ??= {
+      readByQuery: vi.fn(),
+      readOne: vi.fn(),
+      createOne: vi.fn(),
+      updateOne: vi.fn(),
+      deleteOne: vi.fn(),
+    };
+    return stores[collection];
+  }),
+}));
+
+import { FormPublishRefusedError, useFormVersions } from '../src/useFormVersions';
+import { useFormDefinitions } from '../src/useFormDefinitions';
+import type { FormDefinition } from '@buildpad/types';
+
+const DRAFT: FormDefinition = {
+  id: 'f1',
+  name: 'Application',
+  target_collection: 'applications',
+  key: 'application',
+  sections: [{ id: 's', fields: [{ field: 'full_name' }] }],
+};
+const SCHEMA = [{ field: 'full_name', type: 'string' }];
+
+beforeEach(() => {
+  apiRequestMock.mockReset();
+  for (const k of Object.keys(stores)) delete stores[k];
+});
+
+describe('useFormVersions.publish', () => {
+  it('refuses a draft whose column is missing, writing nothing', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    await act(async () => {
+      await expect(result.current.publish({ draft: DRAFT, schema: [] })).rejects.toBeInstanceOf(
+        FormPublishRefusedError,
+      );
+    });
+    expect(stores.fb_form_versions.createOne).not.toHaveBeenCalled();
+    expect(apiRequestMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a column retyped since the last version', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({
+      data: [{ id: 'v1', form: 'f1', form_key: 'application', version: 1, effective_date: '2026-01-01', definition: { ...DRAFT, field_types: { full_name: 'integer' } } }],
+    });
+    await act(async () => {
+      await expect(result.current.publish({ draft: DRAFT, schema: SCHEMA })).rejects.toThrow(/integer/);
+    });
+  });
+
+  it('freezes the draft as the next version with its column types', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({
+      data: [{ id: 'v1', form: 'f1', form_key: 'application', version: 1, effective_date: '2026-01-01', definition: DRAFT }],
+    });
+    stores.fb_form_versions.createOne.mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v2', ...row }));
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: DRAFT, schema: SCHEMA, effectiveDate: '2026-06-01T00:00:00.000Z' });
+    });
+    const row = stores.fb_form_versions.createOne.mock.calls[0][0];
+    expect(row).toMatchObject({ form: 'f1', form_key: 'application', version: 2, effective_date: '2026-06-01T00:00:00.000Z' });
+    expect(row.definition.field_types).toEqual({ full_name: 'string' });
+    expect(row.definition.id).toBeUndefined();
+    expect(out?.version.version).toBe(2);
+    expect(out?.permissions).toBeNull();
+    // No workflow → no permission calls and the draft is not rewritten.
+    expect(apiRequestMock).not.toHaveBeenCalled();
+    expect(stores.fb_definitions.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('applies the state table and records the generated rows on the draft', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    stores.fb_form_versions.createOne.mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v1', ...row }));
+    apiRequestMock.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path.startsWith('/api/permissions?')) {
+        return { data: [{ id: 'old', policy: 'officer', action: 'update', collection: 'applications' }] };
+      }
+      if (init?.method === 'POST') return { data: { id: 'new-1' } };
+      return {};
+    });
+    const draft: FormDefinition = {
+      ...DRAFT,
+      workflow: { workflow: 'wf', status_field: 'status' },
+      state_permissions: [{ policy: 'applicant', state: 'Draft', access: 'view' }],
+      managed_permissions: [{ id: 'old', policy: 'officer', action: 'update' }],
+    };
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft, schema: SCHEMA });
+    });
+    const calls = apiRequestMock.mock.calls.map(([p, i]) => `${i?.method ?? 'GET'} ${String(p).split('?')[0]}`);
+    expect(calls).toEqual(['GET /api/permissions', 'POST /api/permissions', 'DELETE /api/permissions/old']);
+    const posted = JSON.parse(apiRequestMock.mock.calls[1][1].body);
+    expect(posted).toMatchObject({ policy: 'applicant', action: 'read', collection: 'applications', permissions: { status: { _in: ['Draft'] } } });
+    expect(out?.draft.managed_permissions).toEqual([{ id: 'new-1', policy: 'applicant', action: 'read' }]);
+    expect(stores.fb_definitions.updateOne).toHaveBeenCalledWith('f1', {
+      definition: expect.objectContaining({ managed_permissions: [{ id: 'new-1', policy: 'applicant', action: 'read' }] }),
+    });
+  });
+});
+
+describe('useFormVersions.current', () => {
+  it('returns the effective version, or null', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({
+      data: [
+        { id: 'v2', form: 'f1', version: 2, effective_date: '2999-01-01', definition: DRAFT },
+        { id: 'v1', form: 'f1', version: 1, effective_date: '2020-01-01', definition: DRAFT },
+      ],
+    });
+    let v: unknown;
+    await act(async () => {
+      v = await result.current.current('f1');
+    });
+    expect((v as { version: number }).version).toBe(1);
+  });
+});
+
+describe('useFormDefinitions (backward compatibility)', () => {
+  it('reads an old definition back without the new properties', async () => {
+    const { result } = renderHook(() => useFormDefinitions());
+    stores.fb_definitions.readOne.mockResolvedValue({
+      id: 'f1',
+      name: 'A',
+      target_collection: 'applications',
+      key: null,
+      definition: { sections: [] },
+    });
+    let def: FormDefinition | undefined;
+    await act(async () => {
+      def = await result.current.get('f1');
+    });
+    expect(def).toEqual({ id: 'f1', name: 'A', target_collection: 'applications', key: null, sections: [] });
+  });
+
+  it('carries the workflow table through', async () => {
+    const { result } = renderHook(() => useFormDefinitions());
+    stores.fb_definitions.readOne.mockResolvedValue({
+      id: 'f1',
+      name: 'A',
+      target_collection: 'applications',
+      definition: { sections: [], workflow: { workflow: 'wf' }, state_permissions: [] },
+    });
+    let def: FormDefinition | undefined;
+    await act(async () => {
+      def = await result.current.get('f1');
+    });
+    expect(def?.workflow).toEqual({ workflow: 'wf' });
+    expect(def?.state_permissions).toEqual([]);
+  });
+});

@@ -156,6 +156,22 @@ export {
   type UseFormDefinitionsReturn,
 } from './useFormDefinitions';
 
+// Published form versions + submission drafts (Dynamic Form Builder)
+export {
+  useFormVersions,
+  FormPublishRefusedError,
+  applyStatePermissionPlan,
+  rowToFormVersion,
+  type PublishFormParams,
+  type PublishFormResult,
+  type UseFormVersionsOptions,
+  type UseFormVersionsReturn,
+} from './useFormVersions';
+export {
+  useFormSubmissionDrafts,
+  type UseFormSubmissionDraftsReturn,
+} from './useFormSubmissionDrafts';
+
 // Collection navigation hooks
 export {
   useCollections,

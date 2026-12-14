@@ -50,6 +50,9 @@ target collection, or a new real field) needs schema rights; see
 | `FieldPalette`, `BuilderCanvas`, `BuilderSection`, `BuilderFieldRow` | Builder building blocks |
 | `AddFieldModal`       | "Add field" flow — provision a real column or an `extras` field |
 | `FormsEmptyState`     | Prerequisite-collection hint (+ in-app **Create collection**)  |
+| `FormVersionsPanel`   | List of published versions                                     |
+| `FormPrintView`       | Read-only print layout of a submission                          |
+| `StatePermissionsEditor` | Workflow state × role → view/edit table                     |
 
 ## Usage
 
@@ -161,6 +164,44 @@ via dot-notation:
 This round delivers the **storage + search foundation** only. Building the
 list/table/dashboard UIs over the now-queryable data is a deliberate follow-up
 (reuse `@buildpad/ui-table` + the query surface above).
+
+## Published versions, drafts, print view and permission by state
+
+All opt-in: a form that was never published renders from `fb_definitions`
+exactly as before.
+
+**Extra collections** (ordinary user collections, create once):
+
+| collection             | fields                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `fb_form_versions`     | `id` uuid, `form` string, `form_key` string, `version` integer, `effective_date` timestamp, `definition` json, `note` text, `date_created`, `user_created` |
+| `fb_submission_drafts` | `id` uuid, `form_key` string, `form_version` integer (nullable), `data` json, `user_created`, `date_updated` |
+
+Add `fb_form_key` (string) and `fb_form_version` (integer) to the target
+collection to stamp each submission; a stamp is written only when its column
+exists (`stampFields` renames them).
+
+- **Publish** (`useFormVersions().publish`, Publish button in `FormBuilder`):
+  freezes the draft as version *n+1* with an effective date. Refused with
+  `FormPublishRefusedError` when a `store: 'column'` field is missing from the
+  collection or its type differs from the previous version's snapshot.
+  `extras` fields are never checked.
+- **Rendering a version**: `<DynamicForm definitionId={id} version="current" />`
+  (latest version whose effective date has passed), `version={3}`, or
+  `version="draft"`. Editing an item renders the version the item is stamped with.
+- **Drafts**: `enableDrafts` adds "Save draft", which stores the answers
+  without validation (one per user and form) and deletes them on submit.
+- **Read-only / print**: `<DynamicForm readOnly itemId={id} />` or
+  `<FormPrintView definitionId={id} itemId={itemId} />` — same renderer,
+  print CSS hides the app chrome.
+- **Permission by workflow state**: in the builder, pick the workflow and the
+  status column, then fill the state × role table (view / edit). Publishing
+  writes one `read` and one `update` rule per policy through `/api/permissions`
+  with `{ <status>: { _in: [states] } }` and only the form's fields. Ids of the
+  rules it wrote are kept in `managed_permissions`; only those are ever updated
+  or deleted. A policy that already has a hand-written rule on the collection is
+  reported as a conflict and left alone, because adding a rule (rules are OR-ed)
+  could only widen access.
 
 ## Multi-tenancy / scopes
 

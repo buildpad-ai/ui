@@ -124,6 +124,10 @@
           "target": "lib/buildpad/build-fields-from-definition.ts"
         },
         {
+          "source": "utils/src/form-versions.ts",
+          "target": "lib/buildpad/form-versions.ts"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts"
         },
@@ -643,6 +647,14 @@
         {
           "source": "hooks/src/useFormDefinitions.ts",
           "target": "lib/buildpad/hooks/useFormDefinitions.ts"
+        },
+        {
+          "source": "hooks/src/useFormVersions.ts",
+          "target": "lib/buildpad/hooks/useFormVersions.ts"
+        },
+        {
+          "source": "hooks/src/useFormSubmissionDrafts.ts",
+          "target": "lib/buildpad/hooks/useFormSubmissionDrafts.ts"
         },
         {
           "source": "hooks/src/parseDaaSError.ts",
@@ -3753,6 +3765,22 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormPrintView.tsx",
+          "target": "components/ui/form-builder/form-print-view.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormPrintView.css",
+          "target": "components/ui/form-builder/form-print-view.css"
+        },
+        {
+          "source": "ui-forms/src/FormVersionsPanel.tsx",
+          "target": "components/ui/form-builder/form-versions-panel.tsx"
+        },
+        {
+          "source": "ui-forms/src/StatePermissionsEditor.tsx",
+          "target": "components/ui/form-builder/state-permissions-editor.tsx"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",

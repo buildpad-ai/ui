@@ -19,6 +19,16 @@ export type { DynamicFormProps } from './DynamicForm';
 export { FormPreview } from './FormPreview';
 export type { FormPreviewProps } from './FormPreview';
 
+export { FormPrintView } from './FormPrintView';
+export type { FormPrintViewProps } from './FormPrintView';
+
+// ---- Published versions + permission by workflow state ----
+export { FormVersionsPanel } from './FormVersionsPanel';
+export type { FormVersionsPanelProps } from './FormVersionsPanel';
+
+export { StatePermissionsEditor, setStateCell } from './StatePermissionsEditor';
+export type { StatePermissionsEditorProps } from './StatePermissionsEditor';
+
 // ---- Builder ----
 export { FormBuilder } from './FormBuilder';
 export type { FormBuilderProps } from './FormBuilder';
@@ -74,6 +84,29 @@ export {
   type UseFormDefinitionsReturn,
 } from '@buildpad/hooks';
 
+// Versions / drafts data hooks + pure helpers
+export {
+  useFormVersions,
+  useFormSubmissionDrafts,
+  FormPublishRefusedError,
+  type PublishFormParams,
+  type PublishFormResult,
+  type UseFormVersionsOptions,
+  type UseFormVersionsReturn,
+  type UseFormSubmissionDraftsReturn,
+} from '@buildpad/hooks';
+export {
+  checkPublishable,
+  pickCurrentVersion,
+  planStatePermissions,
+  buildSubmissionStamp,
+  DEFAULT_FORM_VERSIONS_COLLECTION,
+  DEFAULT_FORM_DRAFTS_COLLECTION,
+  DEFAULT_FORM_STAMP_FIELDS,
+  type PublishProblem,
+  type StatePermissionPlan,
+} from '@buildpad/utils';
+
 // Shared types
 // NOTE: `FieldCondition` is intentionally NOT re-exported here — the form runtime
 // (`vform`, via `apply-conditions`) is its canonical component-layer re-export.
@@ -84,4 +117,10 @@ export type {
   FormDefinition,
   FormSection,
   FormFieldConfig,
+  FormVersion,
+  FormWorkflowBinding,
+  FormStatePermission,
+  FormStateAccess,
+  FormStampFields,
+  FormSubmissionDraft,
 } from '@buildpad/types';

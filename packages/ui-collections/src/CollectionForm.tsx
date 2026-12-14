@@ -144,6 +144,17 @@ export interface CollectionFormProps {
    * load succeeds; an administrator has full access anyway.
    */
   accessOverride?: Partial<Record<"create" | "update" | "delete", CollectionActionAccess>>;
+  /**
+   * Render the item read-only: every field disabled and no save / delete /
+   * cancel actions. Read permissions still apply (fields the user may not
+   * read stay hidden). Use with `mode="edit"` and an `id`. Default `false`.
+   */
+  readOnly?: boolean;
+  /**
+   * Called with the complete form values whenever the user changes a field
+   * (e.g. to save a draft of a partly-filled submission).
+   */
+  onValuesChange?: (values: Record<string, unknown>) => void;
 }
 
 /** Permission state exposed to parent components */
@@ -338,6 +349,8 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   translations,
   locale,
   accessOverride,
+  readOnly = false,
+  onValuesChange,
 }) => {
   // Strings: component prop > provider dictionary > English defaults.
   const t = useBuildpadTranslations((d) => d.collections, translations);
@@ -834,6 +847,8 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   }, [isSavable, mode, hasEdits]);
 
   // Update form field - used by VForm's onUpdate callback
+  const onValuesChangeRef = useRef(onValuesChange);
+  onValuesChangeRef.current = onValuesChange;
   const handleFormUpdate = useCallback((values: Record<string, unknown>) => {
     // Replace, don't merge. VForm always emits the COMPLETE model — including
     // when it drops a key because the value returned to its initial/default
@@ -842,6 +857,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
     // visibly snapped the control back to the previous choice and submitted
     // that instead.
     setFormData(values);
+    onValuesChangeRef.current?.(values);
     setSuccess(false);
     setFieldErrors({}); // Clear field errors when user edits
     setRuleErrors([]);
@@ -1447,7 +1463,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
                     primaryKey={primaryKey}
                     locale={locale}
                     validationErrors={ruleErrors}
-                    disabled={saving || !saveAllowed}
+                    disabled={readOnly || saving || !saveAllowed}
                     // NOT `loading={saving}`: VForm renders a skeleton while
                     // loading, which unmounts every field and remounts them when
                     // the save resolves — re-firing mount-time autofocus and
@@ -1478,6 +1494,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
             </>
           )}
 
+          {!readOnly && (
           <Group justify="flex-end" mt="md">
             {canShowDelete && (
               <Button
@@ -1529,6 +1546,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
               )}
             </Group>
           </Group>
+          )}
         </Stack>
       </form>
 

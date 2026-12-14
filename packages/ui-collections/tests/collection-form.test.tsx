@@ -1413,6 +1413,37 @@ describe("CollectionForm", () => {
       });
     });
 
+    // Read-only view of a filled item (ui-forms FormPrintView / DynamicForm readOnly).
+    it("readOnly disables every field and offers no action", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+
+      renderForm({ mode: "edit", id: 1, readOnly: true });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      expect(screen.getByTestId("field-title")).toBeDisabled();
+      expect(screen.queryByTestId("form-submit-btn")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("form-delete-btn")).not.toBeInTheDocument();
+    });
+
+    it("onValuesChange receives the complete values on each edit", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+      const onValuesChange = vi.fn();
+
+      renderForm({ mode: "edit", id: 1, onValuesChange });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Changed" } });
+      await waitFor(() => {
+        expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Changed" }));
+      });
+    });
+
     it("keeps full access for an administrator whose access map is empty", async () => {
       mockPermissionsGetAccess.mockResolvedValueOnce({});
       mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });

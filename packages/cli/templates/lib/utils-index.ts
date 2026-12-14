@@ -22,6 +22,27 @@ export {
 // Form definition overlay merge (drives the dynamic form builder runtime)
 export { buildFieldsFromDefinition, MISSING_FIELD_MARKER } from '../build-fields-from-definition';
 
+// Form versions, submission stamps, permission by workflow state (form builder)
+export {
+  DEFAULT_FORM_VERSIONS_COLLECTION,
+  DEFAULT_FORM_DRAFTS_COLLECTION,
+  DEFAULT_FORM_STAMP_FIELDS,
+  DEFAULT_FORM_STATUS_FIELD,
+  formKeyOf,
+  columnFieldsOf,
+  checkPublishable,
+  snapshotFieldTypes,
+  nextVersionNumber,
+  pickCurrentVersion,
+  buildSubmissionStamp,
+  toReadOnlyDefinition,
+  statePermissionFields,
+  planStatePermissions,
+  type PublishProblem,
+  type PermissionDraft,
+  type StatePermissionPlan,
+} from '../form-versions';
+
 // Field/Collection provisioning spec → DaaS payload mapper (DDL)
 export {
   fieldSpecToDaaSField,
