@@ -1,11 +1,35 @@
-import React, { forwardRef, useState, useEffect, useCallback } from 'react';
+import React, { createContext, forwardRef, useContext, useState, useEffect, useCallback } from 'react';
 import { isConcealedValue, type DeepPartial, type InterfacesTranslations } from '@buildpad/utils';
-import { TextInput, ActionIcon, Alert, Group, Loader } from '@mantine/core';
+import { TextInput, ActionIcon, Alert, Group, Loader, Radio, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconCopy, IconPlus, IconRefresh, IconX, IconKey } from '@tabler/icons-react';
+import { IconCopy, IconPlus, IconRefresh, IconX, IconKey, IconAlertTriangle } from '@tabler/icons-react';
 import { apiRequest, useBuildpadTranslations } from '@buildpad/services';
 import { useClipboard } from '@buildpad/hooks';
+import { isNewToken, tokenKindNotices, type TokenKind } from './systemTokenKind';
 import './SystemToken.css';
+
+/**
+ * Opt-in: ask what a new token is for (Data API or MCP). The host owns the
+ * choice and sends it as `token_kind` beside the token (system-token-kind).
+ * Without it the field behaves as it always has.
+ */
+export interface SystemTokenKindChoice {
+  /** The chosen kind of a new token */
+  kind: TokenKind;
+  onKindChange: (kind: TokenKind) => void;
+  /** The account holds administrator access: its token never works on the Data API */
+  holdsAdminAccess?: boolean;
+  /** With the provider: the field it applies to (default "token") */
+  field?: string;
+}
+
+const SystemTokenKindContext = createContext<SystemTokenKindChoice | null>(null);
+
+/**
+ * Supplies `kindChoice` to the SystemToken of one field inside a generated
+ * form (CollectionForm / VForm), which renders the leaf itself.
+ */
+export const SystemTokenKindProvider = SystemTokenKindContext.Provider;
 
 export interface SystemTokenProps {
   /** Current token value (masked as asterisks from server, or actual token after generation) */
@@ -38,6 +62,10 @@ export interface SystemTokenProps {
   'aria-label'?: string;
   /** Per-instance overrides of the dictionary strings (`interfaces.systemToken`) */
   translations?: DeepPartial<InterfacesTranslations['systemToken']>;
+  /** The field name (passed by the form container); matched against the provider's `field` */
+  field?: string;
+  /** Opt-in token-kind choice; falls back to a SystemTokenKindProvider for this field */
+  kindChoice?: SystemTokenKindChoice | null;
 }
 
 export const SystemToken = forwardRef<HTMLInputElement, SystemTokenProps>(({
@@ -52,8 +80,14 @@ export const SystemToken = forwardRef<HTMLInputElement, SystemTokenProps>(({
   'data-testid': testId,
   'aria-label': ariaLabel,
   translations,
+  field,
+  kindChoice: kindChoiceProp,
 }, ref) => {
   const t = useBuildpadTranslations((d) => d.interfaces.systemToken, translations);
+  const kindContext = useContext(SystemTokenKindContext);
+  const kindChoice =
+    kindChoiceProp ??
+    (kindContext && (kindContext.field ?? 'token') === (field ?? 'token') ? kindContext : null);
   const [localValue, setLocalValue] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isNewTokenGenerated, setIsNewTokenGenerated] = useState(false);
@@ -142,6 +176,15 @@ export const SystemToken = forwardRef<HTMLInputElement, SystemTokenProps>(({
   }, []);
 
   const hasToken = !!value;
+  const freshToken = isNewTokenGenerated && isNewToken(value);
+  const kindNotices = kindChoice
+    ? tokenKindNotices({
+        fresh: freshToken,
+        saved: hasToken && !localValue,
+        kind: kindChoice.kind,
+        holdsAdminAccess: !!kindChoice.holdsAdminAccess,
+      })
+    : [];
   const showCopy = !!localValue && isCopySupported;
   const showClear = !disabled && !readOnly && hasToken;
 
@@ -238,6 +281,42 @@ export const SystemToken = forwardRef<HTMLInputElement, SystemTokenProps>(({
         >
           {t.backupNotice}
         </Alert>
+      )}
+
+      {kindChoice && (freshToken || kindNotices.length > 0) && (
+        <Stack gap="xs" mt="sm" data-testid={testId ? `${testId}-kind` : undefined}>
+          {freshToken && canGenerate && (
+            <Radio.Group
+              label={t.kind.label}
+              required
+              value={kindChoice.kind}
+              onChange={(next) => kindChoice.onKindChange(next === 'mcp' ? 'mcp' : 'data')}
+              data-testid={testId ? `${testId}-kind-choice` : undefined}
+            >
+              <Group gap="lg" mt={4}>
+                <Radio value="data" label={t.kind.data} data-testid={testId ? `${testId}-kind-data` : undefined} />
+                <Radio value="mcp" label={t.kind.mcp} data-testid={testId ? `${testId}-kind-mcp` : undefined} />
+              </Group>
+            </Radio.Group>
+          )}
+          {kindNotices
+            .filter((notice) => notice !== 'adminWarning')
+            .map((notice) => (
+              <Text key={notice} size="sm" c="dimmed" data-testid={testId ? `${testId}-kind-${notice}` : undefined}>
+                {t.kind[notice]}
+              </Text>
+            ))}
+          {kindNotices.includes('adminWarning') && (
+            <Alert
+              color="yellow"
+              variant="light"
+              icon={<IconAlertTriangle size={16} />}
+              data-testid={testId ? `${testId}-kind-admin-warning` : undefined}
+            >
+              {t.kind.adminWarning}
+            </Alert>
+          )}
+        </Stack>
       )}
     </div>
   );

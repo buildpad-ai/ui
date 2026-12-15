@@ -24,6 +24,8 @@ export type { CronJobsManagerProps } from './CronJobsManager';
 // Editor surface
 export { CronJobDetail } from './CronJobDetail';
 export type { CronJobDetailProps } from './CronJobDetail';
+export { CronManagedBadge } from './CronManagedBadge';
+export type { CronManagedBadgeProps } from './CronManagedBadge';
 
 // The contract of the editor's `renderCodeEditor` slot
 export type { CronCodeEditorProps } from './CronCodeEditor';

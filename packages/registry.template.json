@@ -148,6 +148,10 @@
           "target": "lib/buildpad/workflow.ts"
         },
         {
+          "source": "utils/src/workflow-engine.ts",
+          "target": "lib/buildpad/workflow-engine.ts"
+        },
+        {
           "source": "utils/src/list-page.ts",
           "target": "lib/buildpad/list-page.ts"
         },
@@ -190,6 +194,10 @@
         {
           "source": "utils/src/i18n/namespaces/workflows.ts",
           "target": "lib/buildpad/i18n/namespaces/workflows.ts"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/workflows-engine.ts",
+          "target": "lib/buildpad/i18n/namespaces/workflows-engine.ts"
         },
         {
           "source": "utils/src/i18n/namespaces/cron.ts",
@@ -699,6 +707,10 @@
         {
           "source": "hooks/src/useWorkflowInstances.ts",
           "target": "lib/buildpad/hooks/useWorkflowInstances.ts"
+        },
+        {
+          "source": "hooks/src/useWorkflowCalendars.ts",
+          "target": "lib/buildpad/hooks/useWorkflowCalendars.ts"
         },
         {
           "source": "hooks/src/useCronJobs.ts",
@@ -1748,6 +1760,10 @@
         {
           "source": "ui-interfaces/src/system-token/SystemToken.tsx",
           "target": "components/ui/system-token.tsx"
+        },
+        {
+          "source": "ui-interfaces/src/system-token/systemTokenKind.ts",
+          "target": "components/ui/system-token-kind.ts"
         },
         {
           "source": "ui-interfaces/src/system-token/SystemToken.css",
@@ -3916,6 +3932,26 @@
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx"
         },
         {
+          "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
+          "target": "components/ui/workflow-management/workflow-versions-card.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInstanceEnginePanels.tsx",
+          "target": "components/ui/workflow-management/workflow-instance-engine-panels.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowStateEngineFields.tsx",
+          "target": "components/ui/workflow-management/workflow-state-engine-fields.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInbox.tsx",
+          "target": "components/ui/workflow-management/workflow-inbox.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",
+          "target": "components/ui/workflow-management/workflow-calendars-manager.tsx"
+        },
+        {
           "source": "ui-workflows/src/WorkflowManagerTable.css",
           "target": "components/ui/workflow-management/workflow-manager-table.css"
         },
@@ -3987,6 +4023,10 @@
         {
           "source": "ui-cron/src/CronJobDetail.tsx",
           "target": "components/ui/cron-management/cron-job-detail.tsx"
+        },
+        {
+          "source": "ui-cron/src/CronManagedBadge.tsx",
+          "target": "components/ui/cron-management/cron-managed-badge.tsx"
         },
         {
           "source": "ui-cron/src/CronCodeEditor.tsx",

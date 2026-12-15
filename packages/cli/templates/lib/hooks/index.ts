@@ -221,6 +221,7 @@ export {
 export { useWorkflowDefinitions } from './useWorkflowDefinitions';
 export { useWorkflowAssignments } from './useWorkflowAssignments';
 export { useWorkflowInstances } from './useWorkflowInstances';
+export { useWorkflowCalendars, DEFAULT_WORKFLOW_CALENDAR_KEY } from './useWorkflowCalendars';
 
 // Cron administration hooks (jobs + their runs). Their row types live in
 // @/lib/buildpad/types (`CronJobRecord`, `CronRunRecord`).

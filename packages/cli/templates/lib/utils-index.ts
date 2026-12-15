@@ -208,6 +208,10 @@ export {
   type ParsedWorkflowFilterRule,
 } from '../workflow';
 
+// Engine-only workflow surfaces (versions, timers, owning team, remark, due
+// status, working calendars) — lib/buildpad/workflow-engine.ts
+export * from '../workflow-engine';
+
 // Page arithmetic for paged lists — shipped as lib/buildpad/list-page.ts
 export { clampPage, pageAfterRemoval } from '../list-page';
 
@@ -267,6 +271,7 @@ export {
   type FilesTranslations,
   type UsersTranslations,
   type WorkflowsTranslations,
+  type WorkflowsEngineTranslations,
   type CronTranslations,
   type ChatTranslations,
   type CommentsTranslations,

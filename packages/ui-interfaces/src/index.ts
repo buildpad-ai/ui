@@ -27,7 +27,16 @@ export type { InputHashProps } from './input-hash';
 
 // System Token
 export { SystemToken } from './system-token';
-export type { SystemTokenProps } from './system-token';
+export type { SystemTokenProps, SystemTokenKindChoice } from './system-token';
+export {
+  SystemTokenKindProvider,
+  DEFAULT_TOKEN_KIND,
+  isNewToken,
+  withTokenKind,
+  tokenKindNotices,
+  type TokenKind,
+  type TokenKindNotice,
+} from './system-token';
 
 // System Permissions
 export { SystemPermissions } from './system-permissions';

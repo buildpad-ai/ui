@@ -135,6 +135,12 @@ export interface CollectionFormProps {
    */
   locale?: string;
   /**
+   * Shapes the fields a save writes: an edit's changed fields, a create's
+   * fields. Used, for example, to add a write-only `token_kind` beside a new
+   * token (components/ui/system-token-kind). Without it nothing changes.
+   */
+  transformChanges?: (changes: Record<string, unknown>) => Record<string, unknown>;
+  /**
    * Access granted to this form only, applied over the user's
    * `/api/permissions/me` answer for the collection: each action given here
    * replaces that action's entry, and its `fields` limit which fields are
@@ -348,6 +354,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   persist = true,
   translations,
   locale,
+  transformChanges,
   accessOverride,
   readOnly = false,
   onValuesChange,
@@ -1088,7 +1095,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         for (const [key, val] of Object.entries(copyData)) {
           if (isConcealedValue(val)) delete copyData[key];
         }
-        const copyResult = await itemsService.createOne(copyData);
+        const copyResult = await itemsService.createOne(transformChanges ? transformChanges(copyData) : copyData);
         onSuccess?.({ ...copyData, id: copyResult?.[resolvedPk] });
         return;
       }
@@ -1096,7 +1103,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       if (mode === "edit" && id) {
         // Collect only changed fields. Self-persisting interfaces ("files")
         // are not columns: their junction rows are written after the item.
-        const allChanged: Record<string, unknown> = {};
+        const changedFields: Record<string, unknown> = {};
         const filesEntries: Array<{ field: Field; value: unknown }> = [];
         for (const [key, value] of Object.entries(dataToSave)) {
           if (initialFormData[key] === value) continue;
@@ -1105,8 +1112,9 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
             if (fieldDef) filesEntries.push({ field: fieldDef, value });
             continue;
           }
-          allChanged[key] = value;
+          changedFields[key] = value;
         }
+        const allChanged = transformChanges ? transformChanges(changedFields) : changedFields;
 
         const {
           scalar: changedData,
@@ -1194,7 +1202,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           scalar: scalarData,
           m2m: m2mEntries,
           extras: createdExtras,
-        } = splitData(cleanedDataToSave);
+        } = splitData(transformChanges ? transformChanges(cleanedDataToSave) : cleanedDataToSave);
 
         // Merge all extra answers into the item's single `extras` jsonb column.
         if (Object.keys(createdExtras).length > 0) {

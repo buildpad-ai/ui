@@ -1147,6 +1147,31 @@ describe("CollectionForm", () => {
     });
   });
 
+  describe("transformChanges", () => {
+    const transformChanges = (c: Record<string, unknown>) => ({ ...c, token_kind: "mcp" });
+
+    it("shapes a create's fields before they are written", async () => {
+      mockItemsCreateOne.mockResolvedValueOnce({ id: 42 });
+      renderForm({ mode: "create", transformChanges });
+      await waitFor(() => expect(screen.getByTestId("vform-mock")).toBeInTheDocument());
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "New" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsCreateOne).toHaveBeenCalled());
+      expect(mockItemsCreateOne.mock.calls[0][0]).toMatchObject({ title: "New", token_kind: "mcp" });
+    });
+
+    it("shapes an edit's changed fields before they are written", async () => {
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Old", body: "Body" });
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      renderForm({ mode: "edit", id: 1, transformChanges });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toBeInTheDocument());
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Updated" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalled());
+      expect(mockItemsUpdateOne.mock.calls[0][1]).toEqual({ title: "Updated", token_kind: "mcp" });
+    });
+  });
+
   // =====================================================================
   // Delete operation
   // =====================================================================
