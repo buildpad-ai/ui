@@ -12,7 +12,7 @@ description: Quick reference for all available components, their CLI commands, a
 | `vform` | `buildpad add vform` | Dynamic form — renders 40+ interface types |
 | `vtable` | `buildpad add vtable` | Dynamic table with sorting, selection, drag-drop |
 | `collection-form` | `buildpad add collection-form` | CRUD wrapper with data fetching (uses VForm) |
-| `collection-list` | `buildpad add collection-list` | Dynamic table with pagination |
+| `collection-list` | `buildpad add collection-list` | Dynamic table with pagination; the audit fields (`date_created`, `user_updated`, …) are left out of the default columns but can be added, filtered and sorted on |
 | `filter-panel` | `buildpad add filter-panel` | Field-type-aware filter builder |
 | `content-navigation` | `buildpad add content-navigation` | Hierarchical sidebar navigation |
 | `content-layout` | `buildpad add content-layout` | Content module shell layout ([recipe](/content)) |
@@ -23,7 +23,17 @@ description: Quick reference for all available components, their CLI commands, a
 | `cron-management` | `buildpad add cron-management` | Cron jobs admin — jobs list with row actions, job editor with a code editor slot, run history with logs ([recipe](/cron)) |
 | `ai-chat` | `buildpad add ai-chat` | AI chat with a Chocolate Factory agent — docked panel or floating widget, streaming answers, image attachments and annotated screenshots ([recipe](/ai-chat)) |
 | `comments` | `buildpad add comments` | Comments for any record — threads with replies at any depth, a comment box with formatting and an emoji picker, one-click reactions ([recipe](/comments)) |
+| `notifications` | `buildpad add notifications` | One notification bell and inbox for every app — unread badge, a filtered inbox with a detail pane to reply and act, behind a small adapter ([recipe](/notifications)) |
 | `save-options` | `buildpad add save-options` | Dropdown menu for save actions |
+
+## API Routes
+
+Lib modules installed by `init` / `bootstrap` (or `buildpad add`), not React components.
+
+| Name | Command | Description |
+|---|---|---|
+| `api-routes` | `buildpad add api-routes` | Supabase auth routes (login, logout, callback, user), DaaS proxy routes (fields, items, relations, files), `DaaSProviderWrapper` and the authenticated route-group layout, under `app/[lang]` |
+| `api-routes-engine` | `buildpad add api-routes` on an Engine project | The same routes for an Engine project (`.buildpad/project.json` backend `"engine"`): every browser call goes through the app's own `/api` routes, which forward the session's access token to the Engine as Bearer; a catch-all `app/api/[...path]` forwards every other `/api` path. Replaces `api-routes` |
 
 ## Input Components
 
