@@ -250,6 +250,14 @@ exactly as before.
 | `fb_form_versions` | `id` uuid, `form` string, `form_key` string, `version` integer, `effective_date` timestamp, `definition` json, `note` text, `date_created`, `user_created` |
 | `fb_submission_drafts` | `id` uuid, `form_key` string, `form_version` integer (nullable), `data` json, `user_created`, `date_updated` |
 
+Give `fb_form_versions` a unique index on (`form_key`, `version`). Publishing picks the next
+number in the browser; with the index, a second publish at the same moment is refused and retried
+with a fresh number. Without it, the hook removes its own duplicate after the fact and retries.
+
+Publishing with permission by state saves the id of each rule it creates on the draft straight
+away, so a failure part way never leaves a generated rule that the next publish would mistake for a
+hand-written one. Publish again to finish.
+
 To stamp each submission with the form and version it was filled on, add `fb_form_key` (string)
 and `fb_form_version` (integer) to the target collection.
 

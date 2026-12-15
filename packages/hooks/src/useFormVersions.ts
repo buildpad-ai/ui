@@ -119,18 +119,43 @@ export function rowToFormVersion(row: AnyItem): FormVersion {
   };
 }
 
-/** Apply a permission plan; returns the managed rows after it. */
+/** Options of `applyStatePermissionPlan`. */
+export interface ApplyStatePermissionPlanOptions {
+  /**
+   * Managed rows before the plan runs. The running list starts from these so
+   * a failure part way still names every row the builder made. Default `[]`.
+   */
+  managed?: FormManagedPermission[];
+  /**
+   * Called with the running managed list after every row the plan creates,
+   * before the next write. Persist it here (the publish flow saves it on the
+   * draft) so a later failure cannot leave a generated rule unrecorded, which
+   * the next publish would mistake for a hand-written one.
+   */
+  onCreated?: (managed: FormManagedPermission[]) => Promise<void>;
+}
+
+/**
+ * Apply a permission plan; returns the managed rows after it.
+ *
+ * A POST that returns no id is an error: the row exists but could not be
+ * recorded as builder-made.
+ */
 export async function applyStatePermissionPlan(
   plan: StatePermissionPlan,
+  options: ApplyStatePermissionPlanOptions = {},
 ): Promise<FormManagedPermission[]> {
-  const managed: FormManagedPermission[] = [];
+  let managed: FormManagedPermission[] = [...(options.managed ?? [])];
+  const upsert = (m: FormManagedPermission) => {
+    managed = [...managed.filter((x) => x.id !== m.id), m];
+  };
   for (const row of plan.update) {
     const { id, ...payload } = row;
     await apiRequest(`/api/permissions/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
-    managed.push({ id, policy: row.policy, action: row.action });
+    upsert({ id, policy: row.policy, action: row.action });
   }
   for (const row of plan.create) {
     const res = await apiRequest<{ data?: { id?: string | number } }>('/api/permissions', {
@@ -138,13 +163,32 @@ export async function applyStatePermissionPlan(
       body: JSON.stringify(row),
     });
     const id = res?.data?.id;
-    if (id != null) managed.push({ id: String(id), policy: row.policy, action: row.action });
+    if (id == null) {
+      throw new Error(
+        `Creating the ${row.action} rule for policy "${row.policy}" returned no id; ` +
+          'check the permissions on the target collection before publishing again',
+      );
+    }
+    upsert({ id: String(id), policy: row.policy, action: row.action });
+    if (options.onCreated) await options.onCreated(managed);
   }
   for (const id of plan.delete) {
     await apiRequest(`/api/permissions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    managed = managed.filter((m) => m.id !== id);
   }
   return managed;
 }
+
+/** True when an error looks like a unique-constraint conflict. */
+function isUniqueConflict(err: unknown): boolean {
+  const e = err as { status?: number; response?: { status?: number }; message?: string } | null;
+  const status = e?.status ?? e?.response?.status;
+  if (status === 409) return true;
+  return /unique|duplicate|RECORD_NOT_UNIQUE|already exists/i.test(e?.message ?? '');
+}
+
+/** Attempts at a version number before giving up on concurrent publishes. */
+const PUBLISH_ATTEMPTS = 5;
 
 /** Every permission row on one collection. */
 async function readCollectionPermissions(
@@ -236,24 +280,56 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
             existing: await readCollectionPermissions(draft.target_collection),
             primaryKey: params.primaryKey,
           });
-          managed = await applyStatePermissionPlan(plan);
+          const persist = async (rows: FormManagedPermission[]) => {
+            const { id: _id, ...body } = { ...draft, managed_permissions: rows };
+            await drafts.updateOne(draft.id!, { definition: body });
+          };
+          managed = await applyStatePermissionPlan(plan, { managed, onCreated: persist });
+          await persist(managed);
         }
 
         const savedDraft: FormDefinition = { ...draft, managed_permissions: managed };
-        if (draft.workflow?.workflow) {
-          const { id: _id, ...body } = savedDraft;
-          await drafts.updateOne(draft.id, { definition: body });
-        }
 
+        // The number is assigned here, so two publishes at once can pick the
+        // same one. With the documented unique index on (form_key, version)
+        // the second create fails and is retried with a fresh number; without
+        // it, a duplicate seen right after the create is removed and retried.
         const { id: _draftId, ...frozen } = savedDraft;
-        const row = await versions.createOne({
-          form: String(draft.id),
-          form_key: formKeyOf(draft),
-          version: nextVersionNumber(existing),
-          effective_date: params.effectiveDate ?? new Date().toISOString(),
-          note: params.note ?? null,
-          definition: { ...frozen, field_types: snapshotFieldTypes(draft, schema) },
-        });
+        const formKey = formKeyOf(draft);
+        let latest = existing;
+        let row: AnyItem | null = null;
+        for (let attempt = 0; attempt < PUBLISH_ATTEMPTS && !row; attempt++) {
+          if (attempt > 0) latest = await readAll(draft.id);
+          const number = nextVersionNumber(latest);
+          let created: AnyItem;
+          try {
+            created = await versions.createOne({
+              form: String(draft.id),
+              form_key: formKey,
+              version: number,
+              effective_date: params.effectiveDate ?? new Date().toISOString(),
+              note: params.note ?? null,
+              definition: { ...frozen, field_types: snapshotFieldTypes(draft, schema) },
+            });
+          } catch (err) {
+            if (isUniqueConflict(err)) continue;
+            throw err;
+          }
+          const same = await versions.readByQuery({
+            filter: { form_key: { _eq: formKey }, version: { _eq: number } },
+            sort: ['date_created', 'id'],
+            limit: MAX_ROWS,
+          });
+          const first = same.data?.[0];
+          if (same.data && same.data.length > 1 && first && String(first.id) !== String(created.id)) {
+            await versions.deleteOne(created.id as string);
+            continue;
+          }
+          row = created;
+        }
+        if (!row) {
+          throw new Error('Another publish of this form took every version number tried; publish again');
+        }
         return { version: rowToFormVersion(row), permissions: plan, draft: savedDraft };
       }, 'Failed to publish the form'),
     [run, readAll, versions, drafts],

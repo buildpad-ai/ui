@@ -129,6 +129,88 @@ describe('useFormVersions.publish', () => {
   });
 });
 
+describe('useFormVersions.publish (partial failure and concurrency)', () => {
+  const WF_DRAFT: FormDefinition = {
+    ...DRAFT,
+    workflow: { workflow: 'wf', status_field: 'status' },
+    state_permissions: [
+      { policy: 'applicant', state: 'Draft', access: 'view' },
+      { policy: 'officer', state: 'Draft', access: 'view' },
+    ],
+  };
+
+  it('records each created rule on the draft before the next write, so a later failure leaves none unrecorded', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    let posts = 0;
+    apiRequestMock.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path.startsWith('/api/permissions?')) return { data: [] };
+      if (init?.method === 'POST') {
+        posts++;
+        if (posts === 2) throw new Error('boom');
+        return { data: { id: 'new-1' } };
+      }
+      return {};
+    });
+    await act(async () => {
+      await expect(result.current.publish({ draft: WF_DRAFT, schema: SCHEMA })).rejects.toThrow('boom');
+    });
+    expect(stores.fb_definitions.updateOne).toHaveBeenCalledWith('f1', {
+      definition: expect.objectContaining({ managed_permissions: [expect.objectContaining({ id: 'new-1' })] }),
+    });
+    expect(stores.fb_form_versions.createOne).not.toHaveBeenCalled();
+  });
+
+  it('treats a created rule without an id as an error', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    apiRequestMock.mockImplementation(async (path: string) =>
+      path.startsWith('/api/permissions?') ? { data: [] } : {},
+    );
+    await act(async () => {
+      await expect(result.current.publish({ draft: WF_DRAFT, schema: SCHEMA })).rejects.toThrow(/returned no id/);
+    });
+    expect(stores.fb_form_versions.createOne).not.toHaveBeenCalled();
+  });
+
+  it('retries with a fresh number when the unique index refuses the version', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    const v1 = { id: 'v1', form: 'f1', form_key: 'application', version: 1, effective_date: '2026-01-01', definition: DRAFT };
+    stores.fb_form_versions.readByQuery
+      .mockResolvedValueOnce({ data: [] }) // initial read
+      .mockResolvedValueOnce({ data: [v1] }) // re-read after the conflict
+      .mockResolvedValue({ data: [{ id: 'v2', version: 2 }] }); // duplicate check
+    stores.fb_form_versions.createOne
+      .mockRejectedValueOnce(Object.assign(new Error('Value has to be unique'), { status: 400 }))
+      .mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v2', ...row }));
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: DRAFT, schema: SCHEMA });
+    });
+    expect(stores.fb_form_versions.createOne.mock.calls.map((c) => c[0].version)).toEqual([1, 2]);
+    expect(out?.version.version).toBe(2);
+  });
+
+  it('removes its own row and retries when another publish took the same number first (no index)', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    const theirs = { id: 'theirs', form: 'f1', form_key: 'application', version: 1, effective_date: '2026-01-01', definition: DRAFT };
+    stores.fb_form_versions.readByQuery
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: [theirs, { id: 'mine-1', version: 1 }] }) // duplicate check: theirs first
+      .mockResolvedValueOnce({ data: [theirs] }) // re-read
+      .mockResolvedValue({ data: [{ id: 'mine-2', version: 2 }] });
+    stores.fb_form_versions.createOne
+      .mockImplementationOnce(async (row: Record<string, unknown>) => ({ id: 'mine-1', ...row }))
+      .mockImplementation(async (row: Record<string, unknown>) => ({ id: 'mine-2', ...row }));
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: DRAFT, schema: SCHEMA });
+    });
+    expect(stores.fb_form_versions.deleteOne).toHaveBeenCalledWith('mine-1');
+    expect(out?.version).toMatchObject({ id: 'mine-2', version: 2 });
+  });
+});
+
 describe('useFormVersions.current', () => {
   it('returns the effective version, or null', async () => {
     const { result } = renderHook(() => useFormVersions());
