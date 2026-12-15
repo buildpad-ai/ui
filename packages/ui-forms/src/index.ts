@@ -105,7 +105,15 @@ export {
   DEFAULT_FORM_STAMP_FIELDS,
   type PublishProblem,
   type StatePermissionPlan,
+  createFormElement,
+  isDisplayElement,
+  validateRepeaterRows,
+  FORM_ELEMENT_KINDS,
 } from '@buildpad/utils';
+
+// Form elements settings + per-item rights (submission view)
+export { FormElementSettings, type FormElementSettingsProps } from './FormElementSettings';
+export { rightsFromAccess, applyItemRights, dataFieldsOf } from './item-rights';
 
 // Shared types
 // NOTE: `FieldCondition` is intentionally NOT re-exported here — the form runtime
@@ -123,4 +131,8 @@ export type {
   FormStateAccess,
   FormStampFields,
   FormSubmissionDraft,
+  FormElementKind,
+  FormItemRights,
+  RepeaterChildField,
+  RepeaterChildType,
 } from '@buildpad/types';

@@ -15,7 +15,7 @@
 
 import type { Meta, StoryObj } from '@storybook/react';
 import { Paper, Text } from '@mantine/core';
-import { PROVISIONABLE_INTERFACES, CHOICE_INTERFACES } from '@buildpad/utils';
+import { PROVISIONABLE_INTERFACES, CHOICE_INTERFACES, createFormElement } from '@buildpad/utils';
 import type { Field, FormDefinition } from '@buildpad/types';
 import { FormPreview } from './FormPreview';
 
@@ -89,6 +89,44 @@ export const AllProvisionableInterfaces: StoryObj<typeof FormPreview> = {
       <FormPreview
         definition={allInterfacesDefinition}
         schemaFields={previewFields}
+      />
+    </Paper>
+  ),
+};
+
+/**
+ * The form-builder elements (FB-02): decimal, phone, repeating group (rows saved
+ * as a list in the extras JSON), instruction text and divider (display-only).
+ */
+export const FormElements: StoryObj<typeof FormPreview> = {
+  render: () => (
+    <Paper p="md" withBorder maw={720}>
+      <FormPreview
+        schemaFields={[]}
+        definition={{
+          name: 'Form elements',
+          target_collection: '',
+          sections: [
+            {
+              id: 'elements',
+              title: 'Form elements',
+              fields: [
+                createFormElement('instruction', 'intro', { label: 'Fill in the household details below.' }),
+                createFormElement('decimal', 'monthly_income', { label: 'Monthly income' }),
+                createFormElement('phone', 'contact_phone', { label: 'Contact phone' }),
+                createFormElement('divider', 'div_household', { label: 'Household' }),
+                createFormElement('repeater', 'household', {
+                  label: 'Household members',
+                  children: [
+                    { field: 'name', name: 'Name', type: 'string', required: true },
+                    { field: 'age', name: 'Age', type: 'integer' },
+                    { field: 'carer', name: 'Carer', type: 'boolean' },
+                  ],
+                }),
+              ],
+            },
+          ],
+        }}
       />
     </Paper>
   ),

@@ -17,6 +17,7 @@ import type {
   FormVersion,
   Permission,
 } from '@buildpad/types';
+import { isDisplayElement } from './form-elements';
 
 /** Default versions collection. */
 export const DEFAULT_FORM_VERSIONS_COLLECTION = 'fb_form_versions';
@@ -43,7 +44,7 @@ export function columnFieldsOf(def: Pick<FormDefinition, 'sections'>): string[] 
   const out: string[] = [];
   for (const section of def.sections ?? []) {
     for (const f of section.fields ?? []) {
-      if ((f.store ?? 'column') === 'column') out.push(f.field);
+      if ((f.store ?? 'column') === 'column' && !isDisplayElement(f)) out.push(f.field);
     }
   }
   return out;

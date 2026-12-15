@@ -20,7 +20,9 @@
  * synthesized `group-raw` alias field, headed by a titled `presentation-divider`
  * when the section has a title. A field's label override (`note`) becomes its
  * rendered label (`meta.name`), as in the builder. Schema fields absent from the
- * definition are dropped.
+ * definition are dropped. A display-only element (`kind` instruction/divider)
+ * becomes an alias presentation field (notice/divider) that stores nothing; a
+ * config's `validation` rule becomes `meta.validation`.
  *
  * @package @buildpad/utils
  */
@@ -33,6 +35,7 @@ import type {
   FormSection,
 } from '@buildpad/types';
 import { interfaceForFieldType } from './field-spec-mapper';
+import { isDisplayElement } from './form-elements';
 
 /**
  * Marker placed in `meta.special` of a synthesized placeholder for a
@@ -114,6 +117,48 @@ function applyLabel(meta: FieldMeta, label: string | null | undefined): void {
   meta.note = null;
 }
 
+/** Carry a config's validation rule (and message) onto the field's meta. */
+function applyValidation(meta: FieldMeta, config: FormFieldConfig): void {
+  if (config.validation) meta.validation = config.validation;
+  if (config.validation_message) meta.validation_message = config.validation_message;
+}
+
+/**
+ * Synthesize a display-only element (instruction text or divider) as an alias
+ * presentation field: it renders, stores nothing, and is never a column.
+ */
+function synthesizeDisplayElement(
+  config: FormFieldConfig,
+  collection: string,
+  sort: number,
+  group: string | null,
+): Field {
+  const isDivider = config.kind === 'divider';
+  return {
+    collection,
+    field: config.field,
+    type: 'alias',
+    meta: {
+      id: -1,
+      collection,
+      field: config.field,
+      special: ['alias', 'no-data'],
+      interface: isDivider ? 'presentation-divider' : 'presentation-notice',
+      options: isDivider
+        ? { title: config.note ?? '' }
+        : { text: config.note ?? '', type: 'info' },
+      readonly: false,
+      hidden: config.hidden ?? false,
+      sort,
+      width: 'full',
+      note: null,
+      group,
+      required: false,
+      conditions: config.conditions,
+    },
+  };
+}
+
 /** Overlay a per-field config onto its schema field, producing a new Field. */
 function applyConfig(
   base: Field,
@@ -136,6 +181,7 @@ function applyConfig(
   // The same precedence as the builder's field row: override, then schema note.
   applyLabel(meta, config.note || base.meta?.note);
   if (config.conditions !== undefined) meta.conditions = config.conditions;
+  applyValidation(meta, config);
 
   return { ...base, meta };
 }
@@ -172,6 +218,7 @@ function synthesizeExtraField(
 
   applyLabel(meta, config.note || extra.label);
   if (config.conditions !== undefined) meta.conditions = config.conditions;
+  applyValidation(meta, config);
 
   return { collection, field: config.field, type, meta };
 }
@@ -235,6 +282,10 @@ export function buildFieldsFromDefinition(
     if (section.title) result.push(synthesizeSectionHeading(section, collection, sort++));
 
     for (const config of section.fields ?? []) {
+      if (isDisplayElement(config)) {
+        result.push(synthesizeDisplayElement(config, collection, sort++, section.id));
+        continue;
+      }
       if (config.store === 'extras') {
         result.push(synthesizeExtraField(config, collection, sort++, section.id));
         continue;

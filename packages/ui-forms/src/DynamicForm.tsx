@@ -24,6 +24,14 @@
  *   when those columns exist.
  * - `readOnly` with an `itemId` renders the item **as filled**: from the
  *   version it was stamped with, every field disabled, no actions.
+ * - `access="auto"` with an `itemId` renders the item from the version it
+ *   was filled on, **editable or read-only according to the user's rights on
+ *   that record** (the permission-by-state rules): editable when an update
+ *   rule matches it, read-only when only a read rule does, refused when
+ *   neither does. Fields the user may not write are read-only, fields they
+ *   may not read are hidden. Rights come from `resolveItemRights` when given
+ *   (e.g. the Engine's per-item rights endpoint), else from
+ *   `/permissions/me`. The decision only narrows: the server still checks.
  * - `enableDrafts` adds a **Save draft** button that stores the partly-filled
  *   answers (no validation) in `fb_submission_drafts` and restores them next
  *   time; the draft is deleted once the submission is made.
@@ -43,7 +51,12 @@ import {
   useFormSubmissionDrafts,
   useFormVersions,
 } from '@buildpad/hooks';
-import { FieldsService, ItemsService, useBuildpadTranslations } from '@buildpad/services';
+import {
+  FieldsService,
+  ItemsService,
+  PermissionsService,
+  useBuildpadTranslations,
+} from '@buildpad/services';
 import {
   buildSubmissionStamp,
   DEFAULT_FORM_STAMP_FIELDS,
@@ -54,8 +67,10 @@ import {
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
+import { applyItemRights, dataFieldsOf, rightsFromAccess } from './item-rights';
 import type {
   FormDefinition,
+  FormItemRights,
   FormStampFields,
   FormSubmissionDraft,
   FormVersion,
@@ -100,6 +115,25 @@ export interface DynamicFormProps {
    * `itemId`. Default `false`.
    */
   readOnly?: boolean;
+  /**
+   * How an existing item (`itemId`) is shown. `'edit'` — editable, on the
+   * current definition (the behaviour before this option); `'view'` — the same
+   * as `readOnly`; `'auto'` — from the version it was filled on, editable or
+   * read-only according to the user's rights on the record. Default `'edit'`
+   * (or `'view'` when `readOnly` is set).
+   */
+  access?: 'edit' | 'view' | 'auto';
+  /**
+   * Resolve the user's rights on the item for `access="auto"`, e.g. from the
+   * Engine's per-item rights endpoint. Default: worked out from
+   * `/permissions/me` (see `rightsFromAccess`).
+   */
+  resolveItemRights?: (args: {
+    collection: string;
+    itemId: string | number;
+    item: Record<string, unknown>;
+    definition: FormDefinition;
+  }) => Promise<FormItemRights>;
   /** Offer "Save draft" for a new submission. Default `false`. */
   enableDrafts?: boolean;
   /** Submission-drafts collection (default `fb_submission_drafts`). */
@@ -129,6 +163,10 @@ interface Resolved {
   stamp: Record<string, unknown>;
   /** The user's saved draft for this form. */
   draft: FormSubmissionDraft | null;
+  /** The user's rights on the item (`access="auto"` only). */
+  rights: FormItemRights | null;
+  /** The rights check failed (the item is then shown read-only). */
+  rightsFailed: boolean;
 }
 
 /**
@@ -146,7 +184,9 @@ export function DynamicForm({
   version = 'current',
   versionsCollection,
   stampFields,
-  readOnly = false,
+  readOnly: readOnlyProp = false,
+  access: accessProp,
+  resolveItemRights,
   enableDrafts = false,
   draftsCollection,
   onResolved,
@@ -162,6 +202,11 @@ export function DynamicForm({
   const valuesRef = useRef<Record<string, unknown>>({});
   const draftIdRef = useRef<string | undefined>(undefined);
   const isCreate = itemId == null;
+  const access = accessProp ?? (readOnlyProp ? 'view' : 'edit');
+  const auto = access === 'auto' && !isCreate;
+  // Render from the stamped version: a read-only view, or the rights-aware view.
+  const asFilled = !isCreate && (readOnlyProp || access === 'view' || auto);
+  const readOnly = readOnlyProp || (access === 'view' && !isCreate);
   const keyCol = stampFields?.key ?? DEFAULT_FORM_STAMP_FIELDS.key;
   const versionCol = stampFields?.version ?? DEFAULT_FORM_STAMP_FIELDS.version;
 
@@ -186,13 +231,14 @@ export function DynamicForm({
       const current = currentVersion?.version ?? null;
 
       let chosen: FormVersion | null = null;
-      if (readOnly && !isCreate) {
+      let item: Record<string, unknown> | null = null;
+      if (asFilled) {
         // The version the item was filled on, from its stamp.
         try {
-          const item = await new ItemsService(draftDef.target_collection).readOne(
+          item = (await new ItemsService(draftDef.target_collection).readOne(
             itemId as string | number,
-            [keyCol, versionCol],
-          );
+            auto ? undefined : [keyCol, versionCol],
+          )) as Record<string, unknown> | null;
           const stampedKey = item?.[keyCol];
           const stampedVersion = Number(item?.[versionCol]);
           if (Number.isFinite(stampedVersion) && stampedVersion > 0) {
@@ -206,7 +252,7 @@ export function DynamicForm({
       }
       if (!chosen && typeof version === 'number') {
         chosen = all.find((v) => v.version === version) ?? null;
-      } else if (!chosen && version === 'current' && !readOnly) {
+      } else if (!chosen && version === 'current' && !asFilled) {
         chosen = currentVersion;
       }
 
@@ -233,7 +279,38 @@ export function DynamicForm({
           draft = await drafts.load(formKey).catch(() => null);
         }
       }
-      return { definition, version: renderedVersion, current, stamp, draft };
+      let rights: FormItemRights | null = null;
+      let rightsFailed = false;
+      if (auto) {
+        try {
+          if (!item) throw new Error('item not readable');
+          if (resolveItemRights) {
+            rights = await resolveItemRights({
+              collection: draftDef.target_collection,
+              itemId: itemId as string | number,
+              item,
+              definition,
+            });
+          } else {
+            const all = await PermissionsService.getMyCollectionAccess();
+            const fields = dataFieldsOf(definition);
+            if (fields.length && definition.sections.some((s) => s.fields.some((f) => f.store === 'extras'))) {
+              fields.push('extras');
+            }
+            rights = rightsFromAccess(
+              all?.[draftDef.target_collection],
+              item,
+              fields,
+              PermissionsService.isAdmin,
+            );
+          }
+        } catch {
+          // Unknown rights: show the record read-only, never editable.
+          rights = { view: true, edit: false };
+          rightsFailed = true;
+        }
+      }
+      return { definition, version: renderedVersion, current, stamp, draft, rights, rightsFailed };
     };
 
     load()
@@ -260,7 +337,7 @@ export function DynamicForm({
     // rendered changes. The dictionary (`t`) only supplies the fallback
     // message — a locale change must not refetch the definition.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [definitionId, formsCollection, versionsCollection, itemId, version, readOnly, enableDrafts, keyCol, versionCol]);
+  }, [definitionId, formsCollection, versionsCollection, itemId, version, readOnly, access, enableDrafts, keyCol, versionCol]);
 
   // Create-time defaults: active scope, then the saved draft's answers, then
   // the stamp (a draft must not carry a stale stamp over the current one).
@@ -275,15 +352,14 @@ export function DynamicForm({
     return Object.keys(values).length ? values : undefined;
   }, [isCreate, readOnly, injectActiveScope, scopeField, resolved]);
 
-  const renderedDefinition = useMemo(
-    () =>
-      resolved
-        ? readOnly
-          ? toReadOnlyDefinition(resolved.definition)
-          : resolved.definition
-        : null,
-    [resolved, readOnly],
-  );
+  // Read-only when asked, or when the rights check says the item is not editable.
+  const viewOnly = readOnly || (auto && resolved?.rights?.edit !== true);
+
+  const renderedDefinition = useMemo(() => {
+    if (!resolved) return null;
+    if (auto && resolved.rights) return applyItemRights(resolved.definition, resolved.rights);
+    return readOnly ? toReadOnlyDefinition(resolved.definition) : resolved.definition;
+  }, [resolved, readOnly, auto]);
 
   const handleValuesChange = useCallback((values: Record<string, unknown>) => {
     valuesRef.current = values;
@@ -351,8 +427,24 @@ export function DynamicForm({
     );
   }
 
+  if (auto && resolved.rights && !resolved.rights.view) {
+    return (
+      <Alert
+        icon={<IconLock size={16} />}
+        color="red"
+        title={t.dynamicForm.error.title}
+        data-testid="dynamic-form-no-access"
+      >
+        {t.itemAccess.noAccess}
+      </Alert>
+    );
+  }
+
   let readOnlyNote: string | null = null;
-  if (readOnly) {
+  if (auto && !viewOnly) {
+    if (resolved.version != null)
+      readOnlyNote = interpolate(t.itemAccess.editableOnVersion, { version: resolved.version });
+  } else if (viewOnly) {
     if (resolved.version == null) readOnlyNote = t.formVersions.readOnly.draftDefinition;
     else if (resolved.current != null && resolved.current !== resolved.version)
       readOnlyNote = interpolate(t.formVersions.readOnly.shownOnOlderVersion, {
@@ -364,6 +456,16 @@ export function DynamicForm({
 
   return (
     <Stack gap="sm" data-testid="dynamic-form">
+      {auto && viewOnly && (
+        <Alert
+          icon={<IconLock size={16} />}
+          color={resolved.rightsFailed ? 'yellow' : 'gray'}
+          variant="light"
+          data-testid="dynamic-form-access-note"
+        >
+          {resolved.rightsFailed ? t.itemAccess.rightsFailed : t.itemAccess.viewOnly}
+        </Alert>
+      )}
       {readOnlyNote && (
         <Alert
           icon={<IconLock size={16} />}
@@ -382,9 +484,9 @@ export function DynamicForm({
         mode={itemId != null ? 'edit' : 'create'}
         defaultValues={defaultValues}
         onSuccess={handleSuccess}
-        onCancel={readOnly ? undefined : onCancel}
-        readOnly={readOnly}
-        showDelete={readOnly ? false : undefined}
+        onCancel={viewOnly ? undefined : onCancel}
+        readOnly={viewOnly}
+        showDelete={viewOnly || auto ? false : undefined}
         onValuesChange={enableDrafts ? handleValuesChange : undefined}
       />
       {enableDrafts && isCreate && !readOnly && (

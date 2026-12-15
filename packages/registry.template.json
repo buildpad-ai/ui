@@ -128,6 +128,10 @@
           "target": "lib/buildpad/form-versions.ts"
         },
         {
+          "source": "utils/src/form-elements.ts",
+          "target": "lib/buildpad/form-elements.ts"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts"
         },
@@ -342,6 +346,10 @@
         {
           "source": "utils/src/i18n/namespaces/interfaces/tags.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/tags.ts"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/interfaces/repeater.ts",
+          "target": "lib/buildpad/i18n/namespaces/interfaces/repeater.ts"
         },
         {
           "source": "utils/src/i18n/namespaces/interfaces/textarea.ts",
@@ -2750,6 +2758,38 @@
       }
     },
     {
+      "name": "repeater",
+      "title": "Repeater",
+      "description": "Repeating group: rows of child fields (text, long text, number, yes/no, date) saved as a JSON list; read-only mode shows a table. Rendered for the `repeater` interface (the form builder's repeating group).",
+      "category": "input",
+      "files": [
+        {
+          "source": "ui-interfaces/src/repeater/Repeater.tsx",
+          "target": "components/ui/repeater.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [],
+      "interface": {
+        "id": "repeater",
+        "name": "Repeater",
+        "icon": "IconRepeat",
+        "types": [
+          "json"
+        ],
+        "localTypes": [
+          "standard"
+        ],
+        "group": "standard",
+        "order": 40,
+        "supported": true,
+        "hasOptions": true
+      }
+    },
+    {
       "name": "notice",
       "title": "Notice",
       "description": "Alert/notice component (info, success, warning, danger)",
@@ -3145,6 +3185,7 @@
         "list-m2a",
         "divider",
         "notice",
+        "repeater",
         "group-detail",
         "group-accordion",
         "group-raw",
@@ -3781,6 +3822,14 @@
         {
           "source": "ui-forms/src/StatePermissionsEditor.tsx",
           "target": "components/ui/form-builder/state-permissions-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormElementSettings.tsx",
+          "target": "components/ui/form-builder/form-element-settings.tsx"
+        },
+        {
+          "source": "ui-forms/src/item-rights.ts",
+          "target": "components/ui/form-builder/item-rights.ts"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",

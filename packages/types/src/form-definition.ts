@@ -99,6 +99,61 @@ export interface FormFieldConfig {
    * self-described); ignored for real-column fields.
    */
   extra?: ExtraFieldDescriptor;
+  /**
+   * Form element kind, for the elements the builder adds beyond plain schema
+   * fields. Absent on every field written before v0.8 (and on plain fields):
+   * the field behaves as before.
+   *
+   * - `'decimal'`, `'phone'` — data fields (stored per `store`); a phone
+   *   carries a `validation` rule.
+   * - `'repeater'` — a repeating group: rows of child fields
+   *   (`extra.options.fields`, see {@link RepeaterChildField}) saved as a list
+   *   in the extras JSON.
+   * - `'instruction'`, `'divider'` — display-only: they store nothing and are
+   *   never provisioned, stamped or permission-checked. The instruction's text
+   *   and the divider's title are the config's `note`.
+   */
+  kind?: FormElementKind;
+  /**
+   * Validation rule, a DaaS filter on the item (`{ phone: { _regex: '…' } }`),
+   * applied as `field.meta.validation` (checked by the form before saving and,
+   * for a real column whose field carries the same rule, by the server).
+   */
+  validation?: Record<string, unknown> | null;
+  /** Message shown when `validation` fails (`field.meta.validation_message`). */
+  validation_message?: string | null;
+}
+
+/** Element kinds the form builder adds (see {@link FormFieldConfig.kind}). */
+export type FormElementKind = 'decimal' | 'phone' | 'repeater' | 'instruction' | 'divider';
+
+/** Value types a repeating group's child field can hold. */
+export type RepeaterChildType = 'string' | 'text' | 'integer' | 'decimal' | 'boolean' | 'date';
+
+/**
+ * One child field of a repeating group (`'repeater'` element). Each row of
+ * the group is an object keyed by the children's `field`.
+ */
+export interface RepeaterChildField {
+  /** Key of the value within a row. */
+  field: string;
+  /** Column heading / label. */
+  name?: string;
+  /** Value type (default `'string'`). */
+  type?: RepeaterChildType;
+  /** The row is refused when this child is empty. */
+  required?: boolean;
+}
+
+/**
+ * Effective rights of the current user on one item, as the item view uses
+ * them: whether the item may be viewed or edited, and optionally which fields
+ * may be read or written. A field missing from `fields` follows `view` / `edit`.
+ */
+export interface FormItemRights {
+  view: boolean;
+  edit: boolean;
+  fields?: Record<string, { readable: boolean; writable: boolean }>;
 }
 
 /**

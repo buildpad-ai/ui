@@ -72,6 +72,9 @@ export type { SliderProps, SliderValueType } from './slider';
 export { Divider } from './divider';
 export type { DividerProps } from './divider';
 export { Notice } from './notice';
+// Repeating group (`repeater` interface)
+export { Repeater } from './repeater';
+export type { RepeaterProps, RepeaterField, RepeaterRow } from './repeater';
 export type { NoticeProps, NoticeType } from './notice';
 export { GroupDetail } from './group-detail';
 export type { GroupDetailProps } from './group-detail';

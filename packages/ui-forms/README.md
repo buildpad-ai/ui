@@ -203,6 +203,35 @@ exists (`stampFields` renames them).
   reported as a conflict and left alone, because adding a rule (rules are OR-ed)
   could only widen access.
 
+### Extra field types (form elements)
+
+The palette's **Form elements** group adds kinds that need no DDL (each is an
+ordinary field config with a `kind`; a definition without one is unchanged):
+
+| kind          | stored                      | notes |
+| ------------- | --------------------------- | ----- |
+| `decimal`     | extras JSON (number)        | decimal input |
+| `phone`       | extras JSON (string)        | `validation` = `_regex` phone pattern, custom message |
+| `repeater`    | extras JSON (list of rows)  | rows of child fields (`extra.options.fields`: string, text, integer, decimal, boolean, date; `required`), rendered by the `repeater` interface |
+| `instruction` | nothing                     | display-only text (`presentation-notice`) |
+| `divider`     | nothing                     | display-only divider with optional title |
+
+Helpers in `@buildpad/utils`: `createFormElement`, `isDisplayElement`,
+`validateRepeaterRows`. Display elements are skipped on save and in
+read-only/print views keep their place.
+
+### Editable or read-only by rights
+
+`<DynamicForm itemId={id} access="auto" />` renders an existing submission from
+the version it was filled on and decides editability per record: by default from
+`/permissions/me` (`rightsFromAccess` — an `update` rule whose filter matches the
+item, e.g. the status filter written by permission-by-state), or from
+`resolveItemRights` (e.g. the Engine's per-item effective-rights endpoint).
+Non-writable fields are disabled, unreadable fields hidden. The check only narrows:
+a filter it cannot evaluate (`$CURRENT_USER`, unknown operator) or a failed lookup
+yields read-only. `access="edit"` (default) keeps the old behaviour;
+`access="view"` equals `readOnly`.
+
 ## Multi-tenancy / scopes
 
 - Data requests reuse the existing `DaaSProvider` header injection, so scoped

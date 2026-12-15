@@ -77,6 +77,9 @@ import {
   usePermissions,
 } from '@buildpad/hooks';
 import {
+  createFormElement,
+  isDisplayElement,
+  phoneValidationRule,
   interfaceForFieldType,
   interfaceRequiresChoices,
   interpolate,
@@ -91,6 +94,7 @@ import type {
   FieldSpec,
   FieldStore,
   FormDefinition,
+  FormElementKind,
   FormFieldConfig,
   FormSection,
   FormStatePermission,
@@ -107,12 +111,13 @@ import {
 } from './FieldPalette';
 import { BuilderCanvas } from './BuilderCanvas';
 import { FieldSettingsPanel } from './FieldSettingsPanel';
+import { FormElementSettings } from './FormElementSettings';
 import { FormPreview } from './FormPreview';
 import { FormsEmptyState, interpolateNodes } from './FormsEmptyState';
 import { AddFieldModal, type AddFieldResult } from './AddFieldModal';
 import { NameFieldModal } from './NameFieldModal';
 import type { Choice } from './ChoicesInput';
-import { FIELD_KEY_PATTERN } from './field-name';
+import { FIELD_KEY_PATTERN, fieldKeyError } from './field-name';
 import {
   SECTION_ID_PREFIX,
   SECTION_BODY_ID_PREFIX,
@@ -802,6 +807,60 @@ export function FormBuilder({
     [collection, placeConfig, ensureExtrasColumn, t],
   );
 
+  /**
+   * Add a form element from the palette's "Form elements" group. Data kinds
+   * (decimal, phone, repeating group) go to the extras JSON under a fresh
+   * unique key (editable in the element's settings); display kinds store
+   * nothing.
+   */
+  const handleAddElement = useCallback(
+    async (kind: FormElementKind) => {
+      const taken = existingFieldNames;
+      let n = 1;
+      while (taken.has(`${kind}_${n}`)) n++;
+      const key = `${kind}_${n}`;
+      const label =
+        kind === 'instruction'
+          ? t.formElements.defaultInstruction
+          : kind === 'divider'
+            ? t.formElements.kinds.divider
+            : `${t.formElements.kinds[kind]} ${n}`;
+      const config = createFormElement(kind, key, {
+        label,
+        validationMessage: kind === 'phone' ? t.formElements.phoneInvalid : undefined,
+      });
+      if (!isDisplayElement(config)) await ensureExtrasColumn();
+      placeConfig(config);
+    },
+    [existingFieldNames, ensureExtrasColumn, placeConfig, t],
+  );
+
+  /** Change a form element's key (refused when invalid or taken). */
+  const renameElement = useCallback(
+    (fromKey: string, toKey: string): string | null => {
+      const others = new Set([...existingFieldNames].filter((k) => k !== fromKey));
+      const err = fieldKeyError(toKey, others, t.fieldName.error);
+      if (err) return err;
+      setSections((prev) =>
+        prev.map((s) => ({
+          ...s,
+          fields: s.fields.map((f) =>
+            f.field === fromKey
+              ? {
+                  ...f,
+                  field: toKey,
+                  ...(f.kind === 'phone' ? { validation: phoneValidationRule(toKey) } : {}),
+                }
+              : f,
+          ),
+        })),
+      );
+      setSelectedField((cur) => (cur === fromKey ? toKey : cur));
+      return null;
+    },
+    [existingFieldNames, t],
+  );
+
   const removeField = useCallback((fieldKey: string) => {
     setSections((prev) =>
       prev.map((s) => ({
@@ -1442,6 +1501,7 @@ export function FormBuilder({
                     onAddNewField={() => openAddField()}
                     onAddFieldType={handleAddFieldType}
                     canProvisionSchema={canProvisionSchema}
+                    onAddElement={handleAddElement}
                     translations={translations}
                   />
                 </Paper>
@@ -1465,7 +1525,14 @@ export function FormBuilder({
 
               <Grid.Col span={{ base: 12, md: 3 }}>
                 <Paper withBorder p="sm" h="100%" mih={360}>
-                  {selectedConfig && selectedSchemaField ? (
+                  {selectedConfig?.kind ? (
+                    <FormElementSettings
+                      config={selectedConfig}
+                      onChange={(patch) => patchField(selectedConfig.field, patch)}
+                      onRename={(next) => renameElement(selectedConfig.field, next)}
+                      translations={translations}
+                    />
+                  ) : selectedConfig && selectedSchemaField ? (
                     <FieldSettingsPanel
                       schemaField={selectedSchemaField}
                       config={selectedConfig}

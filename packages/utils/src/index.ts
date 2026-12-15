@@ -135,6 +135,20 @@ export {
   type StatePermissionPlan,
 } from './form-versions';
 
+// Form elements: decimal, phone, repeating group, instruction, divider (Dynamic Form Builder)
+export {
+  FORM_ELEMENT_KINDS,
+  REPEATER_INTERFACE,
+  PHONE_PATTERN,
+  isDisplayElement,
+  isFormElementKind,
+  phoneValidationRule,
+  createFormElement,
+  validateRepeaterRows,
+  type CreateFormElementOptions,
+  type RepeaterRowProblem,
+} from './form-elements';
+
 // Field/Collection provisioning spec → DaaS payload mapper (DDL)
 export {
   fieldSpecToDaaSField,

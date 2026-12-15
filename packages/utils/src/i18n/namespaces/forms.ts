@@ -307,6 +307,40 @@ export interface FormsTranslations {
       print: string;
     };
   };
+  formElements: {
+    /** Palette group heading */
+    title: string;
+    kinds: { decimal: string; phone: string; repeater: string; instruction: string; divider: string };
+    /** Badge on a placed element in the builder */
+    badge: { decimal: string; phone: string; repeater: string; instruction: string; divider: string };
+    /** Default text of a new instruction */
+    defaultInstruction: string;
+    /** Validation message of a phone field */
+    phoneInvalid: string;
+    settings: {
+      instructionText: string;
+      dividerTitle: string;
+      children: {
+        title: string;
+        key: string;
+        name: string;
+        type: string;
+        required: string;
+        add: string;
+        remove: string;
+        types: { string: string; text: string; integer: string; decimal: string; boolean: string; date: string };
+      };
+    };
+  };
+  itemAccess: {
+    /** {version} — shown when the item is editable, on the version it was filled on */
+    editableOnVersion: string;
+    /** Shown when the user may view but not edit the item in its current state */
+    viewOnly: string;
+    /** Shown when the user may neither view nor edit the item */
+    noAccess: string;
+    rightsFailed: string;
+  };
 }
 
 export const formsDefaults: FormsTranslations = {
@@ -626,6 +660,39 @@ export const formsDefaults: FormsTranslations = {
       print: 'Print',
     },
   },
+  formElements: {
+    title: 'Form elements',
+    kinds: {
+      decimal: 'Decimal',
+      phone: 'Phone',
+      repeater: 'Repeating group',
+      instruction: 'Instruction text',
+      divider: 'Divider',
+    },
+    badge: { decimal: 'decimal', phone: 'phone', repeater: 'rows', instruction: 'text', divider: 'divider' },
+    defaultInstruction: 'Instructions for the person filling in this form.',
+    phoneInvalid: 'Enter a valid phone number',
+    settings: {
+      instructionText: 'Instruction text',
+      dividerTitle: 'Divider title',
+      children: {
+        title: 'Row fields',
+        key: 'Key',
+        name: 'Label',
+        type: 'Type',
+        required: 'Required',
+        add: 'Add row field',
+        remove: 'Remove row field',
+        types: { string: 'Text', text: 'Long text', integer: 'Whole number', decimal: 'Decimal', boolean: 'Yes/No', date: 'Date' },
+      },
+    },
+  },
+  itemAccess: {
+    editableOnVersion: 'Shown on form v{version} as filled.',
+    viewOnly: 'You can view this record but not edit it in its current state.',
+    noAccess: 'You do not have access to this record.',
+    rightsFailed: 'Could not check your access to this record, so it is shown read-only.',
+  },
 };
 
 export const formsId: FormsTranslations = {
@@ -944,5 +1011,38 @@ export const formsId: FormsTranslations = {
       draftDefinition: 'Ditampilkan dengan draf formulir. Hanya baca.',
       print: 'Cetak',
     },
+  },
+  formElements: {
+    title: 'Elemen formulir',
+    kinds: {
+      decimal: 'Desimal',
+      phone: 'Telepon',
+      repeater: 'Grup berulang',
+      instruction: 'Teks instruksi',
+      divider: 'Pemisah',
+    },
+    badge: { decimal: 'desimal', phone: 'telepon', repeater: 'baris', instruction: 'teks', divider: 'pemisah' },
+    defaultInstruction: 'Petunjuk untuk orang yang mengisi formulir ini.',
+    phoneInvalid: 'Masukkan nomor telepon yang valid',
+    settings: {
+      instructionText: 'Teks instruksi',
+      dividerTitle: 'Judul pemisah',
+      children: {
+        title: 'Kolom baris',
+        key: 'Kunci',
+        name: 'Label',
+        type: 'Tipe',
+        required: 'Wajib',
+        add: 'Tambah kolom baris',
+        remove: 'Hapus kolom baris',
+        types: { string: 'Teks', text: 'Teks panjang', integer: 'Bilangan bulat', decimal: 'Desimal', boolean: 'Ya/Tidak', date: 'Tanggal' },
+      },
+    },
+  },
+  itemAccess: {
+    editableOnVersion: 'Ditampilkan sesuai formulir v{version} saat diisi.',
+    viewOnly: 'Anda dapat melihat data ini tetapi tidak dapat mengubahnya pada status saat ini.',
+    noAccess: 'Anda tidak memiliki akses ke data ini.',
+    rightsFailed: 'Akses Anda ke data ini tidak dapat diperiksa, jadi ditampilkan hanya baca.',
   },
 };
