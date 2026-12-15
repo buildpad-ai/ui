@@ -148,3 +148,40 @@ describe("VTable", () => {
     });
   });
 });
+
+describe("VTable dot paths through a list", () => {
+  const headers = [
+    { text: "Project", value: "project_id.name", width: 160 },
+    { text: "Tags", value: "tags.tags_id.name", width: 160 },
+  ] as HeaderRaw[];
+
+  it("shows a many-to-many dot path as comma-separated values", () => {
+    render(
+      <VTable
+        headers={headers}
+        itemKey="id"
+        items={[
+          {
+            id: 1,
+            project_id: { name: "Website" },
+            tags: [{ tags_id: { name: "frontend" } }, { tags_id: { name: "urgent" } }],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Website")).toBeTruthy();
+    expect(screen.getByText("frontend, urgent")).toBeTruthy();
+  });
+
+  it("shows the empty value for a task with no tags", () => {
+    render(
+      <VTable
+        headers={headers}
+        itemKey="id"
+        items={[{ id: 2, project_id: { name: "Website" }, tags: [] }]}
+      />,
+    );
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    expect(screen.queryByText("[]")).toBeNull();
+  });
+});

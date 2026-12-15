@@ -51,15 +51,36 @@ export interface TableRowProps extends Omit<React.HTMLAttributes<HTMLTableRowEle
 }
 
 /**
- * Get nested value from item using dot notation
+ * Get nested value from item using dot notation.
+ *
+ * When the path reaches a list (a many-to-many or one-to-many field comes back
+ * as a list of junction or related rows), the rest of the path is applied to
+ * each element and the results are flattened, so `tags.tags_id.name` on
+ * `{ tags: [{ tags_id: { name: 'frontend' } }] }` gives `['frontend']`.
+ * Elements the rest of the path doesn't resolve on are left out; a list with
+ * nothing left gives `undefined`, so the cell shows the empty value.
  */
-function getNestedValue(item: Item, path: string): unknown {
-  return path.split('.').reduce((acc: unknown, key) => {
-    if (acc && typeof acc === 'object' && key in acc) {
-      return (acc as Record<string, unknown>)[key];
+function getNestedValue(item: unknown, path: string | string[]): unknown {
+  const keys = typeof path === 'string' ? path.split('.') : path;
+  let acc: unknown = item;
+  for (let i = 0; i < keys.length; i++) {
+    if (Array.isArray(acc)) {
+      const rest = keys.slice(i);
+      const values = acc
+        .flatMap((el) => {
+          const v = getNestedValue(el, rest);
+          return Array.isArray(v) ? v : [v];
+        })
+        .filter((v) => v !== null && v !== undefined);
+      return values.length ? values : undefined;
     }
-    return undefined;
-  }, item);
+    if (acc && typeof acc === 'object' && keys[i] in acc) {
+      acc = (acc as Record<string, unknown>)[keys[i]];
+    } else {
+      return undefined;
+    }
+  }
+  return acc;
 }
 
 /** Strings and formatter the default cell formatter needs (resolved by the component). */
@@ -88,6 +109,17 @@ function formatValue(
   }
   if (typeof value === 'boolean') {
     return value ? booleanTrue : booleanFalse;
+  }
+  if (Array.isArray(value)) {
+    // A list from a many-to-many dot path, or a multi-value field: show the
+    // values comma-separated rather than as JSON.
+    if (value.every((v) => v === null || typeof v !== 'object' || v instanceof Date)) {
+      return value
+        .map((v) => formatValue(v, { booleanTrue, booleanFalse, formatDate }))
+        .filter((v) => v !== '')
+        .join(', ');
+    }
+    return JSON.stringify(value);
   }
   if (typeof value === 'object') {
     if (value instanceof Date) {
