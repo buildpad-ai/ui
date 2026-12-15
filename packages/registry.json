@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T07:53:01.741Z",
+  "generatedAt": "2026-12-15T07:53:05.740Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -171,7 +171,7 @@
         {
           "source": "utils/src/field-interface-mapper.ts",
           "target": "lib/buildpad/field-interface-mapper.ts",
-          "sourceSha256": "f692ebb6125bf70c1daa32a3516be4a532dc23df8c64f6449eab1fa451ba547c"
+          "sourceSha256": "cb0ae27d12e889726c70798621ea1ee9c23d2710b7a7e6f395889b0e58e10ded"
         },
         {
           "source": "utils/src/conceal.ts",
@@ -201,7 +201,17 @@
         {
           "source": "utils/src/build-fields-from-definition.ts",
           "target": "lib/buildpad/build-fields-from-definition.ts",
-          "sourceSha256": "22758979cb0eb9a84bc2d620c7e37c3a8662f11b06382939b0917330b868ba57"
+          "sourceSha256": "edbe59b4a9918481cf0aae30fdb31d7c9007a441c263a0ab595fb74025a4a822"
+        },
+        {
+          "source": "utils/src/form-versions.ts",
+          "target": "lib/buildpad/form-versions.ts",
+          "sourceSha256": "c2668c817424635797af86a89ca3d62d477bcf1c51cd15c9134f52974520c6d3"
+        },
+        {
+          "source": "utils/src/form-elements.ts",
+          "target": "lib/buildpad/form-elements.ts",
+          "sourceSha256": "b97dc3c3485d710f646b182b7be63651c5b249e7b0564af2b3c33d430d8a751b"
         },
         {
           "source": "utils/src/field-spec-mapper.ts",
@@ -216,12 +226,17 @@
         {
           "source": "utils/src/interface-manifest.ts",
           "target": "lib/buildpad/interface-manifest.ts",
-          "sourceSha256": "6d0c3491dca2965182bc01feb029c3effef9f8bcd3632b68e6363d90d34cc46c"
+          "sourceSha256": "892d314c0ef0f5d2b5443e2e1f023d6b6c0bc76bce280d8fd18c644302ebe2b9"
         },
         {
           "source": "utils/src/workflow.ts",
           "target": "lib/buildpad/workflow.ts",
           "sourceSha256": "52ef91188433fc0bbe56a7d10a25c2b545fa542e3a042a215e14f735e0f7da59"
+        },
+        {
+          "source": "utils/src/workflow-engine.ts",
+          "target": "lib/buildpad/workflow-engine.ts",
+          "sourceSha256": "c2f0eb9a951ed6e5ccbc82ffbc49b4cf27f26cf5b7b6720e5034246503c2540b"
         },
         {
           "source": "utils/src/list-page.ts",
@@ -256,7 +271,7 @@
         {
           "source": "utils/src/i18n/namespaces/interfaces.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces.ts",
-          "sourceSha256": "6c6b033aa854c713f48f845fb7f4be02b957adcbae3c6c1e39b3333025578ae8"
+          "sourceSha256": "4128fd37e91a63e02c207e708a19392d36530bc1d738a9684b3cb36818f7658d"
         },
         {
           "source": "utils/src/i18n/namespaces/collections.ts",
@@ -276,12 +291,17 @@
         {
           "source": "utils/src/i18n/namespaces/workflows.ts",
           "target": "lib/buildpad/i18n/namespaces/workflows.ts",
-          "sourceSha256": "f17199227763bd1679cd52bf7875d5287c7b243135012482428ac8edb7eb2572"
+          "sourceSha256": "3aeeecd8777f8c13ea1f1c1def41c552d2d9f0c9bcdc629a02a32dd63de6fd07"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/workflows-engine.ts",
+          "target": "lib/buildpad/i18n/namespaces/workflows-engine.ts",
+          "sourceSha256": "76e806103b5bf20aafa39f952613d18393f1410dc4f7ba9203dccad48f56b76e"
         },
         {
           "source": "utils/src/i18n/namespaces/cron.ts",
           "target": "lib/buildpad/i18n/namespaces/cron.ts",
-          "sourceSha256": "04b4fee0ec14fabe0c70ef7186a8ca0382ee306a0b7684ca09416362b215fa12"
+          "sourceSha256": "eeda5725fb39459d9f7cf0f5e8da2709bc11c4bd60d20a1424b569c7058f9de9"
         },
         {
           "source": "utils/src/i18n/namespaces/chat.ts",
@@ -301,7 +321,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "3a3a147240651c46aafbd4763a00d010452711f1a2146c300fe0194e8b80e480"
+          "sourceSha256": "3caa9e0f95f8dd0ff08d3acf12c785d9124c4fb9c16ddba45da5bd714193a3cf"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -466,12 +486,17 @@
         {
           "source": "utils/src/i18n/namespaces/interfaces/system-token.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/system-token.ts",
-          "sourceSha256": "367641895f00cf295ccd06a5201e586be16f91bae86c3863a9d939d54243cb53"
+          "sourceSha256": "91eccee2c7926c4a19b37a6c81cbd28ac2ff292218fbaf522df37902b2d64bbf"
         },
         {
           "source": "utils/src/i18n/namespaces/interfaces/tags.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/tags.ts",
           "sourceSha256": "da041e283272b25f4e0feb30f46cddf199be824f524088961c3e45ee06cbd564"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/interfaces/repeater.ts",
+          "target": "lib/buildpad/i18n/namespaces/interfaces/repeater.ts",
+          "sourceSha256": "7175354aed1e268dc50713d2f67e6420c6c4e41080f16b1a5c4b6ff26d88403c"
         },
         {
           "source": "utils/src/i18n/namespaces/interfaces/textarea.ts",
@@ -496,7 +521,7 @@
         {
           "source": "utils/src/i18n/types.ts",
           "target": "lib/buildpad/i18n/types.ts",
-          "sourceSha256": "44d30bb76d20a395e079a650e912b84d2c7dcbb8d6603ebcb932cca5f684fe03"
+          "sourceSha256": "2f3fda946174e000aa6411df174fa913e75327048c5d2851f24c91753a15c199"
         },
         {
           "source": "utils/src/i18n/defaults.ts",
@@ -536,12 +561,12 @@
         {
           "source": "utils/src/i18n/index.ts",
           "target": "lib/buildpad/i18n/index.ts",
-          "sourceSha256": "23ba802f21c4c83e0cdacb62b2b193930b92426f9714808e66b8cca9827088e2"
+          "sourceSha256": "5c1a3b45f0d65b82647b08d246cf97451b71b2f8e2d84937a2f7e0b70d099bba"
         },
         {
           "source": "cli/templates/lib/utils-index.ts",
           "target": "lib/buildpad/utils/index.ts",
-          "sourceSha256": "ce3239f205f2db5aa9df60b0035ddb9b2647826e127f1cab2940104ab2e5a226"
+          "sourceSha256": "9b3754b19286466b3311cef0124fa8cad6674b66df7eef1fa347c61ec2fee6e1"
         },
         {
           "source": "cli/templates/lib/utils.ts",
@@ -559,7 +584,7 @@
       ],
       "sourcePackage": "@buildpad/cli",
       "version": "3.12.0",
-      "lastChangedIn": "3.8.0"
+      "lastChangedIn": "3.12.0"
     },
     "types": {
       "name": "types",
@@ -583,7 +608,7 @@
         {
           "source": "types/src/form-definition.ts",
           "target": "lib/buildpad/types/form-definition.ts",
-          "sourceSha256": "76fb865ab75e5d584063b2b46b5f1cac0a56a5eb46f52c629e71cddb719f0946"
+          "sourceSha256": "5d2a5b4fed8242d5a8ede38a43bdb31654239f33f4d24d7833208cc2409690d7"
         },
         {
           "source": "types/src/field-spec.ts",
@@ -603,12 +628,12 @@
         {
           "source": "types/src/workflow.ts",
           "target": "lib/buildpad/types/workflow.ts",
-          "sourceSha256": "330fe73b3cfc645f53e6db8a12741a23daf98127e62077ac709b707edf8aa41a"
+          "sourceSha256": "39cb263b7b22e46551fe69e98de0d029382b4756b41a2b5a0ee6c4e9f3402fc5"
         },
         {
           "source": "types/src/cron.ts",
           "target": "lib/buildpad/types/cron.ts",
-          "sourceSha256": "42e2f79409e084f2b272cfb816a4b400ca8c74de0f474c31f68ae2673e5079b0"
+          "sourceSha256": "d18356f4c9a9fa98896727d2a93d0d2a63a0d61d87be291c3bc8702369c2036b"
         },
         {
           "source": "cli/templates/lib/types/index.ts",
@@ -618,7 +643,7 @@
       ],
       "sourcePackage": "@buildpad/types",
       "version": "3.12.0",
-      "lastChangedIn": "3.5.1"
+      "lastChangedIn": "3.12.0"
     },
     "services": {
       "name": "services",
@@ -854,7 +879,17 @@
         {
           "source": "hooks/src/useFormDefinitions.ts",
           "target": "lib/buildpad/hooks/useFormDefinitions.ts",
-          "sourceSha256": "85cbde9145d2692a34cc81b6fbf9fe9e393d492f9f1954daa5edb3f89a1cc6e5"
+          "sourceSha256": "6ac69f210aa43b90ed9da342e64253b0b0b65e54488a9bbeffbef6da94c150b2"
+        },
+        {
+          "source": "hooks/src/useFormVersions.ts",
+          "target": "lib/buildpad/hooks/useFormVersions.ts",
+          "sourceSha256": "c378ad208672214b48c515bcf41135041d2c94574d1bcb0c41d623685d0c0082"
+        },
+        {
+          "source": "hooks/src/useFormSubmissionDrafts.ts",
+          "target": "lib/buildpad/hooks/useFormSubmissionDrafts.ts",
+          "sourceSha256": "a9d887973059bd260b46648eccad910c30f8144c5d16604064025bb7684bf70e"
         },
         {
           "source": "hooks/src/parseDaaSError.ts",
@@ -889,7 +924,7 @@
         {
           "source": "hooks/src/useWorkflowDefinitions.ts",
           "target": "lib/buildpad/hooks/useWorkflowDefinitions.ts",
-          "sourceSha256": "164586812400ad5c612b00047fa949cb01f9ade22cc3337b82b179e77257e3d2"
+          "sourceSha256": "58d0b2c41776c845d24396100fd701d08bc54873c099eb413944d8127351dc2b"
         },
         {
           "source": "hooks/src/useWorkflowAssignments.ts",
@@ -899,7 +934,12 @@
         {
           "source": "hooks/src/useWorkflowInstances.ts",
           "target": "lib/buildpad/hooks/useWorkflowInstances.ts",
-          "sourceSha256": "83cd7c79827953a4e3a58ad16c9abcb8e55fa6a826a8162dc4b446609eb68d7d"
+          "sourceSha256": "c3c3a19777bf38b4d98deb884c83433251f9c079c65add4e5d9cb7c1691fbc12"
+        },
+        {
+          "source": "hooks/src/useWorkflowCalendars.ts",
+          "target": "lib/buildpad/hooks/useWorkflowCalendars.ts",
+          "sourceSha256": "0de67097bdcc1433e2a7180ea1380e64408ce1c8942f028f8b68d6217f414fe4"
         },
         {
           "source": "hooks/src/useCronJobs.ts",
@@ -924,7 +964,7 @@
         {
           "source": "cli/templates/lib/hooks/index.ts",
           "target": "lib/buildpad/hooks/index.ts",
-          "sourceSha256": "fa230a06ca4f6f3a18aaaa7478d0ec9def182dbcf97ae1999ef69915a7adcdb1"
+          "sourceSha256": "416e08895efc41b94621246ff66b6167ab85bae2107ffd582b4c279404885326"
         }
       ],
       "internalDependencies": [
@@ -934,7 +974,7 @@
       ],
       "sourcePackage": "@buildpad/hooks",
       "version": "3.12.0",
-      "lastChangedIn": "3.3.0"
+      "lastChangedIn": "3.12.0"
     },
     "i18n": {
       "name": "i18n",
@@ -2162,7 +2202,12 @@
         {
           "source": "ui-interfaces/src/system-token/SystemToken.tsx",
           "target": "components/ui/system-token.tsx",
-          "sourceSha256": "f022c96336c5c69d66175edc15b6979466ee282b2e7c54a12bebddf20ba3f664"
+          "sourceSha256": "85fef6603f59200e32e931ca9e0f4cc4c1d11425a22c56123ca9231f8cee59a4"
+        },
+        {
+          "source": "ui-interfaces/src/system-token/systemTokenKind.ts",
+          "target": "components/ui/system-token-kind.ts",
+          "sourceSha256": "96c08b0b9daca438d4575a366ab1360a0f0acb2de48b7be411ca2242528b0510"
         },
         {
           "source": "ui-interfaces/src/system-token/SystemToken.css",
@@ -2196,7 +2241,7 @@
       },
       "sourcePackage": "@buildpad/ui-interfaces",
       "version": "3.12.0",
-      "lastChangedIn": "3.5.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "system-permissions",
@@ -3294,6 +3339,42 @@
       "lastChangedIn": "1.2.0"
     },
     {
+      "name": "repeater",
+      "title": "Repeater",
+      "description": "Repeating group: rows of child fields (text, long text, number, yes/no, date) saved as a JSON list; read-only mode shows a table. Rendered for the `repeater` interface (the form builder's repeating group).",
+      "category": "input",
+      "files": [
+        {
+          "source": "ui-interfaces/src/repeater/Repeater.tsx",
+          "target": "components/ui/repeater.tsx",
+          "sourceSha256": "5f0264910f1f59f1acab230ea68389b7c8b3fce7f98da3683db9703625756aee"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [],
+      "interface": {
+        "id": "repeater",
+        "name": "Repeater",
+        "icon": "IconRepeat",
+        "types": [
+          "json"
+        ],
+        "localTypes": [
+          "standard"
+        ],
+        "group": "standard",
+        "order": 40,
+        "supported": true,
+        "hasOptions": true
+      },
+      "sourcePackage": "@buildpad/ui-interfaces",
+      "version": "3.12.0",
+      "lastChangedIn": "3.12.0"
+    },
+    {
       "name": "notice",
       "title": "Notice",
       "description": "Alert/notice component (info, success, warning, danger)",
@@ -3627,7 +3708,7 @@
         {
           "source": "ui-form/src/components/interface-components.tsx",
           "target": "components/ui/vform/components/interface-components.tsx",
-          "sourceSha256": "9f119c4cfbeb2cacbd11436942484cf6b350846668c8d208f0522fe8c7ab715d"
+          "sourceSha256": "06fd40e3f9990a038327e36eb51e7484006fb5f4ce926abf4093c8f1cb6b3bc6"
         },
         {
           "source": "ui-form/src/components/FormGroupField.tsx",
@@ -3692,7 +3773,7 @@
         {
           "source": "ui-form/src/utils/index.ts",
           "target": "components/ui/vform/utils/index.ts",
-          "sourceSha256": "726582a3f84029bcda3268f801e6b51b3db7fc7519102547a7cca51d944bf1fa"
+          "sourceSha256": "8d386f3091147e733f43a336f3a668baa63e0dc668a846340536fa78b05bcc56"
         },
         {
           "source": "cli/templates/lib/vform/index.ts",
@@ -3740,6 +3821,7 @@
         "list-m2a",
         "divider",
         "notice",
+        "repeater",
         "group-detail",
         "group-accordion",
         "group-raw",
@@ -3752,7 +3834,7 @@
       ],
       "sourcePackage": "@buildpad/ui-form",
       "version": "3.12.0",
-      "lastChangedIn": "3.5.1"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "collection-form",
@@ -3763,7 +3845,7 @@
         {
           "source": "ui-collections/src/CollectionForm.tsx",
           "target": "components/ui/collection-form.tsx",
-          "sourceSha256": "fc79b835da7a55c43452d7847781d2d3183a1787165fd9f97ec05d6d89c5d2e4"
+          "sourceSha256": "c22a7a2a71cedd348f3a38161f6e747a69ff78670769c507f45b25d69808fc65"
         },
         {
           "source": "ui-collections/src/extras-storage.ts",
@@ -3792,7 +3874,7 @@
       ],
       "sourcePackage": "@buildpad/ui-collections",
       "version": "3.12.0",
-      "lastChangedIn": "3.4.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "vtable",
@@ -4417,7 +4499,7 @@
         {
           "source": "ui-forms/src/FormBuilder.tsx",
           "target": "components/ui/form-builder/form-builder.tsx",
-          "sourceSha256": "d207b2eccf45ae6ce2750d6ebfaa57c6a89c08e0f43306890a37ccfbc95a3117"
+          "sourceSha256": "e618915a99b37a40e2504c448ea3cc02abe11a4a2d8ca2df8dcd89f0a8e0572a"
         },
         {
           "source": "ui-forms/src/FormBuilder.css",
@@ -4427,7 +4509,7 @@
         {
           "source": "ui-forms/src/FieldPalette.tsx",
           "target": "components/ui/form-builder/field-palette.tsx",
-          "sourceSha256": "5d4d113b9c015ce3d56db4b183fac08f73f55d4f049c0a0cbeef38e1c41b82ae"
+          "sourceSha256": "ee3fca0dbb88e4c8cd381b6a6d82074086e6d6c29ef70f50ef0208703dadc716"
         },
         {
           "source": "ui-forms/src/AddFieldModal.tsx",
@@ -4462,7 +4544,7 @@
         {
           "source": "ui-forms/src/BuilderFieldRow.tsx",
           "target": "components/ui/form-builder/builder-field-row.tsx",
-          "sourceSha256": "d64305bfce33d7f1a1fc47614cadcf3a008929e6fec479a46a204c73cc3be253"
+          "sourceSha256": "66521a31c1c6fbb75ef6fad8e1f20508c1fe23b6a6e3293fda8263bd6a21fb4e"
         },
         {
           "source": "ui-forms/src/FieldSettingsPanel.tsx",
@@ -4482,7 +4564,37 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx",
-          "sourceSha256": "964cfbb11b220e14715da4b41fe68df082d27a1a9e529e843d8d4052fbb16f7e"
+          "sourceSha256": "d22190564a2f9727b074d29f31e9f82619914872d375df0b8da58177a314f985"
+        },
+        {
+          "source": "ui-forms/src/FormPrintView.tsx",
+          "target": "components/ui/form-builder/form-print-view.tsx",
+          "sourceSha256": "aeef631e13ec19ea64211b982a8a5f079c6f6e27f7346fccc30824a60f9cbc9e"
+        },
+        {
+          "source": "ui-forms/src/FormPrintView.css",
+          "target": "components/ui/form-builder/form-print-view.css",
+          "sourceSha256": "04613116015b214a3a6e2c90792310012b951db318541c4d8f63215bab36a8ce"
+        },
+        {
+          "source": "ui-forms/src/FormVersionsPanel.tsx",
+          "target": "components/ui/form-builder/form-versions-panel.tsx",
+          "sourceSha256": "96ae627d9e000d280408da05b4dd8731ee0ba072c54e8d414ba65313022124b0"
+        },
+        {
+          "source": "ui-forms/src/StatePermissionsEditor.tsx",
+          "target": "components/ui/form-builder/state-permissions-editor.tsx",
+          "sourceSha256": "1adfd78551b6af0a09b94958aa0987637e46064a7e5288b8423aad247c12c596"
+        },
+        {
+          "source": "ui-forms/src/FormElementSettings.tsx",
+          "target": "components/ui/form-builder/form-element-settings.tsx",
+          "sourceSha256": "88d0b77c9a424b4392e9b56d0543cc90939772e935c989c205628d448830270d"
+        },
+        {
+          "source": "ui-forms/src/item-rights.ts",
+          "target": "components/ui/form-builder/item-rights.ts",
+          "sourceSha256": "dbe154a8dd2be13f830003a05855a0da8a3ec6f0e00607fd65982bfe1f70d8ff"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",
@@ -4492,7 +4604,7 @@
         {
           "source": "ui-forms/src/index.ts",
           "target": "components/ui/form-builder/index.ts",
-          "sourceSha256": "3a6992fc5771d5ca43501f128b55b01fdc9253d38c970b81ebf7ca58a4665b92"
+          "sourceSha256": "b3eacfe84f7d4b6f26714ea1d21bf56c0ac35606a19ab1900072f1f7d3a3ba11"
         }
       ],
       "dependencies": [
@@ -4516,7 +4628,7 @@
       ],
       "sourcePackage": "@buildpad/ui-forms",
       "version": "3.12.0",
-      "lastChangedIn": "3.5.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "workflow-management",
@@ -4533,7 +4645,7 @@
         {
           "source": "ui-workflows/src/WorkflowDetail.tsx",
           "target": "components/ui/workflow-management/workflow-detail.tsx",
-          "sourceSha256": "3ebf2ee6a9e0d90d140e5714dbf8a33309bf0d11c0219128b74fc0d84e33b9b2"
+          "sourceSha256": "c30f5feec694925004d4f619245cdb5ab2cf73afffdc29e9e0e4561addaf958a"
         },
         {
           "source": "ui-workflows/src/WorkflowDiagram.tsx",
@@ -4548,12 +4660,12 @@
         {
           "source": "ui-workflows/src/WorkflowStateModal.tsx",
           "target": "components/ui/workflow-management/workflow-state-modal.tsx",
-          "sourceSha256": "9ae72eb183803e2434c2745bf29a243e2cf1840684c42a83981c70e048c798d4"
+          "sourceSha256": "6042a8de31f1d2005fa92f6cd1121db390670c56e4c0a770fb4311b31ecfd69e"
         },
         {
           "source": "ui-workflows/src/WorkflowCommandModal.tsx",
           "target": "components/ui/workflow-management/workflow-command-modal.tsx",
-          "sourceSha256": "4abce8766fb059ffdc8114e6883636b04ad2b090e8dca82199e50bc898cc5cd7"
+          "sourceSha256": "b99fdfb43673d6465eb1454bff32e49886b4e75902ca9749fa3150e2c5727a99"
         },
         {
           "source": "ui-workflows/src/workflowPolicies.ts",
@@ -4583,7 +4695,32 @@
         {
           "source": "ui-workflows/src/WorkflowInstanceDetail.tsx",
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx",
-          "sourceSha256": "8b6aab2aea592820f19543bfdba87863351d49af93fcb36b8add9e30c4c0b6e0"
+          "sourceSha256": "b32e95816580e5c510acb80d1252d60ebf47ef57cebff817ecee01ed2df09431"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
+          "target": "components/ui/workflow-management/workflow-versions-card.tsx",
+          "sourceSha256": "18b448f7f89e0f4cc8abdfe6322be17c9bd9f8a6466241cd937992e3aa3fc6ed"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInstanceEnginePanels.tsx",
+          "target": "components/ui/workflow-management/workflow-instance-engine-panels.tsx",
+          "sourceSha256": "fdccffdd9b5dac05dbdb438a3d2319b0f8b87c6b58ee0a7ca8b6b5f8b94986cf"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowStateEngineFields.tsx",
+          "target": "components/ui/workflow-management/workflow-state-engine-fields.tsx",
+          "sourceSha256": "7f803e8fbdbfbe85a768cfb824d78265383c0aedbb69d3b3255e4299600b37d4"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInbox.tsx",
+          "target": "components/ui/workflow-management/workflow-inbox.tsx",
+          "sourceSha256": "75c095e964893d0ce62c75cbc08fd622ee493e397d008b53925cdb217e0b93d2"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",
+          "target": "components/ui/workflow-management/workflow-calendars-manager.tsx",
+          "sourceSha256": "3b0507ab86fd404ba195854265e319d11370dbfd28cfe82d887a9f44022d7754"
         },
         {
           "source": "ui-workflows/src/WorkflowManagerTable.css",
@@ -4633,7 +4770,7 @@
         {
           "source": "ui-workflows/src/index.ts",
           "target": "components/ui/workflow-management/index.ts",
-          "sourceSha256": "88bb2b3b37e753da7e1f8bd90d418076135dc08feefc53a740140981f46c6be5"
+          "sourceSha256": "d0cd0961b1f4c7f9928998ce5c8836388ab79833e55ee0e1c28174090b7b6f24"
         }
       ],
       "dependencies": [
@@ -4654,7 +4791,7 @@
       ],
       "sourcePackage": "@buildpad/ui-workflows",
       "version": "3.12.0",
-      "lastChangedIn": "3.5.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "cron-management",
@@ -4666,12 +4803,17 @@
         {
           "source": "ui-cron/src/CronJobsManager.tsx",
           "target": "components/ui/cron-management/cron-jobs-manager.tsx",
-          "sourceSha256": "9612ace169ef05c0a199c6610a23a7af85cf019c5ab237387d26b988ca172a3a"
+          "sourceSha256": "16d8bb7b5f5179e4529ddefb808c710c0c5cfa3270e33c939361a053d9b2e85a"
         },
         {
           "source": "ui-cron/src/CronJobDetail.tsx",
           "target": "components/ui/cron-management/cron-job-detail.tsx",
-          "sourceSha256": "8153deea476a3602d35b03f1c14d256b7ce677477bb1c2223c0bf95b2231493a"
+          "sourceSha256": "79426855ca60453f44beb981d271abb48fdac8b1479b2c82fafe5c6d34640820"
+        },
+        {
+          "source": "ui-cron/src/CronManagedBadge.tsx",
+          "target": "components/ui/cron-management/cron-managed-badge.tsx",
+          "sourceSha256": "d6dc94e94e0f106c883fcea8f9e23ec0862cb72d6529155e05e90d1de9dd5241"
         },
         {
           "source": "ui-cron/src/CronCodeEditor.tsx",
@@ -4766,7 +4908,7 @@
         {
           "source": "ui-cron/src/index.ts",
           "target": "components/ui/cron-management/index.ts",
-          "sourceSha256": "61ec003fc197e02611e8279dfc86ec5c46206579bbb831c6ff0cf552248e3b53"
+          "sourceSha256": "5d9544de6fba663a1446dd77457f6890b7299c5008a5a65a0333460e920dbda2"
         }
       ],
       "dependencies": [
@@ -4787,7 +4929,7 @@
       ],
       "sourcePackage": "@buildpad/ui-cron",
       "version": "3.12.0",
-      "lastChangedIn": "3.5.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "ai-chat",
