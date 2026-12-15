@@ -238,6 +238,160 @@ export default function FillFormPage({ params }: { params: Promise<{ id: string 
 
 </Steps>
 
+## Versions, drafts, print view and permission by state
+
+These features are all opt-in. A form that was never published renders from `fb_definitions`,
+exactly as before.
+
+**Extra collections.** These are ordinary user collections; create them once:
+
+| collection | fields |
+|---|---|
+| `fb_form_versions` | `id` uuid, `form` string, `form_key` string, `version` integer, `effective_date` timestamp, `definition` json, `note` text, `date_created`, `user_created` |
+| `fb_submission_drafts` | `id` uuid, `form_key` string, `form_version` integer (nullable), `data` json, `user_created`, `date_updated` |
+
+To stamp each submission with the form and version it was filled on, add `fb_form_key` (string)
+and `fb_form_version` (integer) to the target collection.
+
+### Publish a version
+
+The builder's **Publish** button, or `useFormVersions().publish`, freezes the draft as the next
+version, with an effective date. It is refused with `FormPublishRefusedError` in two cases: a
+`store: 'column'` field is missing from the collection, or its type differs from the previous
+version's.
+
+```tsx
+import { useFormVersions } from '@/lib/buildpad/hooks';
+
+const { publish, list } = useFormVersions();
+
+const result = await publish({
+  draft,                    // the saved FormDefinition (must have an id)
+  schema: collectionFields, // [{ field, type }] of the target collection
+  note: 'Added caregiver section',
+  effectiveDate: '2026-12-01T00:00:00Z',
+});
+// result.version is the new FormVersion { version, effective_date, note, definition, ... }
+// result.permissions is the permission-by-state plan that was applied
+```
+
+`FormVersionsPanel` lists the versions, with the current one marked:
+
+```tsx
+<FormVersionsPanel formId={definitionId} reloadKey={published} onView={(v) => open(v)} />
+```
+
+![FormVersionsPanel listing v2 (Current, Added caregiver section) and v1, with effective dates (story data)](/form-versions-panel.png)
+
+### Render a version, save drafts, print
+
+```tsx
+// New submissions: the latest version whose effective date has passed
+<DynamicForm definitionId={definitionId} version="current" enableDrafts />
+
+// A specific version, or the unpublished draft
+<DynamicForm definitionId={definitionId} version={3} />
+<DynamicForm definitionId={definitionId} version="draft" />
+
+// Read-only view and print view of a submission (rendered with the version it was stamped with)
+<DynamicForm definitionId={definitionId} itemId={submissionId} readOnly />
+<FormPrintView definitionId={definitionId} itemId={submissionId} header={<Text>Ref {submissionId}</Text>} />
+```
+
+`enableDrafts` adds **Save draft**. It stores the answers without validating them (one draft per
+user and form) and deletes them on submit. `FormPrintView` uses the same renderer, with a
+**Print** button. Its print CSS hides the app's chrome.
+
+### Permission by workflow state
+
+In the builder, pick the workflow and the status column, then fill in the state × role table with
+**View** or **Edit**. When you publish, the builder writes one `read` rule and one `update` rule
+for each policy through `/api/permissions`. Each rule is filtered with
+`{ <status>: { _in: [states] } }` and covers only the form's fields.
+
+The builder only ever updates the rules it wrote itself, which it keeps in `managed_permissions`.
+If a policy already has a hand-written rule on the collection, the builder reports it as a
+conflict and leaves it alone.
+
+```tsx
+<StatePermissionsEditor
+  workflow={{ workflow: workflowId, status_field: 'status' }}
+  value={[
+    { policy: officerPolicyId, state: 'draft', access: 'edit' },
+    { policy: supervisorPolicyId, state: 'submitted', access: 'view' },
+  ]}
+  onWorkflowChange={setWorkflow}
+  onChange={setCells}
+  workflows={workflows}
+  policies={policies}
+/>
+```
+
+![StatePermissionsEditor: workflow Case review, status column, and a draft/submitted/approved by Case officer/Supervisor table of View and Edit toggles (story data)](/form-permission-by-state.png)
+
+### Editable or read-only by the user's rights
+
+`access="auto"` decides, for one submission, whether the user may edit it, and does so field by
+field:
+
+- Fields the user may not write are disabled.
+- Fields the user may not read are hidden.
+
+By default the rights come from `/permissions/me`: an `update` rule whose filter matches the
+item, such as the status filter that permission by state writes.
+
+On the Buildpad Engine, ask the Engine instead. Its per-item rights endpoint
+`GET /api/permissions/me/:collection/:id` applies exactly the checks that the write will apply:
+
+```tsx
+import { apiRequest } from '@/lib/buildpad/services';
+import type { FormItemRights } from '@/lib/buildpad/types';
+
+type EngineItemRights = {
+  data: {
+    read: { access: boolean };
+    update: { access: boolean };
+    fields: Record<string, { readable: boolean; writable: boolean }>;
+    version: string | null;
+  };
+};
+
+async function engineItemRights({ collection, itemId }: { collection: string; itemId: string | number }): Promise<FormItemRights> {
+  const { data } = await apiRequest<EngineItemRights>(
+    `/api/permissions/me/${encodeURIComponent(collection)}/${encodeURIComponent(String(itemId))}`,
+  );
+  return { view: data.read.access, edit: data.update.access, fields: data.fields };
+}
+
+<DynamicForm definitionId={definitionId} itemId={caseId} access="auto" resolveItemRights={engineItemRights} />
+```
+
+The check can only narrow what the user may do. A filter it cannot evaluate (`$CURRENT_USER`, or
+an unknown operator), or a failed lookup, makes the form read-only. `access="edit"` is the default
+and keeps the old behaviour. `access="view"` is the same as `readOnly`.
+
+### Form elements
+
+The palette's **Form elements** group adds kinds that need no new columns. Each one is an ordinary
+field config with a `kind`:
+
+| kind | stored | notes |
+|---|---|---|
+| `decimal` | extras JSON (number) | decimal input |
+| `phone` | extras JSON (string) | a `_regex` phone pattern with a custom message |
+| `repeater` | extras JSON (list of rows) | rows of child fields, rendered by the `repeater` interface |
+| `instruction` | nothing | display-only text |
+| `divider` | nothing | display-only divider with an optional title |
+
+```ts
+import { createFormElement, isDisplayElement, validateRepeaterRows } from '@/lib/buildpad/utils';
+
+const income = createFormElement('decimal', 'monthly_income', { label: 'Monthly income' });
+const members = createFormElement('repeater', 'household_members', { label: 'Household members' });
+```
+
+![FormPreview of the Form elements story: an instruction notice, Monthly income (decimal), Contact phone, a Household divider and a Household members repeater with Add row (story data)](/form-elements.png)
+
 ## Conditions
 
 `ConditionsEditor` authors the exact `FieldCondition[]` shape the runtime already
