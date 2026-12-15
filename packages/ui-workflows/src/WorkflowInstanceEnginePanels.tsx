@@ -264,7 +264,7 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
   const [assignOpened, setAssignOpened] = useState(false);
   const [target, setTarget] = useState('');
   const [userOptions, setUserOptions] = useState<{ value: string; label: string }[] | null>(null);
-  const [roleName, setRoleName] = useState<string | null>(null);
+  const [role, setRole] = useState<{ id: string; name: string | null } | null>(null);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [userSearch, setUserSearch] = useState('');
 
@@ -273,11 +273,10 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
   // The owning role by id (not the first page of every role).
   useEffect(() => {
     let cancelled = false;
-    setRoleName(null);
     if (!ownerRole) return undefined;
     getRole(ownerRole)
-      .then((role) => {
-        if (!cancelled) setRoleName(role?.name ?? null);
+      .then((found) => {
+        if (!cancelled) setRole({ id: ownerRole, name: found?.name ?? null });
       })
       .catch(() => undefined);
     return () => {
@@ -428,7 +427,7 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
         ) : (
           <Grid>
             <Labelled label={t.instance.assignee.owningRole} data-testid="workflow-instance-owner-role">
-              <Text size="sm">{roleName ?? ownerRole}</Text>
+              <Text size="sm">{(role?.id === ownerRole ? role.name : null) ?? ownerRole}</Text>
             </Labelled>
             <Labelled label={t.instance.assignee.owningScope} data-testid="workflow-instance-owner-scope">
               <Text size="sm" ff="monospace">
