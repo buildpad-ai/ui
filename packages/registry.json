@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T07:53:05.740Z",
+  "generatedAt": "2026-12-16T04:49:07.660Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -214,6 +214,11 @@
           "sourceSha256": "b97dc3c3485d710f646b182b7be63651c5b249e7b0564af2b3c33d430d8a751b"
         },
         {
+          "source": "utils/src/form-integrations.ts",
+          "target": "lib/buildpad/form-integrations.ts",
+          "sourceSha256": "4d80346b2a70909987fe38c2217619794137ae7364b84cd74643c34db58eb688"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts",
           "sourceSha256": "8dd0bf9be2ee76147bce6a0eeecbd3573497190d344cf7e5d3f7c32dd541f512"
@@ -321,7 +326,12 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "3caa9e0f95f8dd0ff08d3acf12c785d9124c4fb9c16ddba45da5bd714193a3cf"
+          "sourceSha256": "fd75a4f3e740c159f02b48c1f35d74aa8f4c41e0d8c8c17d20fd8f97f927d970"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/forms-integrations.ts",
+          "target": "lib/buildpad/i18n/namespaces/forms-integrations.ts",
+          "sourceSha256": "d90c6919166d0825e7ddab0f81f7c1832e922f0df4c2ee3b07bc27594a8c13ec"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -566,7 +576,7 @@
         {
           "source": "cli/templates/lib/utils-index.ts",
           "target": "lib/buildpad/utils/index.ts",
-          "sourceSha256": "9b3754b19286466b3311cef0124fa8cad6674b66df7eef1fa347c61ec2fee6e1"
+          "sourceSha256": "8874fe6856e839e03e22b8d0071eb4f361b8cbf012284bed613d43a547ed3672"
         },
         {
           "source": "cli/templates/lib/utils.ts",
@@ -608,7 +618,12 @@
         {
           "source": "types/src/form-definition.ts",
           "target": "lib/buildpad/types/form-definition.ts",
-          "sourceSha256": "5d2a5b4fed8242d5a8ede38a43bdb31654239f33f4d24d7833208cc2409690d7"
+          "sourceSha256": "041c0d55b4cbda1d499757f7528ebb24acc5e985a3bf691a45086082718ad0ae"
+        },
+        {
+          "source": "types/src/form-integrations.ts",
+          "target": "lib/buildpad/types/form-integrations.ts",
+          "sourceSha256": "6d9b785fbf3a1923684ffd7f44493e8ce9bb5092ad0e5cf1f99826ee222b37e4"
         },
         {
           "source": "types/src/field-spec.ts",
@@ -638,7 +653,7 @@
         {
           "source": "cli/templates/lib/types/index.ts",
           "target": "lib/buildpad/types/index.ts",
-          "sourceSha256": "350c9819e7aa9e3ec53d21bec6eebcd4b6f1115fe51b69ebbf5ca29a133d1f25"
+          "sourceSha256": "08e0685b8cab749e725f5dd54638daa84ab9fdcdc6b8a7bf8dd3c3c2ec9fedce"
         }
       ],
       "sourcePackage": "@buildpad/types",
@@ -892,6 +907,31 @@
           "sourceSha256": "a9d887973059bd260b46648eccad910c30f8144c5d16604064025bb7684bf70e"
         },
         {
+          "source": "hooks/src/useSearchableFields.ts",
+          "target": "lib/buildpad/hooks/useSearchableFields.ts",
+          "sourceSha256": "7ab01aeba20f8b390958549f6617dee4156a41a29cd195908475c143de00c1ba"
+        },
+        {
+          "source": "hooks/src/useSubmissionSearch.ts",
+          "target": "lib/buildpad/hooks/useSubmissionSearch.ts",
+          "sourceSha256": "688ab9ad0f09a3fed8a906442fd13113f09c6f783e2fc1b40c08580fc9f5b9ff"
+        },
+        {
+          "source": "hooks/src/useFormAction.ts",
+          "target": "lib/buildpad/hooks/useFormAction.ts",
+          "sourceSha256": "0893e2e8ea392c0c70fa6b34520156fbbdf35e1345e15b2ff0f2a0a3e1eb7148"
+        },
+        {
+          "source": "hooks/src/useRelatedForms.ts",
+          "target": "lib/buildpad/hooks/useRelatedForms.ts",
+          "sourceSha256": "a9dd6024b4e6961ab95d11bf86cf50ff9614fe7a0a7422632cac109e675b66cb"
+        },
+        {
+          "source": "hooks/src/configCollections.ts",
+          "target": "lib/buildpad/hooks/configCollections.ts",
+          "sourceSha256": "396230c06919a327a25dde08d2537bbc93a5c87b4521c375bd17371c5a028beb"
+        },
+        {
           "source": "hooks/src/parseDaaSError.ts",
           "target": "lib/buildpad/hooks/parseDaaSError.ts",
           "sourceSha256": "dd9007f2e1d0b464ca6da3ce58fd54a56599aca1fb31dfa7689dbdceb618b8de"
@@ -964,7 +1004,7 @@
         {
           "source": "cli/templates/lib/hooks/index.ts",
           "target": "lib/buildpad/hooks/index.ts",
-          "sourceSha256": "416e08895efc41b94621246ff66b6167ab85bae2107ffd582b4c279404885326"
+          "sourceSha256": "068aced318015b94580374e7016787b74d8aebe72cc1eeb4c13cb61509b984e4"
         }
       ],
       "internalDependencies": [
@@ -3845,7 +3885,7 @@
         {
           "source": "ui-collections/src/CollectionForm.tsx",
           "target": "components/ui/collection-form.tsx",
-          "sourceSha256": "c22a7a2a71cedd348f3a38161f6e747a69ff78670769c507f45b25d69808fc65"
+          "sourceSha256": "91f9ce9f22eea01e3289c55b1c8efcaf745424c3ce26afd21258854408ee4f65"
         },
         {
           "source": "ui-collections/src/extras-storage.ts",
@@ -4499,7 +4539,7 @@
         {
           "source": "ui-forms/src/FormBuilder.tsx",
           "target": "components/ui/form-builder/form-builder.tsx",
-          "sourceSha256": "e618915a99b37a40e2504c448ea3cc02abe11a4a2d8ca2df8dcd89f0a8e0572a"
+          "sourceSha256": "4ea6bfc16b1cfe00a146604adbf011ec585cf98096cebf644b9e7d67f562709d"
         },
         {
           "source": "ui-forms/src/FormBuilder.css",
@@ -4509,7 +4549,7 @@
         {
           "source": "ui-forms/src/FieldPalette.tsx",
           "target": "components/ui/form-builder/field-palette.tsx",
-          "sourceSha256": "ee3fca0dbb88e4c8cd381b6a6d82074086e6d6c29ef70f50ef0208703dadc716"
+          "sourceSha256": "f18c484a9dba5ff6f03a70b91f9070e21031edaf31817ba79e4339b4392c796b"
         },
         {
           "source": "ui-forms/src/AddFieldModal.tsx",
@@ -4564,7 +4604,7 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx",
-          "sourceSha256": "d22190564a2f9727b074d29f31e9f82619914872d375df0b8da58177a314f985"
+          "sourceSha256": "443b6a1f41864176bd05eb334c2252008eb8a1886d87a7a1ded2b72bfc4a6997"
         },
         {
           "source": "ui-forms/src/FormPrintView.tsx",
@@ -4587,6 +4627,46 @@
           "sourceSha256": "1adfd78551b6af0a09b94958aa0987637e46064a7e5288b8423aad247c12c596"
         },
         {
+          "source": "ui-forms/src/SearchableFieldsPaletteGroup.tsx",
+          "target": "components/ui/form-builder/searchable-fields-palette-group.tsx",
+          "sourceSha256": "0f93a6915e9d28d3b94c732c793ab868de2b4c0afa0282304544abb208acb124"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsManager.tsx",
+          "target": "components/ui/form-builder/searchable-fields-manager.tsx",
+          "sourceSha256": "b2fb98afed29b31fcef448c3e1f9d9027f34d7fab2ad4ac11b494081effe37f9"
+        },
+        {
+          "source": "ui-forms/src/SubmissionSearch.tsx",
+          "target": "components/ui/form-builder/submission-search.tsx",
+          "sourceSha256": "e2529ab95f8dd70b607ceca18d18db35fbbfbff9021f1c6332abfda02161245f"
+        },
+        {
+          "source": "ui-forms/src/RelatedForms.tsx",
+          "target": "components/ui/form-builder/related-forms.tsx",
+          "sourceSha256": "abc90c5b6579d8e5edc83ad4622f796696d253263e9908b3155c93f5e872af7f"
+        },
+        {
+          "source": "ui-forms/src/ParentLinkSettings.tsx",
+          "target": "components/ui/form-builder/parent-link-settings.tsx",
+          "sourceSha256": "1aec41ad1b9c7301fdfbbbdcc79cc58e8e6eaa5dbec711511526eaa25ec18295"
+        },
+        {
+          "source": "ui-forms/src/ApiGroupsEditor.tsx",
+          "target": "components/ui/form-builder/api-groups-editor.tsx",
+          "sourceSha256": "48e66651ae920cf98e1d0390a9d080ddf4e2abbc9ba7ef1468c490149031ea33"
+        },
+        {
+          "source": "ui-forms/src/ApiIntegrationGroup.tsx",
+          "target": "components/ui/form-builder/api-integration-group.tsx",
+          "sourceSha256": "8a2dd2303f7d2c3fe3173995e4493ebf16de2a68b2f951480d5f8f161b8335e7"
+        },
+        {
+          "source": "ui-forms/src/FormIntegrationsPanel.tsx",
+          "target": "components/ui/form-builder/form-integrations-panel.tsx",
+          "sourceSha256": "98393b81852eaa5efe1bd5cb99f2836255253696c26f00fac537ea10581461b0"
+        },
+        {
           "source": "ui-forms/src/FormElementSettings.tsx",
           "target": "components/ui/form-builder/form-element-settings.tsx",
           "sourceSha256": "88d0b77c9a424b4392e9b56d0543cc90939772e935c989c205628d448830270d"
@@ -4604,7 +4684,7 @@
         {
           "source": "ui-forms/src/index.ts",
           "target": "components/ui/form-builder/index.ts",
-          "sourceSha256": "b3eacfe84f7d4b6f26714ea1d21bf56c0ac35606a19ab1900072f1f7d3a3ba11"
+          "sourceSha256": "6e51c1de530a70fc6c85b2b62bd5d8c21560148ca3382df6be01322755ab43f8"
         }
       ],
       "dependencies": [

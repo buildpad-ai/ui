@@ -1469,6 +1469,29 @@ describe("CollectionForm", () => {
       });
     });
 
+    it("valuesPatch writes values into the form once per seq", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+      const onValuesChange = vi.fn();
+      const { rerender } = renderForm({ mode: "edit", id: 1, onValuesChange });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      rerender(
+        <CollectionForm
+          collection="posts"
+          mode="edit"
+          id={1}
+          onValuesChange={onValuesChange}
+          valuesPatch={{ seq: 1, values: { title: "From service" } }}
+        />,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("From service");
+      });
+      expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "From service" }));
+    });
+
     it("keeps full access for an administrator whose access map is empty", async () => {
       mockPermissionsGetAccess.mockResolvedValueOnce({});
       mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });

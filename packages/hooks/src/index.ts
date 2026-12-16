@@ -176,6 +176,40 @@ export {
     type UseFormSubmissionDraftsReturn,
 } from './useFormSubmissionDrafts';
 
+// Form integrations: searchable fields, structured search, form actions,
+// related forms, config collections (Dynamic Form Builder, SG Enable batch 2)
+export {
+    useSearchableFields,
+    listSearchableFields,
+    createSearchableField,
+    retireSearchableField,
+    rowToSearchableField,
+    SearchableFieldRefusedError,
+    type SearchableFieldsOptions,
+    type UseSearchableFieldsOptions,
+    type UseSearchableFieldsReturn,
+} from './useSearchableFields';
+export {
+    useSubmissionSearch,
+    searchItems,
+    type UseSubmissionSearchReturn,
+} from './useSubmissionSearch';
+export {
+    useFormAction,
+    callFormAction,
+    FormActionError,
+    type UseFormActionReturn,
+} from './useFormAction';
+export {
+    useRelatedForms,
+    type UseRelatedFormsOptions,
+    type UseRelatedFormsReturn,
+} from './useRelatedForms';
+export {
+    markConfigCollections,
+    type MarkConfigCollectionResult,
+} from './configCollections';
+
 // API helpers
 export { api, daasAPI, createDaaSAPI, type DaaSAPIConfig, type QueryParams } from './api';
 

@@ -9,6 +9,7 @@ export * from './core';
 export * from './file';
 export * from './relations';
 export * from './form-definition';
+export * from './form-integrations';
 export * from './field-spec';
 export * from './module-access';
 export * from './users';
