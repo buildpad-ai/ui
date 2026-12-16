@@ -29,9 +29,13 @@
  *   that record** (the permission-by-state rules): editable when an update
  *   rule matches it, read-only when only a read rule does, refused when
  *   neither does. Fields the user may not write are read-only, fields they
- *   may not read are hidden. Rights come from `resolveItemRights` when given
- *   (e.g. the Engine's per-item rights endpoint), else from
- *   `/permissions/me`. The decision only narrows: the server still checks.
+ *   may not read are hidden. Rights come from `resolveItemRights` when given,
+ *   else from the Engine's per-item rights endpoint
+ *   (`GET /api/permissions/me/:collection/:id`), and only on a backend
+ *   without that endpoint from `/permissions/me` worked out in the browser.
+ *   The decision only narrows: the server still checks.
+ * - A save the server refuses with `FIELD_VALIDATION_FAILED` (server-side
+ *   field validation) shows each failing field's message next to the field.
  * - `enableDrafts` adds a **Save draft** button that stores the partly-filled
  *   answers (no validation) in `fb_submission_drafts` and restores them next
  *   time; the draft is deleted once the submission is made.
@@ -67,7 +71,7 @@ import {
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
-import { applyItemRights, dataFieldsOf, rightsFromAccess } from './item-rights';
+import { applyItemRights, dataFieldsOf, fetchItemRights, rightsFromAccess } from './item-rights';
 import type {
   FormDefinition,
   FormItemRights,
@@ -124,9 +128,9 @@ export interface DynamicFormProps {
    */
   access?: 'edit' | 'view' | 'auto';
   /**
-   * Resolve the user's rights on the item for `access="auto"`, e.g. from the
-   * Engine's per-item rights endpoint. Default: worked out from
-   * `/permissions/me` (see `rightsFromAccess`).
+   * Resolve the user's rights on the item for `access="auto"`. Default: the
+   * Engine's per-item rights endpoint (`fetchItemRights`); on a backend
+   * without it, worked out from `/permissions/me` (`rightsFromAccess`).
    */
   resolveItemRights?: (args: {
     collection: string;
@@ -292,6 +296,11 @@ export function DynamicForm({
               definition,
             });
           } else {
+            // The Engine's per-item answer (FB-12) when the backend has it.
+            rights = await fetchItemRights(draftDef.target_collection, itemId as string | number);
+          }
+          if (!rights) {
+            // No per-item endpoint: work it out from /permissions/me.
             const all = await PermissionsService.getMyCollectionAccess();
             const fields = dataFieldsOf(definition);
             if (fields.length && definition.sections.some((s) => s.fields.some((f) => f.store === 'extras'))) {

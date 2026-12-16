@@ -113,7 +113,15 @@ export {
 
 // Form elements settings + per-item rights (submission view)
 export { FormElementSettings, type FormElementSettingsProps } from './FormElementSettings';
-export { rightsFromAccess, applyItemRights, dataFieldsOf } from './item-rights';
+export {
+  rightsFromAccess,
+  applyItemRights,
+  dataFieldsOf,
+  fetchItemRights,
+  rightsFromEngine,
+  isMissingRightsEndpoint,
+  type EngineItemRights,
+} from './item-rights';
 
 // Shared types
 // NOTE: `FieldCondition` is intentionally NOT re-exported here — the form runtime

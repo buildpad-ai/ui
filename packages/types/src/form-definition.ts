@@ -104,8 +104,8 @@ export interface FormFieldConfig {
    * fields. Absent on every field written before v0.8 (and on plain fields):
    * the field behaves as before.
    *
-   * - `'decimal'`, `'phone'` — data fields (stored per `store`); a phone
-   *   carries a `validation` rule.
+   * - `'decimal'`, `'email'`, `'phone'` — data fields (stored per `store`);
+   *   an email or phone carries a `validation` rule (its format check).
    * - `'repeater'` — a repeating group: rows of child fields
    *   (`extra.options.fields`, see {@link RepeaterChildField}) saved as a list
    *   in the extras JSON.
@@ -122,10 +122,29 @@ export interface FormFieldConfig {
   validation?: Record<string, unknown> | null;
   /** Message shown when `validation` fails (`field.meta.validation_message`). */
   validation_message?: string | null;
+  /**
+   * Limits of a file field, passed to its interface as `accept`, `maxSize`
+   * and `maxFiles` (`field.meta.options`) and checked before upload.
+   */
+  file_limits?: FormFileLimits | null;
 }
 
 /** Element kinds the form builder adds (see {@link FormFieldConfig.kind}). */
-export type FormElementKind = 'decimal' | 'phone' | 'repeater' | 'instruction' | 'divider';
+export type FormElementKind = 'decimal' | 'email' | 'phone' | 'repeater' | 'instruction' | 'divider';
+
+/**
+ * Limits of a file field (`file`, `files`, `file-image` interface), checked by
+ * the form before anything is uploaded (FB-04). Each limit is optional; an
+ * absent one does not limit.
+ */
+export interface FormFileLimits {
+  /** Allowed types: MIME types or extensions, comma-separated (`image/*,.pdf`). */
+  accept?: string;
+  /** Largest file accepted, in bytes. */
+  max_size?: number;
+  /** Most files the field holds (a `files` field; a `file` field holds one). */
+  max_files?: number;
+}
 
 /** Value types a repeating group's child field can hold. */
 export type RepeaterChildType = 'string' | 'text' | 'integer' | 'decimal' | 'boolean' | 'date';

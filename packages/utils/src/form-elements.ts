@@ -1,7 +1,7 @@
 /**
  * Form elements — the field kinds the form builder adds beyond plain schema
- * fields (request FB-02): decimal, phone, repeating group, instruction text
- * and divider.
+ * fields (request FB-02): decimal, email, phone, repeating group,
+ * instruction text and divider.
  *
  * Pure helpers: `createFormElement` builds the `FormFieldConfig` an element is
  * placed as, `isDisplayElement` tells the display-only kinds (which store
@@ -23,6 +23,7 @@ import type {
 /** Every element kind, in palette order. */
 export const FORM_ELEMENT_KINDS: readonly FormElementKind[] = [
   'decimal',
+  'email',
   'phone',
   'repeater',
   'instruction',
@@ -41,6 +42,21 @@ export const REPEATER_INTERFACE = 'repeater';
  */
 export const PHONE_PATTERN = '^\\+?[0-9(][0-9 ().-]{4,18}[0-9]$';
 
+/**
+ * A strict phone number in E.164 form: `+`, a country code that does not
+ * start with 0, then 7 to 15 digits in all, nothing else. Offered as the
+ * phone field's preset pattern.
+ */
+export const E164_PHONE_PATTERN = '^\\+[1-9][0-9]{6,14}$';
+
+/**
+ * An email address: a local part, `@`, and a domain with at least one dot.
+ * No spaces, one `@`. The same practical check the HTML `type=email` input
+ * uses, written as a DaaS `_regex` pattern.
+ */
+export const EMAIL_PATTERN =
+  "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$";
+
 /** Whether a field config is a display-only element (instruction, divider). */
 export function isDisplayElement(config: Pick<FormFieldConfig, 'kind'>): boolean {
   return config.kind != null && DISPLAY_KINDS.has(config.kind);
@@ -51,9 +67,39 @@ export function isFormElementKind(value: unknown): value is FormElementKind {
   return typeof value === 'string' && (FORM_ELEMENT_KINDS as readonly string[]).includes(value);
 }
 
-/** The phone validation rule for a field key. */
-export function phoneValidationRule(field: string): Record<string, unknown> {
-  return { [field]: { _regex: PHONE_PATTERN } };
+/**
+ * The phone validation rule for a field key. `pattern` replaces the default
+ * {@link PHONE_PATTERN} (e.g. {@link E164_PHONE_PATTERN}, or a national
+ * format); an empty pattern means the default.
+ */
+export function phoneValidationRule(field: string, pattern?: string | null): Record<string, unknown> {
+  return { [field]: { _regex: pattern && pattern.trim() ? pattern.trim() : PHONE_PATTERN } };
+}
+
+/** The email validation rule for a field key. */
+export function emailValidationRule(field: string): Record<string, unknown> {
+  return { [field]: { _regex: EMAIL_PATTERN } };
+}
+
+/**
+ * The `_regex` pattern of a field's format rule (`validation` of an email or
+ * phone element), or null when it has none. Used to keep a custom phone
+ * pattern when the field is renamed.
+ */
+export function formatPatternOf(config: Pick<FormFieldConfig, 'field' | 'validation'>): string | null {
+  const rule = config.validation?.[config.field] as { _regex?: unknown } | undefined;
+  return typeof rule?._regex === 'string' ? rule._regex : null;
+}
+
+/** The format rule of an email or phone element for a (possibly new) key. */
+export function formatValidationRule(
+  kind: FormElementKind,
+  field: string,
+  pattern?: string | null,
+): Record<string, unknown> | null {
+  if (kind === 'email') return emailValidationRule(field);
+  if (kind === 'phone') return phoneValidationRule(field, pattern);
+  return null;
 }
 
 /** Options for {@link createFormElement}. */
@@ -62,8 +108,10 @@ export interface CreateFormElementOptions {
   label?: string;
   /** Child fields of a repeating group (default: one text child). */
   children?: RepeaterChildField[];
-  /** Validation message of a phone field. */
+  /** Validation message of an email or phone field. */
   validationMessage?: string;
+  /** Format pattern of a phone field (default {@link PHONE_PATTERN}). */
+  pattern?: string;
 }
 
 /**
@@ -88,13 +136,15 @@ export function createFormElement(
         store: 'extras',
         extra: { type: 'decimal', interface: 'input', label },
       };
+    case 'email':
     case 'phone':
       return {
         field,
         kind,
         store: 'extras',
         extra: { type: 'string', interface: 'input', label },
-        validation: phoneValidationRule(field),
+        validation:
+          kind === 'email' ? emailValidationRule(field) : phoneValidationRule(field, opts.pattern),
         ...(opts.validationMessage ? { validation_message: opts.validationMessage } : {}),
       };
     case 'repeater':

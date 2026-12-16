@@ -62,6 +62,16 @@ export interface UploadTranslations {
       title: string;
       message: string;
     };
+    /** Files refused before upload by the field's limits (FB-04) */
+    rejected: {
+      title: string;
+      /** {name} {accept} */
+      type: string;
+      /** {name} {max} */
+      size: string;
+      /** {max} */
+      count: string;
+    };
     importComplete: {
       title: string;
       message: string;
@@ -141,6 +151,12 @@ export const uploadDefaults: UploadTranslations = {
       title: 'Upload failed',
       message: 'Failed to upload files',
     },
+    rejected: {
+      title: 'File not accepted',
+      type: '"{name}" is not an allowed type ({accept}).',
+      size: '"{name}" is larger than {max}.',
+      count: 'At most {max} file(s) can be added.',
+    },
     importComplete: {
       title: 'Import complete',
       message: 'File imported successfully',
@@ -218,6 +234,12 @@ export const uploadId: UploadTranslations = {
     uploadFailed: {
       title: 'Unggahan gagal',
       message: 'Gagal mengunggah berkas',
+    },
+    rejected: {
+      title: 'Berkas tidak diterima',
+      type: '"{name}" bukan tipe yang diizinkan ({accept}).',
+      size: '"{name}" lebih besar dari {max}.',
+      count: 'Paling banyak {max} berkas dapat ditambahkan.',
     },
     importComplete: {
       title: 'Impor selesai',

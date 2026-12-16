@@ -1,7 +1,9 @@
 /**
  * DynamicForm `access="auto"` (FB-07): an existing submission is shown from
  * the version it was filled on, editable or read-only according to the
- * user's rights on that record.
+ * user's rights on that record. The Engine's per-item rights endpoint
+ * (FB-12) decides when the backend has it; `/permissions/me` worked out in
+ * the browser only when the endpoint is absent (404/405).
  */
 import React from 'react';
 import { render, screen } from '@testing-library/react';
@@ -17,6 +19,10 @@ const h = vi.hoisted(() => ({
   access: {} as Record<string, unknown>,
   isAdmin: false,
   accessFails: false,
+  /** The Engine's per-item answer; null = the backend has no such endpoint. */
+  engine: null as Record<string, unknown> | null,
+  engineStatus: 0,
+  rightsCalls: [] as string[],
 }));
 
 vi.mock('@buildpad/ui-collections', () => ({
@@ -37,7 +43,29 @@ vi.mock('@buildpad/hooks', () => ({
 
 vi.mock('@buildpad/services', async () => {
   const utils = await import('@buildpad/utils');
+  class ApiRequestError extends Error {
+    status: number;
+    errors?: unknown[];
+    constructor(status: number, body: string) {
+      super(`API error: ${status} - ${body}`);
+      this.status = status;
+      try {
+        this.errors = JSON.parse(body).errors;
+      } catch {
+        this.errors = undefined;
+      }
+    }
+  }
   return {
+    ApiRequestError,
+    apiRequest: async (path: string) => {
+      h.rightsCalls.push(path);
+      if (h.engineStatus) {
+        throw new ApiRequestError(h.engineStatus, JSON.stringify({ errors: [{ message: 'x', extensions: { code: 'FORBIDDEN' } }] }));
+      }
+      if (!h.engine) throw new ApiRequestError(404, '<html>Not Found</html>');
+      return { data: h.engine };
+    },
     useBuildpadTranslations: (pick: (d: unknown) => unknown) => pick(utils.defaultTranslations),
     FieldsService: class {
       async readAll() {
@@ -94,6 +122,9 @@ beforeEach(() => {
   };
   h.isAdmin = false;
   h.accessFails = false;
+  h.engine = null;
+  h.engineStatus = 0;
+  h.rightsCalls = [];
 });
 
 describe('DynamicForm access="auto"', () => {
@@ -136,6 +167,45 @@ describe('DynamicForm access="auto"', () => {
     renderForm({ resolveItemRights });
     await screen.findByTestId('collection-form');
     expect(resolveItemRights).toHaveBeenCalledWith(expect.objectContaining({ collection: 'applications', itemId: 7 }));
+    expect(h.formProps.current?.readOnly).toBe(false);
+  });
+
+  it('asks the Engine per item and per field when it has the endpoint', async () => {
+    // The browser rules would refuse a Closed record; the Engine's answer wins.
+    h.item = { ...h.item, status: 'Closed' };
+    h.draft = { ...h.draft };
+    h.versions = [
+      { ...v1, definition: { ...v1.definition, sections: [{ id: 's', fields: [{ field: 'title' }, { field: 'notes' }] }] } },
+    ];
+    h.engine = {
+      collection: 'applications',
+      item: '7',
+      read: { access: true, fields: ['id', 'title', 'notes'] },
+      update: { access: true, fields: ['title'] },
+      delete: { access: false },
+      fields: { title: { readable: true, writable: true }, notes: { readable: true, writable: false } },
+      version: '1',
+    };
+    renderForm();
+    await screen.findByTestId('collection-form');
+    expect(h.rightsCalls).toEqual(['/api/permissions/me/applications/7']);
+    expect(h.formProps.current?.readOnly).toBe(false);
+    const [title, notes] = rendered().sections[0].fields;
+    expect(title).toEqual({ field: 'title' });
+    expect(notes).toMatchObject({ field: 'notes', readonly: true });
+  });
+
+  it('refuses the record when the Engine hides the row (404 with an error code)', async () => {
+    h.engineStatus = 404;
+    renderForm();
+    await screen.findByTestId('dynamic-form-no-access');
+  });
+
+  it('falls back to /permissions/me only when the endpoint is absent', async () => {
+    h.engine = null; // 404 page, no error code
+    renderForm();
+    await screen.findByTestId('collection-form');
+    expect(h.rightsCalls).toHaveLength(1);
     expect(h.formProps.current?.readOnly).toBe(false);
   });
 

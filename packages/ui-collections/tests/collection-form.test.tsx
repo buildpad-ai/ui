@@ -741,6 +741,41 @@ describe("CollectionForm", () => {
       });
       expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
     });
+
+    it("shows every field named by a server-side FIELD_VALIDATION_FAILED refusal", async () => {
+      mockItemsCreateOne.mockRejectedValueOnce(
+        new ApiRequestError(
+          400,
+          JSON.stringify({
+            errors: [
+              {
+                message: "2 fields failed validation",
+                extensions: {
+                  code: "FIELD_VALIDATION_FAILED",
+                  fields: [
+                    { field: "title", rule: "validation", message: "Enter a valid email" },
+                    { field: "body", rule: "required", message: "Body is required" },
+                  ],
+                },
+              },
+            ],
+          }),
+        ),
+      );
+
+      renderForm({ mode: "create" });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toBeInTheDocument();
+      });
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "bad" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("form-field-errors")).toHaveTextContent("title: Enter a valid email");
+      });
+      expect(screen.getByTestId("form-field-errors")).toHaveTextContent("body: Body is required");
+      expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
+    });
   });
 
   describe("save and create new", () => {

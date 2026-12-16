@@ -36,6 +36,7 @@ import type {
 } from '@buildpad/types';
 import { interfaceForFieldType } from './field-spec-mapper';
 import { isDisplayElement } from './form-elements';
+import { fileLimitsToOptions } from './file-limits';
 
 /**
  * Marker placed in `meta.special` of a synthesized placeholder for a
@@ -117,6 +118,13 @@ function applyLabel(meta: FieldMeta, label: string | null | undefined): void {
   meta.note = null;
 }
 
+/** Carry a file field's limits onto its interface options (`accept`, `maxSize`, `maxFiles`). */
+function applyFileLimits(meta: FieldMeta, config: FormFieldConfig): void {
+  const opts = fileLimitsToOptions(config.file_limits);
+  if (Object.keys(opts).length === 0) return;
+  meta.options = { ...(meta.options ?? {}), ...opts };
+}
+
 /** Carry a config's validation rule (and message) onto the field's meta. */
 function applyValidation(meta: FieldMeta, config: FormFieldConfig): void {
   if (config.validation) meta.validation = config.validation;
@@ -182,6 +190,7 @@ function applyConfig(
   applyLabel(meta, config.note || base.meta?.note);
   if (config.conditions !== undefined) meta.conditions = config.conditions;
   applyValidation(meta, config);
+  applyFileLimits(meta, config);
 
   return { ...base, meta };
 }
@@ -219,6 +228,7 @@ function synthesizeExtraField(
   applyLabel(meta, config.note || extra.label);
   if (config.conditions !== undefined) meta.conditions = config.conditions;
   applyValidation(meta, config);
+  applyFileLimits(meta, config);
 
   return { collection, field: config.field, type, meta };
 }

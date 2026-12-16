@@ -16,6 +16,11 @@ export {
 } from "./collections";
 export { FieldsService, createFieldsService } from "./fields";
 export {
+  ensureFormCollections,
+  type EnsureFormCollectionsOptions,
+  type EnsureFormCollectionsResult,
+} from "./form-collections";
+export {
   ItemsService,
   createItemsService,
   type ItemsQuery,

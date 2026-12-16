@@ -19,6 +19,7 @@ import {
   planStatePermissions,
   snapshotFieldTypes,
   type PublishProblem,
+  type PermissionDraft,
   type StatePermissionPlan,
 } from '@buildpad/utils';
 import { DEFAULT_FORMS_COLLECTION } from './useFormDefinitions';
@@ -34,8 +35,14 @@ import { DEFAULT_FORMS_COLLECTION } from './useFormDefinitions';
  *
  * Publishing also brings the target collection's permission rules in line with
  * the form's permission-by-workflow-state table (when the form names a
- * workflow), through the ordinary `/api/permissions` endpoints. Only rows the
- * builder generated are ever changed or deleted.
+ * workflow). On the Engine this is ONE atomic call,
+ * `POST /api/permissions/sets/form:<form_key>/apply`: the rules tagged with
+ * the form's set key are replaced and the version row is created in the same
+ * transaction, so a failure leaves neither. On a backend without that
+ * endpoint (404/405) it falls back to the ordinary `/api/permissions`
+ * endpoints, one call per rule, and says so in the result's `warnings`
+ * (`non_atomic_permissions`): a failure part way can then leave some rules
+ * written. Only rows the builder generated are ever changed or deleted.
  *
  * @package @buildpad/hooks
  */
@@ -75,6 +82,13 @@ export interface PublishFormParams {
   primaryKey?: string;
 }
 
+/** Something the publish did that the user should know about. */
+export type PublishWarning =
+  /** No atomic permission-set endpoint: the rules were written one call at a time. */
+  | { code: 'non_atomic_permissions' }
+  /** Rules from an earlier, non-atomic publish could not be removed (ids). */
+  | { code: 'legacy_cleanup_failed'; ids: string[] };
+
 /** Result of `publish`. */
 export interface PublishFormResult {
   version: FormVersion;
@@ -82,6 +96,98 @@ export interface PublishFormResult {
   permissions: StatePermissionPlan | null;
   /** The draft as saved after publishing (with its new managed permission ids). */
   draft: FormDefinition;
+  /** True when the rules and the version were written in one transaction. */
+  atomic: boolean;
+  /** Things the user should know (empty when all went as planned). */
+  warnings: PublishWarning[];
+}
+
+/** What a permission set key may be (the Engine refuses anything else). */
+const SET_KEY = /^[a-z0-9][a-z0-9:_.-]{0,127}$/;
+
+/** A set key as a path segment: checked, and left as is (it holds only URL-safe characters). */
+function setKeyPath(setKey: string): string {
+  if (!SET_KEY.test(setKey)) throw new Error(`Not a permission set key: "${setKey}"`);
+  return setKey;
+}
+
+/** The managed permission set of a form: `form:<form_key>`. */
+export function formPermissionSetKey(formKey: string): string {
+  const key = `form:${formKey}`.toLowerCase();
+  if (!SET_KEY.test(key)) {
+    throw new Error(`Form key "${formKey}" cannot name a permission set (use a-z, 0-9, _ . - only)`);
+  }
+  return key;
+}
+
+/** Body of `POST /api/permissions/sets/{set_key}/apply`. */
+export interface ApplyPermissionSetBody {
+  rules: Array<{
+    policy: string;
+    collection: string;
+    action: 'read' | 'update' | 'create' | 'delete';
+    permissions: Record<string, unknown> | null;
+    fields: string[];
+    validation?: Record<string, unknown> | null;
+    presets?: Record<string, unknown> | null;
+  }>;
+  item?: { collection: string; data: Record<string, unknown> } | null;
+  dry_run?: boolean;
+}
+
+/** Answer of `POST /api/permissions/sets/{set_key}/apply`. */
+export interface ApplyPermissionSetResult {
+  set_key: string;
+  removed: number;
+  created: Array<string | number>;
+  item: AnyItem | null;
+}
+
+/** True when the backend answers that a route does not exist (404 or 405). */
+function isMissingEndpoint(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status;
+  if (status === 405) return true;
+  if (status !== 404) return false;
+  const errors = (err as { errors?: unknown[] } | null)?.errors ?? [];
+  const codes = errors
+    .map((e) => (e as { extensions?: { code?: unknown } } | null)?.extensions?.code)
+    .filter((c): c is string => typeof c === 'string');
+  return codes.length === 0 || codes.every((c) => c === 'ROUTE_NOT_FOUND');
+}
+
+/**
+ * The rules tagged with a managed permission set, or `null` when the backend
+ * has no permission-set endpoint.
+ */
+export async function readPermissionSet(
+  setKey: string,
+): Promise<Array<Pick<Permission, 'id' | 'policy' | 'action' | 'collection'>> | null> {
+  try {
+    const res = await apiRequest<{ data?: unknown }>(`/api/permissions/sets/${setKeyPath(setKey)}`);
+    const data = res?.data as unknown;
+    const rows = Array.isArray(data)
+      ? data
+      : Array.isArray((data as { rules?: unknown } | null)?.rules)
+        ? ((data as { rules: unknown[] }).rules)
+        : [];
+    return (rows as Permission[]).map((p) => ({ ...p, id: String(p.id) }));
+  } catch (err) {
+    if (isMissingEndpoint(err)) return null;
+    throw err;
+  }
+}
+
+/** Apply a managed permission set (one transaction on the server). */
+export async function applyPermissionSet(
+  setKey: string,
+  body: ApplyPermissionSetBody,
+): Promise<ApplyPermissionSetResult> {
+  const res = await apiRequest<{ data?: ApplyPermissionSetResult } & Partial<ApplyPermissionSetResult>>(
+    `/api/permissions/sets/${setKeyPath(setKey)}/apply`,
+    { method: 'POST', body: JSON.stringify({ dry_run: false, item: null, ...body }) },
+  );
+  const out = (res?.data ?? res) as ApplyPermissionSetResult;
+  return { set_key: out.set_key ?? setKey, removed: out.removed ?? 0, created: out.created ?? [], item: out.item ?? null };
 }
 
 export interface UseFormVersionsOptions {
@@ -269,33 +375,75 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
         const problems = checkPublishable(draft, schema, previous);
         if (problems.length > 0) throw new FormPublishRefusedError(problems);
 
+        const formKey = formKeyOf(draft);
+        const persist = async (rows: FormManagedPermission[]) => {
+          const { id: _id, ...body } = { ...draft, managed_permissions: rows };
+          await drafts.updateOne(draft.id!, { definition: body });
+        };
+        const warnings: PublishWarning[] = [];
+
         // Permission by workflow state (only when the form names a workflow).
+        // Atomic on the Engine: the tagged rules and the version row are
+        // written together by the permission-set endpoint.
         let plan: StatePermissionPlan | null = null;
         let managed = draft.managed_permissions ?? [];
+        let setKey: string | null = null;
+        let legacy: string[] = [];
         if (draft.workflow?.workflow) {
-          plan = planStatePermissions({
-            collection: draft.target_collection,
-            definition: draft,
-            managed,
-            existing: await readCollectionPermissions(draft.target_collection),
-            primaryKey: params.primaryKey,
-          });
-          const persist = async (rows: FormManagedPermission[]) => {
-            const { id: _id, ...body } = { ...draft, managed_permissions: rows };
-            await drafts.updateOne(draft.id!, { definition: body });
-          };
-          managed = await applyStatePermissionPlan(plan, { managed, onCreated: persist });
-          await persist(managed);
+          setKey = formPermissionSetKey(formKey);
+          const tagged = await readPermissionSet(setKey);
+          const existingRows = await readCollectionPermissions(draft.target_collection);
+          if (tagged) {
+            const taggedIds = new Set(tagged.map((t) => t.id));
+            const existingIds = new Set(existingRows.map((e) => e.id));
+            // Rules an earlier, non-atomic publish made: not tagged, so the
+            // set does not replace them; removed once the set is applied.
+            legacy = managed.map((m) => m.id).filter((id) => !taggedIds.has(id) && existingIds.has(id));
+            plan = planStatePermissions({
+              collection: draft.target_collection,
+              definition: draft,
+              managed: [
+                ...tagged.map((t) => ({ id: t.id, policy: String(t.policy), action: t.action as 'read' | 'update' })),
+                ...managed.filter((m) => legacy.includes(m.id)),
+              ],
+              existing: existingRows,
+              primaryKey: params.primaryKey,
+            });
+          } else {
+            setKey = null;
+            warnings.push({ code: 'non_atomic_permissions' });
+            plan = planStatePermissions({
+              collection: draft.target_collection,
+              definition: draft,
+              managed,
+              existing: existingRows,
+              primaryKey: params.primaryKey,
+            });
+            managed = await applyStatePermissionPlan(plan, { managed, onCreated: persist });
+            await persist(managed);
+          }
         }
+        const rules: PermissionDraft[] = plan
+          ? [...plan.update.map(({ id: _id, ...r }: { id: string } & PermissionDraft) => r), ...plan.create]
+          : [];
 
-        const savedDraft: FormDefinition = { ...draft, managed_permissions: managed };
+        let savedDraft: FormDefinition = { ...draft, managed_permissions: managed };
 
         // The number is assigned here, so two publishes at once can pick the
         // same one. With the documented unique index on (form_key, version)
         // the second create fails and is retried with a fresh number; without
         // it, a duplicate seen right after the create is removed and retried.
-        const { id: _draftId, ...frozen } = savedDraft;
-        const formKey = formKeyOf(draft);
+        const versionData = (number: number, frozenDraft: FormDefinition) => {
+          const { id: _draftId, ...frozen } = frozenDraft;
+          return {
+            form: String(draft.id),
+            form_key: formKey,
+            version: number,
+            effective_date: params.effectiveDate ?? new Date().toISOString(),
+            note: params.note ?? null,
+            definition: { ...frozen, field_types: snapshotFieldTypes(draft, schema) },
+          };
+        };
         let latest = existing;
         let row: AnyItem | null = null;
         for (let attempt = 0; attempt < PUBLISH_ATTEMPTS && !row; attempt++) {
@@ -303,14 +451,31 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
           const number = nextVersionNumber(latest);
           let created: AnyItem;
           try {
-            created = await versions.createOne({
-              form: String(draft.id),
-              form_key: formKey,
-              version: number,
-              effective_date: params.effectiveDate ?? new Date().toISOString(),
-              note: params.note ?? null,
-              definition: { ...frozen, field_types: snapshotFieldTypes(draft, schema) },
-            });
+            if (setKey) {
+              // One transaction: replace the form's tagged rules and create
+              // the version row. The frozen definition records the new ids
+              // only after the answer, so it carries none.
+              const applied = await applyPermissionSet(setKey, {
+                rules: rules.map((r) => ({
+                  policy: r.policy,
+                  collection: r.collection,
+                  action: r.action,
+                  permissions: (r.permissions ?? null) as Record<string, unknown> | null,
+                  fields: r.fields ?? ['*'],
+                })),
+                item: { collection: versionsCollection, data: versionData(number, { ...draft, managed_permissions: [] }) },
+              });
+              if (!applied.item) throw new Error('The permission set was applied but no version row came back');
+              managed = applied.created.map((id, i) => ({
+                id: String(id),
+                policy: rules[i].policy,
+                action: rules[i].action,
+              }));
+              savedDraft = { ...draft, managed_permissions: managed };
+              created = applied.item;
+            } else {
+              created = await versions.createOne(versionData(number, savedDraft));
+            }
           } catch (err) {
             if (isUniqueConflict(err)) continue;
             throw err;
@@ -330,9 +495,29 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
         if (!row) {
           throw new Error('Another publish of this form took every version number tried; publish again');
         }
-        return { version: rowToFormVersion(row), permissions: plan, draft: savedDraft };
+
+        if (setKey) {
+          // Rules a non-atomic publish made before: the set now covers them.
+          const failed: string[] = [];
+          for (const id of legacy) {
+            try {
+              await apiRequest(`/api/permissions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            } catch {
+              failed.push(id);
+            }
+          }
+          if (failed.length) warnings.push({ code: 'legacy_cleanup_failed', ids: failed });
+          await persist(managed);
+        }
+        return {
+          version: rowToFormVersion(row),
+          permissions: plan,
+          draft: savedDraft,
+          atomic: setKey != null,
+          warnings,
+        };
       }, 'Failed to publish the form'),
-    [run, readAll, versions, drafts],
+    [run, readAll, versions, drafts, versionsCollection],
   );
 
   return { loading, error, list, current, getVersion, publish };

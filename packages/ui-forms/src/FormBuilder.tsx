@@ -79,7 +79,8 @@ import {
 import {
   createFormElement,
   isDisplayElement,
-  phoneValidationRule,
+  formatPatternOf,
+  formatValidationRule,
   interfaceForFieldType,
   interfaceRequiresChoices,
   interpolate,
@@ -809,7 +810,7 @@ export function FormBuilder({
 
   /**
    * Add a form element from the palette's "Form elements" group. Data kinds
-   * (decimal, phone, repeating group) go to the extras JSON under a fresh
+   * (decimal, email, phone, repeating group) go to the extras JSON under a fresh
    * unique key (editable in the element's settings); display kinds store
    * nothing.
    */
@@ -827,7 +828,12 @@ export function FormBuilder({
             : `${t.formElements.kinds[kind]} ${n}`;
       const config = createFormElement(kind, key, {
         label,
-        validationMessage: kind === 'phone' ? t.formElements.phoneInvalid : undefined,
+        validationMessage:
+          kind === 'phone'
+            ? t.formElements.phoneInvalid
+            : kind === 'email'
+              ? t.formElements.emailInvalid
+              : undefined,
       });
       if (!isDisplayElement(config)) await ensureExtrasColumn();
       placeConfig(config);
@@ -849,7 +855,9 @@ export function FormBuilder({
               ? {
                   ...f,
                   field: toKey,
-                  ...(f.kind === 'phone' ? { validation: phoneValidationRule(toKey) } : {}),
+                  ...(f.kind === 'phone' || f.kind === 'email'
+                    ? { validation: formatValidationRule(f.kind, toKey, formatPatternOf(f)) }
+                    : {}),
                 }
               : f,
           ),
@@ -1275,6 +1283,20 @@ export function FormBuilder({
           message: interpolate(t.formVersions.notify.permissionConflicts.message, {
             count: conflicts,
           }),
+        });
+      }
+      for (const w of result.warnings ?? []) {
+        notifications.show({
+          color: 'yellow',
+          autoClose: false,
+          title:
+            w.code === 'non_atomic_permissions'
+              ? t.formVersions.notify.nonAtomicPublish.title
+              : t.formVersions.notify.legacyCleanupFailed.title,
+          message:
+            w.code === 'non_atomic_permissions'
+              ? t.formVersions.notify.nonAtomicPublish.message
+              : interpolate(t.formVersions.notify.legacyCleanupFailed.message, { count: w.ids.length }),
         });
       }
       onPublished?.(result.version);

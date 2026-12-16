@@ -42,6 +42,9 @@ import type { CollectionActionAccess, CollectionAccess } from "@buildpad/service
 import type { Field, FormDefinition } from "@buildpad/types";
 import {
   buildFieldsFromDefinition,
+  FIELD_VALIDATION_FAILED,
+  fieldValidationErrors,
+  fieldValidationFailures,
   getDefaultValuesFromFields,
   interpolate,
   isConcealedValue,
@@ -881,9 +884,15 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
     const errObj = err as Record<string, unknown>;
 
     // DaaS returns: { errors: [{ message, extensions: { code, field } }] }
+    // The Engine's server-side field validation (FIELD_VALIDATION_FAILED)
+    // names every failing field in `extensions.fields`.
     if (Array.isArray(errObj.errors)) {
-      const fieldErrs: Record<string, string> = {};
+      const fieldErrs: Record<string, string> = fieldValidationErrors(
+        err,
+        t.form.errors.fieldValidationFallback,
+      );
       for (const e of errObj.errors) {
+        if (e?.extensions?.code === FIELD_VALIDATION_FAILED) continue;
         const field = e?.extensions?.field || e?.field;
         const message = e?.message || t.form.errors.fieldValidationFallback;
         if (field) {
@@ -1267,6 +1276,20 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       // "API error: 500 - {"error":"…"}", and parseValidationErrors never saw
       // an `errors` array to read.
       const perFieldErrors = parseValidationErrors(err);
+      // Server-side field validation: also show each failure next to its
+      // field, as the browser-side check does.
+      const serverFailures = fieldValidationFailures(err);
+      if (serverFailures.length > 0) {
+        setRuleErrors(
+          serverFailures.map((f) => ({
+            collection,
+            field: f.field,
+            type: f.rule === "required" ? "required" : "validation",
+            code: FIELD_VALIDATION_FAILED,
+            ...(f.message ? { message: f.message } : {}),
+          })),
+        );
+      }
       const detail = err && typeof err === "object" ? (err as { detail?: unknown }).detail : undefined;
       if (Object.keys(perFieldErrors).length > 0) {
         setFieldErrors(perFieldErrors);

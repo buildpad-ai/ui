@@ -132,6 +132,18 @@
           "target": "lib/buildpad/form-elements.ts"
         },
         {
+          "source": "utils/src/file-limits.ts",
+          "target": "lib/buildpad/file-limits.ts"
+        },
+        {
+          "source": "utils/src/field-validation-errors.ts",
+          "target": "lib/buildpad/field-validation-errors.ts"
+        },
+        {
+          "source": "utils/src/form-collections.ts",
+          "target": "lib/buildpad/form-collections.ts"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts"
         },
@@ -489,6 +501,10 @@
         {
           "source": "services/src/collections.ts",
           "target": "lib/buildpad/services/collections.ts"
+        },
+        {
+          "source": "services/src/form-collections.ts",
+          "target": "lib/buildpad/services/form-collections.ts"
         },
         {
           "source": "services/src/items.ts",

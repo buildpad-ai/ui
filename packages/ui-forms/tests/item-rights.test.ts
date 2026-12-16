@@ -6,7 +6,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { FormDefinition } from '@buildpad/types';
-import { applyItemRights, dataFieldsOf, rightsFromAccess } from '../src/item-rights';
+import { ApiRequestError } from '@buildpad/services';
+import {
+  applyItemRights,
+  dataFieldsOf,
+  isMissingRightsEndpoint,
+  rightsFromAccess,
+  rightsFromEngine,
+} from '../src/item-rights';
 
 const status = (states: string[]) => ({ status: { _in: states } });
 
@@ -96,5 +103,32 @@ describe('applyItemRights', () => {
 
   it('lists data fields only', () => {
     expect(dataFieldsOf(def)).toEqual(['title', 'notes', 'secret', 'phone']);
+  });
+});
+
+describe('rightsFromEngine / isMissingRightsEndpoint (FB-12)', () => {
+  it('maps the Engine answer per field, never wider than the item rights', () => {
+    const r = rightsFromEngine({
+      collection: 'c',
+      item: '1',
+      read: { access: true },
+      update: { access: false },
+      delete: { access: false },
+      fields: { title: { readable: true, writable: true } },
+    });
+    expect(r).toEqual({ view: true, edit: false, fields: { title: { readable: true, writable: false } } });
+  });
+
+  it('tells a missing route from the Engine hiding a row', () => {
+    expect(isMissingRightsEndpoint(new ApiRequestError(405, ''))).toBe(true);
+    expect(isMissingRightsEndpoint(new ApiRequestError(404, '<html/>'))).toBe(true);
+    expect(
+      isMissingRightsEndpoint(new ApiRequestError(404, JSON.stringify({ errors: [{ extensions: { code: 'ROUTE_NOT_FOUND' } }] }))),
+    ).toBe(true);
+    expect(
+      isMissingRightsEndpoint(new ApiRequestError(404, JSON.stringify({ errors: [{ extensions: { code: 'RECORD_NOT_FOUND' } }] }))),
+    ).toBe(false);
+    expect(isMissingRightsEndpoint(new ApiRequestError(500, ''))).toBe(false);
+    expect(isMissingRightsEndpoint(new Error('x'))).toBe(false);
   });
 });

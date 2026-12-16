@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T07:53:05.740Z",
+  "generatedAt": "2026-12-16T04:44:56.888Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -201,7 +201,7 @@
         {
           "source": "utils/src/build-fields-from-definition.ts",
           "target": "lib/buildpad/build-fields-from-definition.ts",
-          "sourceSha256": "edbe59b4a9918481cf0aae30fdb31d7c9007a441c263a0ab595fb74025a4a822"
+          "sourceSha256": "0dc25ef069d702f7fc27deb6e2594a2796213ec292759e7e54086520e7b97bc3"
         },
         {
           "source": "utils/src/form-versions.ts",
@@ -211,7 +211,22 @@
         {
           "source": "utils/src/form-elements.ts",
           "target": "lib/buildpad/form-elements.ts",
-          "sourceSha256": "b97dc3c3485d710f646b182b7be63651c5b249e7b0564af2b3c33d430d8a751b"
+          "sourceSha256": "3a3a03296624001b99109da95af06aa3268eae0c27c9e1e3ed99b2fb0cbf1869"
+        },
+        {
+          "source": "utils/src/file-limits.ts",
+          "target": "lib/buildpad/file-limits.ts",
+          "sourceSha256": "266be390a9d20787e68e3e281d4c5413a5fbfe16c3dc7302fc77e38a350c7488"
+        },
+        {
+          "source": "utils/src/field-validation-errors.ts",
+          "target": "lib/buildpad/field-validation-errors.ts",
+          "sourceSha256": "55ad0f83956b3ada8b98c63354db53bd0f1ae88b2fc9ebaea21ce99ebeb01434"
+        },
+        {
+          "source": "utils/src/form-collections.ts",
+          "target": "lib/buildpad/form-collections.ts",
+          "sourceSha256": "33fcb5642b925ab8247b8281da30ceed1cd59da97637ebaec06d03f6ce9a3c32"
         },
         {
           "source": "utils/src/field-spec-mapper.ts",
@@ -321,7 +336,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "3caa9e0f95f8dd0ff08d3acf12c785d9124c4fb9c16ddba45da5bd714193a3cf"
+          "sourceSha256": "70c61f433363625a0c0c60db3aa18b2d042037edc39ba90aace37c784d778db7"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -511,7 +526,7 @@
         {
           "source": "utils/src/i18n/namespaces/interfaces/upload.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/upload.ts",
-          "sourceSha256": "7155add409de0b2ff2dbf08250d53befc3398f1c03d1861e061c1f9151699d1f"
+          "sourceSha256": "f468969f2fbc413986e6a8b36e26cd7b2effbbe9d0c994977360883879b0699b"
         },
         {
           "source": "utils/src/i18n/namespaces/interfaces/workflow-button.ts",
@@ -608,7 +623,7 @@
         {
           "source": "types/src/form-definition.ts",
           "target": "lib/buildpad/types/form-definition.ts",
-          "sourceSha256": "5d2a5b4fed8242d5a8ede38a43bdb31654239f33f4d24d7833208cc2409690d7"
+          "sourceSha256": "39aed9127259258b046a72712b312b08d834538a0803fb959cff3cbef3de3b4a"
         },
         {
           "source": "types/src/field-spec.ts",
@@ -663,6 +678,11 @@
           "source": "services/src/collections.ts",
           "target": "lib/buildpad/services/collections.ts",
           "sourceSha256": "43e1f49d6c8bcd1bc9f1785b54feee62026d9095104216bb91ac0f90c3d5d24a"
+        },
+        {
+          "source": "services/src/form-collections.ts",
+          "target": "lib/buildpad/services/form-collections.ts",
+          "sourceSha256": "df124929536a469ef1897d6e369291c3f85df3ef0ccd8e04486dece86825b02f"
         },
         {
           "source": "services/src/items.ts",
@@ -884,7 +904,7 @@
         {
           "source": "hooks/src/useFormVersions.ts",
           "target": "lib/buildpad/hooks/useFormVersions.ts",
-          "sourceSha256": "c378ad208672214b48c515bcf41135041d2c94574d1bcb0c41d623685d0c0082"
+          "sourceSha256": "967c217da414c5c8e958b1f9468dc3fa283df1effe336b7dcafc41daa4c51414"
         },
         {
           "source": "hooks/src/useFormSubmissionDrafts.ts",
@@ -2877,7 +2897,7 @@
         {
           "source": "ui-interfaces/src/file/File.tsx",
           "target": "components/ui/file.tsx",
-          "sourceSha256": "bf78066c4d22eec04db0b98d889d2f07d5514f861ee99e86a7d61c117481fc75"
+          "sourceSha256": "4765d577de5591b315fb48378d83a13b86f6ee5b58cabd3f49e7c7635cd57ada"
         }
       ],
       "dependencies": [
@@ -2964,7 +2984,7 @@
         {
           "source": "ui-interfaces/src/files/Files.tsx",
           "target": "components/ui/files.tsx",
-          "sourceSha256": "7f3142c41e87554a33094f8c20a81cb85535705da569ba99abca1a07bfe23aaf"
+          "sourceSha256": "558c2c9daaffc18f15a8e3bb5f745877da3a76545e4433e3187d252b6e63d44f"
         }
       ],
       "dependencies": [
@@ -3007,7 +3027,7 @@
         {
           "source": "ui-interfaces/src/upload/Upload.tsx",
           "target": "components/ui/upload.tsx",
-          "sourceSha256": "3075fbdd458568ac97f3eee4ef3e80725e37906a11eb60e77e38cd3fffbbf173"
+          "sourceSha256": "feb90e0b02b6e3e80fbbea85a458ed691f962241825fd423a76dfb22f13a36bb"
         },
         {
           "source": "ui-interfaces/src/upload/Upload.css",
@@ -3845,7 +3865,7 @@
         {
           "source": "ui-collections/src/CollectionForm.tsx",
           "target": "components/ui/collection-form.tsx",
-          "sourceSha256": "c22a7a2a71cedd348f3a38161f6e747a69ff78670769c507f45b25d69808fc65"
+          "sourceSha256": "f5974eada050ed55ac727455b19669b62ab78cb95cf46568b29bcb9edc43872b"
         },
         {
           "source": "ui-collections/src/extras-storage.ts",
@@ -4499,7 +4519,7 @@
         {
           "source": "ui-forms/src/FormBuilder.tsx",
           "target": "components/ui/form-builder/form-builder.tsx",
-          "sourceSha256": "e618915a99b37a40e2504c448ea3cc02abe11a4a2d8ca2df8dcd89f0a8e0572a"
+          "sourceSha256": "84941ea73cd4b057e4c813f9cf64a80840b2b84b3ce3f91a2dd128c1f9f22206"
         },
         {
           "source": "ui-forms/src/FormBuilder.css",
@@ -4509,7 +4529,7 @@
         {
           "source": "ui-forms/src/FieldPalette.tsx",
           "target": "components/ui/form-builder/field-palette.tsx",
-          "sourceSha256": "ee3fca0dbb88e4c8cd381b6a6d82074086e6d6c29ef70f50ef0208703dadc716"
+          "sourceSha256": "9ce2df01e7faed0f42e2893cd4e32429b5e27b2f5dfb6a7fa099b7102d81e4e3"
         },
         {
           "source": "ui-forms/src/AddFieldModal.tsx",
@@ -4549,7 +4569,7 @@
         {
           "source": "ui-forms/src/FieldSettingsPanel.tsx",
           "target": "components/ui/form-builder/field-settings-panel.tsx",
-          "sourceSha256": "56a650d9c584d0d7a4e2314229ea2fde0bbbc697c4680f6bce094247ae97e28a"
+          "sourceSha256": "02aba08bbfe2dd67a167f73a89800a4a8fb2a497ca60042fefc72ad9cc6ed5f3"
         },
         {
           "source": "ui-forms/src/ConditionsEditor.tsx",
@@ -4564,7 +4584,7 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx",
-          "sourceSha256": "d22190564a2f9727b074d29f31e9f82619914872d375df0b8da58177a314f985"
+          "sourceSha256": "0c5a8c8bb4dd4afa04bdd730fbb6cc4a7642733813841bbe6427c208230de062"
         },
         {
           "source": "ui-forms/src/FormPrintView.tsx",
@@ -4589,12 +4609,12 @@
         {
           "source": "ui-forms/src/FormElementSettings.tsx",
           "target": "components/ui/form-builder/form-element-settings.tsx",
-          "sourceSha256": "88d0b77c9a424b4392e9b56d0543cc90939772e935c989c205628d448830270d"
+          "sourceSha256": "897158a00f58dd5c49215c84308d9239374dbd7abf65f65df279f5e7f739a24c"
         },
         {
           "source": "ui-forms/src/item-rights.ts",
           "target": "components/ui/form-builder/item-rights.ts",
-          "sourceSha256": "dbe154a8dd2be13f830003a05855a0da8a3ec6f0e00607fd65982bfe1f70d8ff"
+          "sourceSha256": "3aa58043bb3e1db5527b4ae477a6d76d1f1858026acddb6647d7d6ca53175254"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",
@@ -4604,7 +4624,7 @@
         {
           "source": "ui-forms/src/index.ts",
           "target": "components/ui/form-builder/index.ts",
-          "sourceSha256": "b3eacfe84f7d4b6f26714ea1d21bf56c0ac35606a19ab1900072f1f7d3a3ba11"
+          "sourceSha256": "2309960be60e5085d0f7266cc0cd7dcfbda113cbae8e027a01e74b759702dbaf"
         }
       ],
       "dependencies": [

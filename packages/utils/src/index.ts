@@ -140,14 +140,49 @@ export {
   FORM_ELEMENT_KINDS,
   REPEATER_INTERFACE,
   PHONE_PATTERN,
+  E164_PHONE_PATTERN,
+  EMAIL_PATTERN,
   isDisplayElement,
   isFormElementKind,
   phoneValidationRule,
+  emailValidationRule,
+  formatPatternOf,
+  formatValidationRule,
   createFormElement,
   validateRepeaterRows,
   type CreateFormElementOptions,
   type RepeaterRowProblem,
 } from './form-elements';
+
+// File limits of a file field: allowed types, size, count (Dynamic Form Builder)
+export {
+  fileLimitsToOptions,
+  matchesAccept,
+  checkFileLimits,
+  formatFileSize,
+  type FileLimitOptions,
+  type FileLike,
+  type FileRejection,
+  type FileLimitCheck,
+} from './file-limits';
+
+// Server-side field validation errors (FIELD_VALIDATION_FAILED)
+export {
+  FIELD_VALIDATION_FAILED,
+  fieldValidationFailures,
+  fieldValidationErrors,
+  type FieldValidationFailure,
+} from './field-validation-errors';
+
+// Standard form collections: submissions, versions, drafts (Dynamic Form Builder)
+export {
+  DEFAULT_SUBMISSIONS_COLLECTION,
+  SUBMISSION_STANDARD_FIELDS,
+  submissionCollectionSpec,
+  formVersionsCollectionSpec,
+  submissionDraftsCollectionSpec,
+  formVersionsUniqueIndexSql,
+} from './form-collections';
 
 // Field/Collection provisioning spec → DaaS payload mapper (DDL)
 export {

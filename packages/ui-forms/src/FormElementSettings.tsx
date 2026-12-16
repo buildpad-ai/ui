@@ -4,8 +4,10 @@
  * Settings of a selected form element (a field config with a `kind`):
  *   - instruction text / divider: the text or title (kept in `note`) and
  *     whether it is hidden;
- *   - decimal, phone, repeating group: the key in the extras JSON, the label,
- *     width and the required / read-only / hidden overrides;
+ *   - decimal, email, phone, repeating group: the key in the extras JSON, the
+ *     label, width and the required / read-only / hidden overrides;
+ *   - email, phone: the error message of the format check; phone also its
+ *     format pattern (default, E.164, or any regular expression);
  *   - repeating group: its row fields (key, label, type, required).
  *
  * Edits are emitted as a partial `FormFieldConfig` patch, like
@@ -34,13 +36,28 @@ import {
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useBuildpadTranslations } from '@buildpad/services';
 import {
+  E164_PHONE_PATTERN,
+  formatPatternOf,
+  formatValidationRule,
   isDisplayElement,
+  PHONE_PATTERN,
   phoneValidationRule,
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
 import type { FormFieldConfig, RepeaterChildField, RepeaterChildType } from '@buildpad/types';
 import { toFieldKey } from './field-name';
+
+/** An error for a pattern that is not a valid regular expression, else null. */
+function patternError(pattern: string | null): string | null {
+  if (!pattern) return null;
+  try {
+    new RegExp(pattern);
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : 'Invalid pattern';
+  }
+}
 
 const CHILD_TYPES: RepeaterChildType[] = ['string', 'text', 'integer', 'decimal', 'boolean', 'date'];
 
@@ -133,7 +150,10 @@ export function FormElementSettings({ config, onChange, onRename, translations }
           value={config.field}
           onCommit={(next) => {
             const err = onRename(next);
-            if (!err && kind === 'phone') onChange({ validation: phoneValidationRule(next) });
+            if (!err && (kind === 'phone' || kind === 'email')) {
+              // Keep a custom phone pattern under the new key.
+              onChange({ validation: formatValidationRule(kind, next, formatPatternOf(config)) });
+            }
             return err;
           }}
           label={e.settings.children.key}
@@ -167,6 +187,41 @@ export function FormElementSettings({ config, onChange, onRename, translations }
         checked={config.hidden ?? false}
         onChange={(ev) => onChange({ hidden: ev.currentTarget.checked })}
       />
+
+      {(kind === 'phone' || kind === 'email') && (
+        <Stack gap="xs" data-testid="form-element-format">
+          <Divider />
+          {kind === 'phone' && (
+            <>
+              <TextInput
+                label={e.settings.pattern.label}
+                description={e.settings.pattern.description}
+                placeholder={PHONE_PATTERN}
+                value={formatPatternOf(config) === PHONE_PATTERN ? '' : (formatPatternOf(config) ?? '')}
+                onChange={(ev) => onChange({ validation: phoneValidationRule(config.field, ev.currentTarget.value) })}
+                error={patternError(formatPatternOf(config))}
+                data-testid="form-element-pattern"
+              />
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                onClick={() => onChange({ validation: phoneValidationRule(config.field, E164_PHONE_PATTERN) })}
+                data-testid="form-element-pattern-e164"
+              >
+                {e.settings.pattern.e164}
+              </Button>
+            </>
+          )}
+          <TextInput
+            label={e.settings.validationMessage.label}
+            description={e.settings.validationMessage.description}
+            placeholder={kind === 'email' ? e.emailInvalid : e.phoneInvalid}
+            value={config.validation_message ?? ''}
+            onChange={(ev) => onChange({ validation_message: ev.currentTarget.value || undefined })}
+            data-testid="form-element-validation-message"
+          />
+        </Stack>
+      )}
 
       {kind === 'repeater' && (
         <Stack gap="xs" data-testid="form-element-children">

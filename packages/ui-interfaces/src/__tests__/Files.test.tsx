@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { Files } from '../files/Files';
@@ -34,6 +34,8 @@ jest.mock('../upload', () => ({
   __esModule: true,
   // Files imports FileThumbnail and LibraryPickerModal from this barrel;
   // leaving them out of the mock renders them as undefined elements.
+  describeFileRejections: (_t: unknown, rejected: Array<{ name: string; reason: string }>) =>
+    rejected.map((r) => `${r.name}:${r.reason}`).join(' '),
   FileThumbnail: ({ file }: any) => (
     <div data-testid={`thumb-${file?.id ?? 'unknown'}`} />
   ),
@@ -113,6 +115,35 @@ describe('Files', () => {
     // onChange should emit remaining ids
     expect(onChange).toHaveBeenLastCalledWith(['f1']);
     expect(screen.queryByText('f2')).not.toBeInTheDocument();
+  });
+
+  // FB-04: the field's limits are checked before anything is uploaded.
+  test('refuses files of another type, too large, or past the max count, before upload', async () => {
+    mockUploadFiles.mockReset();
+    mockUploadFiles.mockResolvedValueOnce([
+      { id: 'ok', filename_disk: 'ok', filename_download: 'ok', type: 'application/pdf', filesize: 10, uploaded_on: '2024-01-01', uploaded_by: 'u1' },
+    ]);
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = renderWithMantine(
+        <Files value={[]} onChange={jest.fn()} accept=".pdf" maxSize={100} maxFiles={1} />,
+      ));
+    });
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput.getAttribute('accept')).toBe('.pdf');
+    expect(fileInput.multiple).toBe(false);
+    const ok = new File(['x'], 'ok.pdf', { type: 'application/pdf' });
+    const big = new File(['x'.repeat(200)], 'big.pdf', { type: 'application/pdf' });
+    const png = new File(['x'], 'pic.png', { type: 'image/png' });
+    const extra = new File(['x'], 'extra.pdf', { type: 'application/pdf' });
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [png, ok, big, extra] } });
+    });
+    expect(mockUploadFiles).toHaveBeenCalledTimes(1);
+    expect(mockUploadFiles).toHaveBeenCalledWith([ok], { folder: undefined });
+    // At the max, adding is turned off.
+    await screen.findAllByTestId('thumb-ok');
+    expect(screen.queryByRole('button', { name: 'Upload File' })).not.toBeInTheDocument();
   });
 
   // Inside the CollectionForm that saves the item, the form writes the

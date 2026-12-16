@@ -1,4 +1,4 @@
-export { Upload, FileThumbnail, LibraryPickerModal, default } from './Upload';
+export { Upload, FileThumbnail, LibraryPickerModal, describeFileRejections, default } from './Upload';
 export type {
   UploadProps,
   FileUpload,

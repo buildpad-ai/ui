@@ -50,6 +50,7 @@ import {
   IconLetterCase,
   IconListCheck,
   IconListTree,
+  IconMail,
   IconMapPin,
   IconMarkdown,
   IconMoodSmile,
@@ -89,6 +90,7 @@ type TablerIcon = React.ComponentType<IconProps>;
 /** Icon per form element kind. */
 const ELEMENT_ICONS: Record<FormElementKind, TablerIcon> = {
   decimal: IconDecimal,
+  email: IconMail,
   phone: IconPhone,
   repeater: IconRepeat,
   instruction: IconInfoSquare,
@@ -198,7 +200,7 @@ export interface FieldPaletteProps {
    */
   canProvisionSchema?: boolean;
   /**
-   * Add a form element (decimal, phone, repeating group, instruction text,
+   * Add a form element (decimal, email, phone, repeating group, instruction text,
    * divider). When provided, the palette shows the "Form elements" group;
    * elements are stored in the extras JSON (or store nothing), so no schema
    * rights are needed.
