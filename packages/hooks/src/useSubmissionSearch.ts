@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { apiRequest } from '@buildpad/services';
-import type { SearchItemsRequest, SearchItemsResponse } from '@buildpad/types';
+import type { SearchItemsRequest, SearchItemsResponse, SearchSkippedSource } from '@buildpad/types';
 
 /**
  * Structured search across submission collections (SG Enable FB-13), over
@@ -15,15 +15,35 @@ import type { SearchItemsRequest, SearchItemsResponse } from '@buildpad/types';
 
 /** Run one search. */
 export async function searchItems(body: SearchItemsRequest): Promise<SearchItemsResponse> {
-  const res = await apiRequest<SearchItemsResponse | null>('/api/search/items', {
+  const res = await apiRequest<RawSearchItemsResponse | null>('/api/search/items', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   return {
     data: res?.data ?? [],
-    meta: { total: res?.meta?.total ?? 0, skipped: res?.meta?.skipped ?? [] },
+    meta: { total: res?.meta?.total ?? 0, skipped: normalizeSkipped(res?.meta) },
   };
+}
+
+/** The Engine's answer before normalising `meta.skipped`. */
+type RawSearchItemsResponse = Omit<SearchItemsResponse, 'meta'> & {
+  meta?: {
+    total?: number;
+    skipped?: Array<string | SearchSkippedSource>;
+    skipped_reasons?: Record<string, string>;
+  };
+};
+
+/**
+ * The Engine names skipped sources as strings with their reasons in
+ * `meta.skipped_reasons`; an object form `{source, reason}` is accepted too.
+ */
+export function normalizeSkipped(meta: RawSearchItemsResponse['meta']): SearchSkippedSource[] {
+  const reasons = meta?.skipped_reasons ?? {};
+  return (meta?.skipped ?? []).map((s) =>
+    typeof s === 'string' ? { source: s, reason: reasons[s] ?? '' } : s,
+  );
 }
 
 export interface UseSubmissionSearchReturn {
