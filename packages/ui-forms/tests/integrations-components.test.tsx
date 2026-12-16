@@ -12,7 +12,7 @@ import type { SearchableField, SearchItemsRequest, SearchItemsResponse } from '@
 const h = vi.hoisted(() => ({
   searches: [] as SearchItemsRequest[],
   answer: null as unknown as SearchItemsResponse,
-  related: { rows: [] as unknown[], skipped: [] as string[], loading: false, error: null as string | null },
+  related: { rows: [] as unknown[], skipped: [] as { source: string; reason: string }[], loading: false, error: null as string | null },
 }));
 
 vi.mock('@buildpad/hooks', async () => {
@@ -58,7 +58,7 @@ beforeEach(() => {
   h.searches = [];
   h.answer = {
     data: [{ source: 'grants', id: 5, nric: 'S1', amount: null }],
-    meta: { total: 1, skipped: ['secret_forms'] },
+    meta: { total: 1, skipped: [{ source: 'secret_forms', reason: 'no_read_access' }] },
   };
   h.related = { rows: [], skipped: [], loading: false, error: null };
 });
@@ -87,6 +87,7 @@ describe('SubmissionSearch', () => {
       limit: 25,
     });
     expect(screen.getByTestId('search-skipped')).toHaveTextContent('secret_forms');
+    expect(screen.getByTestId('search-skipped')).not.toHaveTextContent('[object Object]');
     fireEvent.click(screen.getByTestId('search-row-grants-5'));
     expect(onOpen).toHaveBeenCalledWith(h.answer.data[0]);
   });

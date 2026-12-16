@@ -102,7 +102,7 @@ export function RelatedForms({
       )}
       {skipped.length > 0 && (
         <Alert color="yellow" variant="light">
-          {interpolate(all.search.skipped, { sources: skipped.map(name).join(', ') })}
+          {interpolate(all.search.skipped, { sources: skipped.map((s) => name(s.source)).join(', ') })}
         </Alert>
       )}
       {!loading && !error && rows.length === 0 ? (

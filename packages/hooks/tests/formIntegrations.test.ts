@@ -166,9 +166,9 @@ describe('useRelatedForms', () => {
   });
 
   it('searches several child collections at once', async () => {
-    apiRequestMock.mockResolvedValue({ data: [{ source: 'b', id: 2 }], meta: { total: 1, skipped: ['c'] } });
+    apiRequestMock.mockResolvedValue({ data: [{ source: 'b', id: 2 }], meta: { total: 1, skipped: [{ source: 'c', reason: 'no_read_access' }] } });
     const { result } = renderHook(() => useRelatedForms({ parentId: 'p1', childCollections: ['b', 'c'] }));
-    await waitFor(() => expect(result.current.skipped).toEqual(['c']));
+    await waitFor(() => expect(result.current.skipped).toEqual([{ source: 'c', reason: 'no_read_access' }]));
     const body = JSON.parse(apiRequestMock.mock.calls[0][1].body);
     expect(body).toMatchObject({ sources: ['b', 'c'], filter: { parent: { _eq: 'p1' } } });
   });

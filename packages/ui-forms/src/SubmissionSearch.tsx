@@ -254,7 +254,7 @@ export function SubmissionSearch({
       {result && result.meta.skipped.length > 0 && (
         <Alert color="yellow" variant="light" data-testid="search-skipped">
           {interpolate(t.skipped, {
-            sources: result.meta.skipped.map((s) => sourceLabels?.[s] ?? s).join(', '),
+            sources: result.meta.skipped.map((s) => sourceLabels?.[s.source] ?? s.source).join(', '),
           })}
         </Alert>
       )}

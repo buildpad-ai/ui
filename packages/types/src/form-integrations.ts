@@ -68,14 +68,20 @@ export interface SearchItemsRow {
   [field: string]: unknown;
 }
 
+/** A source left out of a search, as the Engine reports it (e.g. reason `no_read_access`). */
+export interface SearchSkippedSource {
+  source: string;
+  reason: string;
+}
+
 /** Answer of `POST /api/search/items`. */
 export interface SearchItemsResponse {
   data: SearchItemsRow[];
   meta: {
     /** Rows matching the filter across readable sources. */
     total: number;
-    /** Sources the caller may not read (left out of the answer). */
-    skipped: string[];
+    /** Sources the caller may not read (left out of the answer), with the Engine's reason. */
+    skipped: SearchSkippedSource[];
   };
 }
 

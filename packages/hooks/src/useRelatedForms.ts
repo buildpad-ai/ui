@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ItemsService } from '@buildpad/services';
-import type { SearchItemsRow } from '@buildpad/types';
+import type { SearchItemsRow, SearchSkippedSource } from '@buildpad/types';
 import { buildSearchRequest, DEFAULT_PARENT_FIELD } from '@buildpad/utils';
 import { searchItems } from './useSubmissionSearch';
 
@@ -32,7 +32,7 @@ export interface UseRelatedFormsOptions {
 export interface UseRelatedFormsReturn {
   rows: SearchItemsRow[];
   /** Child collections the caller may not read. */
-  skipped: string[];
+  skipped: SearchSkippedSource[];
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
@@ -42,7 +42,7 @@ export interface UseRelatedFormsReturn {
 export function useRelatedForms(options: UseRelatedFormsOptions): UseRelatedFormsReturn {
   const { parentId, childCollections, parentField = DEFAULT_PARENT_FIELD, fields, sort, limit = 100 } = options;
   const [rows, setRows] = useState<SearchItemsRow[]>([]);
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const [skipped, setSkipped] = useState<SearchSkippedSource[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sourcesKey = childCollections.join(',');
