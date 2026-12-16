@@ -14,6 +14,8 @@
  * @package @buildpad/types
  */
 
+import type { FormApiGroup, FormParentLink } from './form-integrations';
+
 /**
  * A single condition entry stored in `field.meta.conditions`.
  *
@@ -127,6 +129,11 @@ export interface FormFieldConfig {
    * and `maxFiles` (`field.meta.options`) and checked before upload.
    */
   file_limits?: FormFileLimits | null;
+  /**
+   * Key of the searchable field (`fb_searchable_fields`) this field is bound
+   * to. The value is stored in that column only (never in the extras JSON).
+   */
+  searchable?: string;
 }
 
 /** Element kinds the form builder adds (see {@link FormFieldConfig.kind}). */
@@ -202,6 +209,10 @@ export interface FormDefinition extends FormDefinitionVersioning {
   key?: string | null;
   /** Sections in display order */
   sections: FormSection[];
+  /** Parent link of the form's submissions (FB-10). */
+  parent_link?: FormParentLink | null;
+  /** API integration groups (FB-03). */
+  api_groups?: FormApiGroup[];
 }
 
 // ---------------------------------------------------------------------------

@@ -144,6 +144,10 @@
           "target": "lib/buildpad/form-collections.ts"
         },
         {
+          "source": "utils/src/form-integrations.ts",
+          "target": "lib/buildpad/form-integrations.ts"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts"
         },
@@ -230,6 +234,10 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/forms-integrations.ts",
+          "target": "lib/buildpad/i18n/namespaces/forms-integrations.ts"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -461,6 +469,10 @@
           "target": "lib/buildpad/types/form-definition.ts"
         },
         {
+          "source": "types/src/form-integrations.ts",
+          "target": "lib/buildpad/types/form-integrations.ts"
+        },
+        {
           "source": "types/src/field-spec.ts",
           "target": "lib/buildpad/types/field-spec.ts"
         },
@@ -687,6 +699,26 @@
         {
           "source": "hooks/src/useFormSubmissionDrafts.ts",
           "target": "lib/buildpad/hooks/useFormSubmissionDrafts.ts"
+        },
+        {
+          "source": "hooks/src/useSearchableFields.ts",
+          "target": "lib/buildpad/hooks/useSearchableFields.ts"
+        },
+        {
+          "source": "hooks/src/useSubmissionSearch.ts",
+          "target": "lib/buildpad/hooks/useSubmissionSearch.ts"
+        },
+        {
+          "source": "hooks/src/useFormAction.ts",
+          "target": "lib/buildpad/hooks/useFormAction.ts"
+        },
+        {
+          "source": "hooks/src/useRelatedForms.ts",
+          "target": "lib/buildpad/hooks/useRelatedForms.ts"
+        },
+        {
+          "source": "hooks/src/configCollections.ts",
+          "target": "lib/buildpad/hooks/configCollections.ts"
         },
         {
           "source": "hooks/src/parseDaaSError.ts",
@@ -3854,6 +3886,38 @@
         {
           "source": "ui-forms/src/StatePermissionsEditor.tsx",
           "target": "components/ui/form-builder/state-permissions-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsPaletteGroup.tsx",
+          "target": "components/ui/form-builder/searchable-fields-palette-group.tsx"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsManager.tsx",
+          "target": "components/ui/form-builder/searchable-fields-manager.tsx"
+        },
+        {
+          "source": "ui-forms/src/SubmissionSearch.tsx",
+          "target": "components/ui/form-builder/submission-search.tsx"
+        },
+        {
+          "source": "ui-forms/src/RelatedForms.tsx",
+          "target": "components/ui/form-builder/related-forms.tsx"
+        },
+        {
+          "source": "ui-forms/src/ParentLinkSettings.tsx",
+          "target": "components/ui/form-builder/parent-link-settings.tsx"
+        },
+        {
+          "source": "ui-forms/src/ApiGroupsEditor.tsx",
+          "target": "components/ui/form-builder/api-groups-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/ApiIntegrationGroup.tsx",
+          "target": "components/ui/form-builder/api-integration-group.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormIntegrationsPanel.tsx",
+          "target": "components/ui/form-builder/form-integrations-panel.tsx"
         },
         {
           "source": "ui-forms/src/FormElementSettings.tsx",

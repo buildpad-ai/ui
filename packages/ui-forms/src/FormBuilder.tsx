@@ -47,6 +47,7 @@ import {
   IconLayoutColumns,
   IconHistory,
   IconLock,
+  IconPlugConnected,
   IconSend,
 } from '@tabler/icons-react';
 import {
@@ -75,6 +76,7 @@ import {
   useFormDefinitions,
   useFormVersions,
   usePermissions,
+  useSearchableFields,
 } from '@buildpad/hooks';
 import {
   createFormElement,
@@ -89,6 +91,7 @@ import {
   pickCurrentVersion,
   type DeepPartial,
   type FormsTranslations,
+  createSearchableFieldConfig,
 } from '@buildpad/utils';
 import type {
   Field,
@@ -101,8 +104,12 @@ import type {
   FormStatePermission,
   FormVersion,
   FormWorkflowBinding,
+  FormApiGroup,
+  FormParentLink,
+  SearchableField,
 } from '@buildpad/types';
 import { FormVersionsPanel } from './FormVersionsPanel';
+import { FormIntegrationsPanel } from './FormIntegrationsPanel';
 import { StatePermissionsEditor } from './StatePermissionsEditor';
 import {
   FieldPalette,
@@ -155,6 +162,18 @@ export interface FormBuilderProps {
    * Passed down to every pane, modal and the preview.
    */
   translations?: DeepPartial<FormsTranslations>;
+  /**
+   * Show the "Searchable fields" palette group (SG Enable FB-05): the active
+   * fields of `fb_searchable_fields` for the target collection, placed bound
+   * to their column. Pass `{ configCollection }` for another config
+   * collection. Default `false`.
+   */
+  searchableFields?: boolean | { configCollection?: string };
+  /**
+   * Show the "Integrations" tab (parent link, API integration groups).
+   * Default `true`.
+   */
+  enableIntegrations?: boolean;
 }
 
 /**
@@ -335,6 +354,8 @@ export function FormBuilder({
   versionsCollection,
   enableVersions = true,
   onPublished,
+  searchableFields: searchableFieldsProp = false,
+  enableIntegrations = true,
 }: FormBuilderProps) {
   const { get, create, update } = useFormDefinitions(formsCollection);
   const { list: listVersions, publish } = useFormVersions({ versionsCollection, formsCollection });
@@ -353,6 +374,9 @@ export function FormBuilder({
   const [workflow, setWorkflow] = useState<FormWorkflowBinding | null>(null);
   const [statePermissions, setStatePermissions] = useState<FormStatePermission[]>([]);
   const [managedPermissions, setManagedPermissions] = useState<FormDefinition['managed_permissions']>(undefined);
+  // Integrations (carried on the draft; written only once used).
+  const [parentLink, setParentLink] = useState<FormParentLink | null>(null);
+  const [apiGroups, setApiGroups] = useState<FormApiGroup[]>([]);
   // Published versions.
   const [versions, setVersions] = useState<FormVersion[]>([]);
   const [versionsNonce, setVersionsNonce] = useState(0);
@@ -443,6 +467,8 @@ export function FormBuilder({
             setWorkflow(def.workflow ?? null);
             setStatePermissions(def.state_permissions ?? []);
             setManagedPermissions(def.managed_permissions);
+            setParentLink(def.parent_link ?? null);
+            setApiGroups(def.api_groups ?? []);
             setSavedId(def.id ?? definitionId);
           } catch (err) {
             // Most likely the definitions collection doesn't exist yet.
@@ -841,6 +867,23 @@ export function FormBuilder({
     [existingFieldNames, ensureExtrasColumn, placeConfig, t],
   );
 
+  // ---- Searchable fields (SG Enable FB-05) ----
+  const searchable = useSearchableFields({
+    configCollection:
+      typeof searchableFieldsProp === 'object' ? searchableFieldsProp.configCollection : undefined,
+    collection: collection || undefined,
+    enabled: searchableFieldsProp !== false && !!collection,
+  });
+
+  /** Place a searchable field, bound to its column (stored there only). */
+  const handleAddSearchable = useCallback(
+    (field: SearchableField) => {
+      if (placedFields.has(field.key)) return;
+      placeConfig(createSearchableFieldConfig(field));
+    },
+    [placedFields, placeConfig],
+  );
+
   /** Change a form element's key (refused when invalid or taken). */
   const renameElement = useCallback(
     (fromKey: string, toKey: string): string | null => {
@@ -1039,8 +1082,10 @@ export function FormBuilder({
     if (workflow) out.workflow = workflow;
     if (workflow || statePermissions.length > 0) out.state_permissions = statePermissions;
     if (managedPermissions !== undefined) out.managed_permissions = managedPermissions;
+    if (parentLink?.collection) out.parent_link = parentLink;
+    if (apiGroups.length > 0) out.api_groups = apiGroups;
     return out;
-  }, [workflow, statePermissions, managedPermissions]);
+  }, [workflow, statePermissions, managedPermissions, parentLink, apiGroups]);
 
   const draft = useMemo<FormDefinition>(
     () => ({
@@ -1499,6 +1544,11 @@ export function FormBuilder({
               {t.formVersions.tabs.versions}
             </Tabs.Tab>
           )}
+          {enableIntegrations && (
+            <Tabs.Tab value="integrations" leftSection={<IconPlugConnected size={14} />}>
+              {t.integrations.tab}
+            </Tabs.Tab>
+          )}
           {enableVersions && (
             <Tabs.Tab value="permissions" leftSection={<IconLock size={14} />}>
               {t.formVersions.tabs.permissions}
@@ -1524,6 +1574,9 @@ export function FormBuilder({
                     onAddFieldType={handleAddFieldType}
                     canProvisionSchema={canProvisionSchema}
                     onAddElement={handleAddElement}
+                    searchableFields={searchableFieldsProp !== false ? searchable.fields : undefined}
+                    placedFields={placedFields}
+                    onAddSearchableField={searchableFieldsProp !== false ? handleAddSearchable : undefined}
                     translations={translations}
                   />
                 </Paper>
@@ -1634,6 +1687,21 @@ export function FormBuilder({
                 </Box>
               )}
             </Stack>
+          </Tabs.Panel>
+        )}
+
+        {enableIntegrations && (
+          <Tabs.Panel value="integrations" pt="md">
+            <FormIntegrationsPanel
+              parentLink={parentLink}
+              onParentLinkChange={setParentLink}
+              apiGroups={apiGroups}
+              onApiGroupsChange={setApiGroups}
+              placedFields={sections.flatMap((sec) =>
+                sec.fields.filter((f) => !isDisplayElement(f)).map((f) => f.field),
+              )}
+              translations={translations}
+            />
           </Tabs.Panel>
         )}
 

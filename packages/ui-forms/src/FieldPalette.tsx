@@ -74,7 +74,8 @@ import {
   type ProvisionableInterface,
   type ProvisionableInterfaceGroup,
 } from '@buildpad/utils';
-import type { Field, FormElementKind } from '@buildpad/types';
+import type { Field, FormElementKind, SearchableField } from '@buildpad/types';
+import { SearchableFieldsPaletteGroup } from './SearchableFieldsPaletteGroup';
 
 /** Prefix for a palette item's draggable id (distinguishes palette drags from
  *  placed-field/section drags in the shared DndContext). */
@@ -206,6 +207,16 @@ export interface FieldPaletteProps {
    * rights are needed.
    */
   onAddElement?: (kind: FormElementKind) => void;
+  /**
+   * Searchable fields of the shared submission collection (SG Enable FB-05).
+   * With `onAddSearchableField`, the palette shows the "Searchable fields"
+   * group (active fields not placed yet).
+   */
+  searchableFields?: SearchableField[];
+  /** Keys already placed (hidden from the "Searchable fields" group). */
+  placedFields?: Iterable<string>;
+  /** Place a searchable field, bound to its column. */
+  onAddSearchableField?: (field: SearchableField) => void;
   /** Per-instance overrides of the dictionary strings (`forms` namespace). */
   translations?: DeepPartial<FormsTranslations>;
 }
@@ -308,6 +319,9 @@ export function FieldPalette({
   onAddFieldType,
   canProvisionSchema = false,
   onAddElement,
+  searchableFields,
+  placedFields,
+  onAddSearchableField,
   translations,
 }: FieldPaletteProps) {
   const t = useBuildpadTranslations((d) => d.forms, translations);
@@ -437,6 +451,16 @@ export function FieldPalette({
                 </Accordion>
               )}
             </Stack>
+          )}
+
+          {onAddSearchableField && searchableFields && (
+            <SearchableFieldsPaletteGroup
+              fields={searchableFields}
+              placed={placedFields}
+              query={q}
+              onAdd={onAddSearchableField}
+              translations={translations}
+            />
           )}
 
           {onAddElement && (

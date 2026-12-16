@@ -164,6 +164,12 @@ export interface CollectionFormProps {
    * (e.g. to save a draft of a partly-filled submission).
    */
   onValuesChange?: (values: Record<string, unknown>) => void;
+  /**
+   * Values to write into the form from outside (e.g. returned by a form
+   * action). Applied over the current values each time `seq` changes; the
+   * user still saves them as usual.
+   */
+  valuesPatch?: { seq: number; values: Record<string, unknown> } | null;
 }
 
 /** Permission state exposed to parent components */
@@ -361,6 +367,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   accessOverride,
   readOnly = false,
   onValuesChange,
+  valuesPatch,
 }) => {
   // Strings: component prop > provider dictionary > English defaults.
   const t = useBuildpadTranslations((d) => d.collections, translations);
@@ -872,6 +879,19 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
     setFieldErrors({}); // Clear field errors when user edits
     setRuleErrors([]);
   }, []);
+
+  // Values written from outside (`valuesPatch`), once per `seq`.
+  const appliedPatchSeq = useRef<number | null>(null);
+  useEffect(() => {
+    if (!valuesPatch || appliedPatchSeq.current === valuesPatch.seq) return;
+    appliedPatchSeq.current = valuesPatch.seq;
+    setFormData((prev) => {
+      const next = { ...prev, ...valuesPatch.values };
+      onValuesChangeRef.current?.(next);
+      return next;
+    });
+    setSuccess(false);
+  }, [valuesPatch]);
 
   // Compute primary key for VForm context
   const primaryKey = mode === "create" ? "+" : id;

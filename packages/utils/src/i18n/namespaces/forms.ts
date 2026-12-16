@@ -7,6 +7,11 @@
  * test enforces it.
  */
 import type { PluralForms } from '../primitives';
+import {
+  formIntegrationsDefaults,
+  formIntegrationsId,
+  type FormIntegrationsTranslations,
+} from './forms-integrations';
 
 export interface FormsTranslations {
   /**
@@ -357,6 +362,8 @@ export interface FormsTranslations {
     noAccess: string;
     rightsFailed: string;
   };
+  /** Searchable fields, submission search, parent link, API groups. */
+  integrations: FormIntegrationsTranslations;
 }
 
 export const formsDefaults: FormsTranslations = {
@@ -731,6 +738,7 @@ export const formsDefaults: FormsTranslations = {
     noAccess: 'You do not have access to this record.',
     rightsFailed: 'Could not check your access to this record, so it is shown read-only.',
   },
+  integrations: formIntegrationsDefaults,
 };
 
 export const formsId: FormsTranslations = {
@@ -1105,4 +1113,5 @@ export const formsId: FormsTranslations = {
     noAccess: 'Anda tidak memiliki akses ke data ini.',
     rightsFailed: 'Akses Anda ke data ini tidak dapat diperiksa, jadi ditampilkan hanya baca.',
   },
+  integrations: formIntegrationsId,
 };

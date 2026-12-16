@@ -39,6 +39,11 @@
  * - `enableDrafts` adds a **Save draft** button that stores the partly-filled
  *   answers (no validation) in `fb_submission_drafts` and restores them next
  *   time; the draft is deleted once the submission is made.
+ * - A **parent link** (`definition.parent_link`) shows the parent field
+ *   read-only and pre-fills it from `parentId` on create.
+ * - **API integration groups** (`definition.api_groups`) add a button each
+ *   that sends the current values to a server-side form action and writes
+ *   back only the group's fields.
  *
  * @package @buildpad/ui-forms
  */
@@ -68,10 +73,13 @@ import {
   interpolate,
   pickCurrentVersion,
   toReadOnlyDefinition,
+  parentDefaults,
+  withParentField,
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
 import { applyItemRights, dataFieldsOf, fetchItemRights, rightsFromAccess } from './item-rights';
+import { ApiIntegrationGroup } from './ApiIntegrationGroup';
 import type {
   FormDefinition,
   FormItemRights,
@@ -142,6 +150,12 @@ export interface DynamicFormProps {
   enableDrafts?: boolean;
   /** Submission-drafts collection (default `fb_submission_drafts`). */
   draftsCollection?: string;
+  /**
+   * Id of the parent record of a new submission, for a form with a parent
+   * link (`definition.parent_link`): pre-filled into the parent field, which
+   * is shown read-only (it cannot change once set).
+   */
+  parentId?: string | number;
   /** Called with the definition that was rendered and its version (null = the draft). */
   onResolved?: (info: { definition: FormDefinition; version: number | null; current: number | null }) => void;
 }
@@ -193,6 +207,7 @@ export function DynamicForm({
   resolveItemRights,
   enableDrafts = false,
   draftsCollection,
+  parentId,
   onResolved,
 }: DynamicFormProps) {
   const t = useBuildpadTranslations((d) => d.forms, translations);
@@ -357,21 +372,37 @@ export function DynamicForm({
       ...(scope ? { [scopeField]: scope } : {}),
       ...(resolved?.draft?.data ?? {}),
       ...(resolved?.stamp ?? {}),
+      ...(resolved ? parentDefaults(resolved.definition, parentId) : {}),
     };
     return Object.keys(values).length ? values : undefined;
-  }, [isCreate, readOnly, injectActiveScope, scopeField, resolved]);
+  }, [isCreate, readOnly, injectActiveScope, scopeField, resolved, parentId]);
 
   // Read-only when asked, or when the rights check says the item is not editable.
   const viewOnly = readOnly || (auto && resolved?.rights?.edit !== true);
 
   const renderedDefinition = useMemo(() => {
     if (!resolved) return null;
-    if (auto && resolved.rights) return applyItemRights(resolved.definition, resolved.rights);
-    return readOnly ? toReadOnlyDefinition(resolved.definition) : resolved.definition;
+    // A parent link's field is placed read-only: set on create, immutable after.
+    const linked = withParentField(resolved.definition);
+    if (auto && resolved.rights) return applyItemRights(linked, resolved.rights);
+    return readOnly ? toReadOnlyDefinition(linked) : linked;
   }, [resolved, readOnly, auto]);
 
   const handleValuesChange = useCallback((values: Record<string, unknown>) => {
     valuesRef.current = values;
+  }, []);
+
+  // API integration groups: values returned by a form action are written
+  // into the form through `valuesPatch` (only the group's own fields).
+  const apiGroups = renderedDefinition?.api_groups ?? [];
+  const [valuesPatch, setValuesPatch] = useState<{ seq: number; values: Record<string, unknown> } | null>(null);
+  const getValues = useCallback(
+    () => ({ ...(defaultValues ?? {}), ...valuesRef.current }),
+    [defaultValues],
+  );
+  const applyApiValues = useCallback((values: Record<string, unknown>) => {
+    valuesRef.current = { ...valuesRef.current, ...values };
+    setValuesPatch((prev) => ({ seq: (prev?.seq ?? 0) + 1, values }));
   }, []);
 
   const handleSaveDraft = useCallback(async () => {
@@ -486,6 +517,18 @@ export function DynamicForm({
           {readOnlyNote}
         </Alert>
       )}
+      {!viewOnly &&
+        apiGroups.map((group) => (
+          <ApiIntegrationGroup
+            key={group.id}
+            group={group}
+            collection={renderedDefinition.target_collection}
+            itemId={itemId}
+            getValues={getValues}
+            onApply={applyApiValues}
+            translations={translations}
+          />
+        ))}
       <CollectionForm
         collection={renderedDefinition.target_collection}
         definition={renderedDefinition}
@@ -496,7 +539,8 @@ export function DynamicForm({
         onCancel={viewOnly ? undefined : onCancel}
         readOnly={viewOnly}
         showDelete={viewOnly || auto ? false : undefined}
-        onValuesChange={enableDrafts ? handleValuesChange : undefined}
+        onValuesChange={enableDrafts || apiGroups.length > 0 ? handleValuesChange : undefined}
+        valuesPatch={valuesPatch}
       />
       {enableDrafts && isCreate && !readOnly && (
         <Group justify="flex-start">

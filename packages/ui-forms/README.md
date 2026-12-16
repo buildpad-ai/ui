@@ -263,6 +263,84 @@ A save the Engine refuses with 400 `FIELD_VALIDATION_FAILED` (collections with
 unique index on `fb_form_versions (form_key, version)`, which the schema API
 cannot create.
 
+## Integrations: searchable fields, search, parent/child, API groups, config transport
+
+All optional: a definition without these properties behaves as before. The
+Engine side (type-locked and immutable fields, `/api/search/items`,
+`/api/form-actions/{service}`, config collections in revisions) needs an Engine
+with the SG Enable batch 2 routes.
+
+### Searchable fields (one shared submission collection)
+
+Several forms can share one submission collection. A **searchable field** is set
+up once for it: a row in the `fb_searchable_fields` config collection plus a
+typed, indexed column on the submission collection, created through the schema
+API with field meta `type_locked: true` (the Engine then refuses a type change
+with 409 `FIELD_TYPE_LOCKED`). Create the config collection once:
+
+| field        | type    | notes                                                              |
+| ------------ | ------- | ------------------------------------------------------------------ |
+| `id`         | integer | auto                                                               |
+| `key`        | string  | unique, `^[a-z][a-z0-9_]{0,62}$`; also the column name              |
+| `label`      | string  |                                                                    |
+| `type`       | string  | `string`, `text`, `integer`, `decimal`, `date`, `datetime`, `boolean`, `uuid` |
+| `collection` | string  | the shared submission collection                                   |
+| `status`     | string  | `active` or `retired`                                              |
+| `sort`       | integer | nullable                                                           |
+
+```tsx
+import { SearchableFieldsManager, createSearchableField, retireSearchableField } from '@/components/ui/form-builder';
+
+<SearchableFieldsManager collection="fb_submissions" />  // admin screen
+await createSearchableField({ key: 'applicant_nric', label: 'Applicant NRIC', type: 'string', collection: 'fb_submissions' });
+await retireSearchableField({ key: 'applicant_nric' }); // hidden from the designer; column and values stay
+```
+
+`<FormBuilder searchableFields />` adds a **Searchable fields** group to the
+palette with the active fields of the target collection. A placed one is bound
+to its column by key (`{ field, store: 'column', searchable: key }`, the same key
+in every form), so its value is stored in that column only, never in the extras
+JSON. Creating a field whose column already exists with another type is refused.
+
+### Search across submission collections
+
+`<SubmissionSearch sources={['fb_submissions', 'fb_appeals']} onOpen={(row) => …} />`
+builds conditions on the searchable fields (operators by type), sorts, pages and
+calls `POST /api/search/items`. Each source is read with the user's own
+permissions: a source they cannot read is named as left out, a field they may
+not read is empty. `useSubmissionSearch`, `searchItems`, `buildSearchRequest` and
+`buildSearchFilter` are the parts underneath it.
+
+### Parent and child forms
+
+The builder's **Integrations** tab sets a **parent link**: the parent collection,
+the many-to-one field holding the link (default `parent`; give it field meta
+`immutable: true` so the Engine refuses changing it, 400 `FIELD_IMMUTABLE`) and
+the child collections. `<DynamicForm definitionId={id} parentId={parent.id} />`
+pre-fills the link on create and shows it read-only.
+`<RelatedForms parentId={id} childCollections={['fb_appeals']} onOpen={…} onAddChild={…} />`
+lists the children (several child collections go through the search above).
+
+### API integration groups
+
+Also on the **Integrations** tab: a group names a server-side **form action** (a
+custom service whose meta has `form_action: true`), the placed fields it may
+fill and its button text. In `DynamicForm` the button sends the current answers
+to `POST /api/form-actions/{service}`; only returned keys that are fields of the
+group are written back (through `CollectionForm`'s new `valuesPatch` prop), and
+nothing changes when it fails. Nothing is called automatically, and the
+service's credentials stay in its server-side environment.
+
+### Moving the configuration between environments
+
+`markConfigCollections()` sets collection meta `config_collection: true` and
+`config_key` on `fb_form_versions` (`["form_key", "version"]`) and
+`fb_searchable_fields` (`key`), so the Engine's revision document carries their
+rows: a promotion creates missing rows, leaves identical ones and reports a key
+whose content differs as a conflict. The searchable columns travel with the
+schema part of the revision. `FB_CONFIG_COLLECTIONS` and `configCollectionMeta`
+give the same meta for your own scripts.
+
 ## Multi-tenancy / scopes
 
 - Data requests reuse the existing `DaaSProvider` header injection, so scoped

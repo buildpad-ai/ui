@@ -57,6 +57,37 @@ export {
   type RepeaterRowProblem,
 } from '../form-elements';
 
+// Form integrations: searchable fields, structured search, parent link,
+// API integration groups, config collections (form builder, SG Enable batch 2)
+export {
+  DEFAULT_SEARCHABLE_FIELDS_COLLECTION,
+  SEARCHABLE_FIELD_KEY_PATTERN,
+  SEARCHABLE_FIELD_TYPES,
+  searchableDaaSType,
+  searchableTypeMatches,
+  checkSearchableField,
+  searchableFieldSpec,
+  activeSearchableFields,
+  createSearchableFieldConfig,
+  SEARCH_MAX_SOURCES,
+  SEARCH_MAX_LIMIT,
+  operatorsForType,
+  buildSearchFilter,
+  buildSearchRequest,
+  DEFAULT_PARENT_FIELD,
+  parentFieldOf,
+  withParentField,
+  parentDefaults,
+  FORM_ACTION_SERVICE_PATTERN,
+  mergeFormActionResult,
+  checkApiGroup,
+  FB_CONFIG_COLLECTIONS,
+  configCollectionMeta,
+  type SearchableFieldProblem,
+  type SearchOperator,
+  type SearchCondition,
+} from '../form-integrations';
+
 // Field/Collection provisioning spec → DaaS payload mapper (DDL)
 export {
   fieldSpecToDaaSField,
