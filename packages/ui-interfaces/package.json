@@ -32,6 +32,7 @@
     "./slider": "./src/slider/index.ts",
     "./divider": "./src/divider/index.ts",
     "./notice": "./src/notice/index.ts",
+    "./repeater": "./src/repeater/index.ts",
     "./color": "./src/color/index.ts",
     "./select-icon": "./src/select-icon/index.ts",
     "./group-detail": "./src/group-detail/index.ts",

@@ -38,6 +38,14 @@
 import type { PluralForms } from '../primitives';
 
 export interface CronTranslations {
+  /** A system-managed job (`managed_by` set, e.g. the Engine's "Workflow timers") */
+  managed: {
+    badge: string;
+    /** "Managed by {managedBy}. …" */
+    tooltip: string;
+    lockedTitle: string;
+    lockedDescription: string;
+  };
   /** Marker shown in place of a missing value ("—") */
   emptyValue: string;
   /** Notification title for a client-side validation failure */
@@ -288,6 +296,13 @@ export interface CronTranslations {
 }
 
 export const cronDefaults: CronTranslations = {
+  managed: {
+    badge: 'System',
+    tooltip: 'Managed by {managedBy}. It cannot be edited, deactivated or deleted; Run Now is allowed.',
+    lockedTitle: 'System-managed job',
+    lockedDescription:
+      'This job is created and kept by the platform ({managedBy}). It cannot be edited, deactivated or deleted. You can run it now and read its history.',
+  },
   emptyValue: '—',
   validationErrorTitle: 'Validation Error',
   jobStatus: {
@@ -483,6 +498,13 @@ export const cronDefaults: CronTranslations = {
 };
 
 export const cronId: CronTranslations = {
+  managed: {
+    badge: 'Sistem',
+    tooltip: 'Dikelola oleh {managedBy}. Tidak dapat disunting, dinonaktifkan, atau dihapus; Jalankan Sekarang diizinkan.',
+    lockedTitle: 'Tugas yang dikelola sistem',
+    lockedDescription:
+      'Tugas ini dibuat dan dijaga oleh platform ({managedBy}). Tidak dapat disunting, dinonaktifkan, atau dihapus. Anda dapat menjalankannya sekarang dan membaca riwayatnya.',
+  },
   emptyValue: '—',
   validationErrorTitle: 'Kesalahan Validasi',
   jobStatus: {

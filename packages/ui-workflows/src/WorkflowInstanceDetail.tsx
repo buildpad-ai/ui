@@ -27,6 +27,11 @@ import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buil
 import { WorkflowDiagram } from './WorkflowDiagram';
 import { WorkflowListEmptyState } from './WorkflowListEmptyState';
 import { WorkflowPageState } from './WorkflowPageState';
+import {
+  WorkflowInstanceAssigneeCard,
+  WorkflowInstanceCommandsCard,
+  WorkflowInstanceTimersCard,
+} from './WorkflowInstanceEnginePanels';
 
 /** Why there is no instance to show. */
 type LoadFailure =
@@ -63,6 +68,16 @@ export interface WorkflowInstanceDetailProps {
   diagramHeight?: number | string;
   /** Hide React Flow's attribution on the diagram; see `WorkflowDiagram`. Default: false. */
   hideAttribution?: boolean;
+  /**
+   * Offer the Engine-only cards: the commands the caller may run now (with
+   * the remark dialog), the Assignment card (owning team, assignee, Claim /
+   * Release / Assign), the Timers card, the definition version and the
+   * history's remarks. Off (the default) on a backend that serves none of
+   * them; the page is then read-only, as before.
+   */
+  engineFeatures?: boolean;
+  /** The signed-in user's id: tells "you" in the Assignment card and offers Release. */
+  currentUserId?: string | null;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
 }
@@ -114,6 +129,8 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
   showDiagram = true,
   diagramHeight = 420,
   hideAttribution = false,
+  engineFeatures = false,
+  currentUserId,
   translations,
 }) => {
   const { getInstance, fetchInstanceHistory } = useWorkflowInstances();
@@ -326,6 +343,19 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                 <Text size="sm">{instance.version_key || t.emptyValue}</Text>
               </Field>
 
+              {engineFeatures && (
+                <Field
+                  label={t.engine.instance.definitionVersion}
+                  data-testid="workflow-instance-detail-definition-version"
+                >
+                  <Text size="sm">
+                    {typeof instance.definition_version === 'number'
+                      ? interpolate(t.engine.versioning.versionLabel, { version: instance.definition_version })
+                      : t.engine.instance.liveDocument}
+                  </Text>
+                </Field>
+              )}
+
               <Field label={t.instanceDetail.fields.created} data-testid="workflow-instance-detail-created">
                 <Text size="sm">{dateTime(instance.date_created)}</Text>
               </Field>
@@ -343,6 +373,32 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
           </Stack>
         )}
       </Paper>
+
+      {instance && engineFeatures && (
+        <>
+          <WorkflowInstanceCommandsCard
+            instance={instance}
+            onChanged={() => void load()}
+            t={t.engine}
+            cancelLabel={common.cancel}
+          />
+          <Grid>
+            <Grid.Col span={{ base: 12, md: 6 }}>
+              <WorkflowInstanceAssigneeCard
+                instance={instance}
+                currentUserId={currentUserId}
+                onChanged={() => void load()}
+                t={t.engine}
+                cancelLabel={common.cancel}
+                emptyValue={t.emptyValue}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, md: 6 }}>
+              <WorkflowInstanceTimersCard instance={instance} t={t.engine} emptyValue={t.emptyValue} />
+            </Grid.Col>
+          </Grid>
+        </>
+      )}
 
       {instance && showDiagram && workflowJson && workflowJson.states.length > 0 && (
         <Paper shadow="xs" radius="md" p="xl" withBorder data-testid="workflow-instance-detail-diagram">
@@ -425,6 +481,7 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                     <Table.Th>{t.instanceDetail.history.columns.fromState}</Table.Th>
                     <Table.Th>{t.instanceDetail.history.columns.toState}</Table.Th>
                     <Table.Th>{t.instanceDetail.history.columns.transitionedBy}</Table.Th>
+                    {engineFeatures && <Table.Th>{t.engine.instance.history.remark}</Table.Th>}
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -435,9 +492,22 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                         <Text size="sm">{dateTime(record.transitioned_date)}</Text>
                       </Table.Td>
                       <Table.Td>
-                        <Badge variant="light" color="indigo" style={{ textTransform: 'none' }}>
-                          {record.command}
-                        </Badge>
+                        {engineFeatures && record.kind && record.kind !== 'transition' ? (
+                          <Stack gap={2} align="flex-start">
+                            <Badge variant="light" color="grape" style={{ textTransform: 'none' }}>
+                              {t.engine.instance.history.kinds[record.kind] ?? record.command}
+                            </Badge>
+                            <Text size="xs" c="dimmed" ff="monospace" data-testid="workflow-instance-detail-history-assignee">
+                              {(record.assignee_from || t.engine.instance.history.nobody) +
+                                ' → ' +
+                                (record.assignee_to || t.engine.instance.history.nobody)}
+                            </Text>
+                          </Stack>
+                        ) : (
+                          <Badge variant="light" color="indigo" style={{ textTransform: 'none' }}>
+                            {record.command}
+                          </Badge>
+                        )}
                       </Table.Td>
                       <Table.Td>
                         <Badge variant="outline" style={{ textTransform: 'none' }}>
@@ -454,6 +524,13 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                           {record.transitioned_by || t.emptyValue}
                         </Text>
                       </Table.Td>
+                      {engineFeatures && (
+                        <Table.Td>
+                          <Text size="sm" style={{ whiteSpace: 'pre-wrap' }} data-testid="workflow-instance-detail-history-remark">
+                            {record.remark || t.emptyValue}
+                          </Text>
+                        </Table.Td>
+                      )}
                     </Table.Tr>
                   ))}
                 </Table.Tbody>

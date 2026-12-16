@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Group, Stack, Text, Paper, Badge, Tooltip, Pagination, Menu, ActionIcon, Loader } from '@mantine/core';
 import { IconTrash, IconDownload, IconExternalLink, IconDotsVertical, IconUpload, IconFolderOpen } from '@tabler/icons-react';
-import { FileThumbnail, LibraryPickerModal, type FileUpload } from '../upload';
+import { describeFileRejections, FileThumbnail, LibraryPickerModal, type FileUpload } from '../upload';
+import { notifications } from '@mantine/notifications';
 import '../upload/Upload.css';
 import { daasAPI, type DaaSFile } from '@buildpad/hooks';
 import { useFiles, useFolders } from '@buildpad/hooks';
-import { isNewItem, type DeepPartial, type InterfacesTranslations } from '@buildpad/utils';
+import { checkFileLimits, isNewItem, type DeepPartial, type InterfacesTranslations } from '@buildpad/utils';
 import { useBuildpadTranslations } from '@buildpad/services';
 import { useSavedByItemHost } from '@buildpad/services/relational-ui-context';
 
@@ -45,7 +46,14 @@ export interface FilesProps {
   enableCreate?: boolean;
   enableSelect?: boolean;
   folder?: string;
+  /** Files per page of the list (not a cap on the files held; see `maxFiles`). */
   limit?: number;
+  /** Allowed types (MIME types or extensions, comma-separated). Other files are refused before upload. */
+  accept?: string;
+  /** Largest file accepted, in bytes. Larger files are refused before upload. */
+  maxSize?: number;
+  /** Most files the field holds. Once reached, adding is turned off; extra files are refused before upload. */
+  maxFiles?: number;
   collection?: string;
   field?: string;
   /** Primary key of the parent item - used to fetch junction table data for M2M */
@@ -72,6 +80,9 @@ export const Files: React.FC<FilesProps> = ({
   enableSelect = true,
   folder,
   limit = 15,
+  accept,
+  maxSize,
+  maxFiles,
   collection,
   field,
   primaryKey,
@@ -425,6 +436,26 @@ export const Files: React.FC<FilesProps> = ({
     emitChange(newFiles);
   }, [files, emitChange, readonly, disabled]);
 
+  // The field's limits (type, size, count), checked before anything is
+  // uploaded or linked. Returns the files that may be added.
+  const tUpload = useBuildpadTranslations((d) => d.interfaces.upload);
+  const fileLimits = useMemo(() => ({ accept, maxSize, maxFiles }), [accept, maxSize, maxFiles]);
+  const withinLimits = useCallback(
+    <F extends { name: string; type?: string; size: number }>(picked: F[]): F[] => {
+      const { accepted, rejected } = checkFileLimits(picked, fileLimits, files.length);
+      if (rejected.length > 0) {
+        notifications.show({
+          title: tUpload.notifications.rejected.title,
+          message: describeFileRejections(tUpload.notifications.rejected, rejected, fileLimits),
+          color: 'red',
+        });
+      }
+      return accepted;
+    },
+    [fileLimits, files.length, tUpload],
+  );
+  const atMaxFiles = maxFiles != null && maxFiles > 0 && files.length >= maxFiles;
+
   // Add files (from upload or library selection)
   const handleAddFiles = useCallback((newFiles: FileUpload[]) => {
     // Merge with existing, dedupe by id
@@ -438,16 +469,21 @@ export const Files: React.FC<FilesProps> = ({
   const handleFileInputChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
+    const allowed = withinLimits(Array.from(fileList));
+    if (allowed.length === 0) {
+      e.target.value = '';
+      return;
+    }
 
     try {
-      const uploaded = await uploadFiles(Array.from(fileList), { folder });
+      const uploaded = await uploadFiles(allowed, { folder });
       handleAddFiles(uploaded);
     } catch (err) {
       console.error('Upload failed:', err);
     } finally {
       e.target.value = '';
     }
-  }, [uploadFiles, folder, handleAddFiles]);
+  }, [uploadFiles, folder, handleAddFiles, withinLimits]);
 
   // Open library picker. The picker owns its own search/pagination state and
   // fetching, so this only flips it open.
@@ -476,9 +512,10 @@ export const Files: React.FC<FilesProps> = ({
 
   // Select file from library
   const handleSelectFromLibrary = useCallback((file: FileUpload) => {
-    handleAddFiles([file]);
+    const ok = withinLimits([{ name: file.filename_download, type: file.type ?? undefined, size: file.filesize ?? 0 }]);
+    if (ok.length > 0) handleAddFiles([file]);
     setLibraryOpen(false);
-  }, [handleAddFiles]);
+  }, [handleAddFiles, withinLimits]);
 
   // Render file item
   const renderFileItem = (file: FileUpload) => (
@@ -599,7 +636,7 @@ export const Files: React.FC<FilesProps> = ({
       {/* Action buttons */}
       {!readonly && (
         <Group mt="xs">
-          {enableCreate && createAllowed && !disabled && (
+          {enableCreate && createAllowed && !disabled && !atMaxFiles && (
             <Button
               leftSection={<IconUpload size={16} />}
               onClick={() => fileInputRef.current?.click()}
@@ -607,7 +644,7 @@ export const Files: React.FC<FilesProps> = ({
               {t.uploadFile}
             </Button>
           )}
-          {enableSelect && selectAllowed && !disabled && (
+          {enableSelect && selectAllowed && !disabled && !atMaxFiles && (
             <Button
               variant="default"
               leftSection={<IconFolderOpen size={16} />}
@@ -623,7 +660,8 @@ export const Files: React.FC<FilesProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        multiple
+        multiple={maxFiles !== 1}
+        accept={accept}
         hidden
         onChange={handleFileInputChange}
       />

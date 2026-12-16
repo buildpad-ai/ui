@@ -42,6 +42,9 @@ import type { CollectionActionAccess, CollectionAccess } from "@buildpad/service
 import type { Field, FormDefinition } from "@buildpad/types";
 import {
   buildFieldsFromDefinition,
+  FIELD_VALIDATION_FAILED,
+  fieldValidationErrors,
+  fieldValidationFailures,
   getDefaultValuesFromFields,
   interpolate,
   isConcealedValue,
@@ -135,6 +138,12 @@ export interface CollectionFormProps {
    */
   locale?: string;
   /**
+   * Shapes the fields a save writes: an edit's changed fields, a create's
+   * fields. Used, for example, to add a write-only `token_kind` beside a new
+   * token (components/ui/system-token-kind). Without it nothing changes.
+   */
+  transformChanges?: (changes: Record<string, unknown>) => Record<string, unknown>;
+  /**
    * Access granted to this form only, applied over the user's
    * `/api/permissions/me` answer for the collection: each action given here
    * replaces that action's entry, and its `fields` limit which fields are
@@ -144,6 +153,23 @@ export interface CollectionFormProps {
    * load succeeds; an administrator has full access anyway.
    */
   accessOverride?: Partial<Record<"create" | "update" | "delete", CollectionActionAccess>>;
+  /**
+   * Render the item read-only: every field disabled and no save / delete /
+   * cancel actions. Read permissions still apply (fields the user may not
+   * read stay hidden). Use with `mode="edit"` and an `id`. Default `false`.
+   */
+  readOnly?: boolean;
+  /**
+   * Called with the complete form values whenever the user changes a field
+   * (e.g. to save a draft of a partly-filled submission).
+   */
+  onValuesChange?: (values: Record<string, unknown>) => void;
+  /**
+   * Values to write into the form from outside (e.g. returned by a form
+   * action). Applied over the current values each time `seq` changes; the
+   * user still saves them as usual.
+   */
+  valuesPatch?: { seq: number; values: Record<string, unknown> } | null;
 }
 
 /** Permission state exposed to parent components */
@@ -337,7 +363,11 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   persist = true,
   translations,
   locale,
+  transformChanges,
   accessOverride,
+  readOnly = false,
+  onValuesChange,
+  valuesPatch,
 }) => {
   // Strings: component prop > provider dictionary > English defaults.
   const t = useBuildpadTranslations((d) => d.collections, translations);
@@ -834,6 +864,8 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   }, [isSavable, mode, hasEdits]);
 
   // Update form field - used by VForm's onUpdate callback
+  const onValuesChangeRef = useRef(onValuesChange);
+  onValuesChangeRef.current = onValuesChange;
   const handleFormUpdate = useCallback((values: Record<string, unknown>) => {
     // Replace, don't merge. VForm always emits the COMPLETE model — including
     // when it drops a key because the value returned to its initial/default
@@ -842,10 +874,24 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
     // visibly snapped the control back to the previous choice and submitted
     // that instead.
     setFormData(values);
+    onValuesChangeRef.current?.(values);
     setSuccess(false);
     setFieldErrors({}); // Clear field errors when user edits
     setRuleErrors([]);
   }, []);
+
+  // Values written from outside (`valuesPatch`), once per `seq`.
+  const appliedPatchSeq = useRef<number | null>(null);
+  useEffect(() => {
+    if (!valuesPatch || appliedPatchSeq.current === valuesPatch.seq) return;
+    appliedPatchSeq.current = valuesPatch.seq;
+    setFormData((prev) => {
+      const next = { ...prev, ...valuesPatch.values };
+      onValuesChangeRef.current?.(next);
+      return next;
+    });
+    setSuccess(false);
+  }, [valuesPatch]);
 
   // Compute primary key for VForm context
   const primaryKey = mode === "create" ? "+" : id;
@@ -858,9 +904,15 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
     const errObj = err as Record<string, unknown>;
 
     // DaaS returns: { errors: [{ message, extensions: { code, field } }] }
+    // The Engine's server-side field validation (FIELD_VALIDATION_FAILED)
+    // names every failing field in `extensions.fields`.
     if (Array.isArray(errObj.errors)) {
-      const fieldErrs: Record<string, string> = {};
+      const fieldErrs: Record<string, string> = fieldValidationErrors(
+        err,
+        t.form.errors.fieldValidationFallback,
+      );
       for (const e of errObj.errors) {
+        if (e?.extensions?.code === FIELD_VALIDATION_FAILED) continue;
         const field = e?.extensions?.field || e?.field;
         const message = e?.message || t.form.errors.fieldValidationFallback;
         if (field) {
@@ -1072,7 +1124,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         for (const [key, val] of Object.entries(copyData)) {
           if (isConcealedValue(val)) delete copyData[key];
         }
-        const copyResult = await itemsService.createOne(copyData);
+        const copyResult = await itemsService.createOne(transformChanges ? transformChanges(copyData) : copyData);
         onSuccess?.({ ...copyData, id: copyResult?.[resolvedPk] });
         return;
       }
@@ -1080,7 +1132,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       if (mode === "edit" && id) {
         // Collect only changed fields. Self-persisting interfaces ("files")
         // are not columns: their junction rows are written after the item.
-        const allChanged: Record<string, unknown> = {};
+        const changedFields: Record<string, unknown> = {};
         const filesEntries: Array<{ field: Field; value: unknown }> = [];
         for (const [key, value] of Object.entries(dataToSave)) {
           if (initialFormData[key] === value) continue;
@@ -1089,8 +1141,9 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
             if (fieldDef) filesEntries.push({ field: fieldDef, value });
             continue;
           }
-          allChanged[key] = value;
+          changedFields[key] = value;
         }
+        const allChanged = transformChanges ? transformChanges(changedFields) : changedFields;
 
         const {
           scalar: changedData,
@@ -1178,7 +1231,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           scalar: scalarData,
           m2m: m2mEntries,
           extras: createdExtras,
-        } = splitData(cleanedDataToSave);
+        } = splitData(transformChanges ? transformChanges(cleanedDataToSave) : cleanedDataToSave);
 
         // Merge all extra answers into the item's single `extras` jsonb column.
         if (Object.keys(createdExtras).length > 0) {
@@ -1243,6 +1296,20 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       // "API error: 500 - {"error":"…"}", and parseValidationErrors never saw
       // an `errors` array to read.
       const perFieldErrors = parseValidationErrors(err);
+      // Server-side field validation: also show each failure next to its
+      // field, as the browser-side check does.
+      const serverFailures = fieldValidationFailures(err);
+      if (serverFailures.length > 0) {
+        setRuleErrors(
+          serverFailures.map((f) => ({
+            collection,
+            field: f.field,
+            type: f.rule === "required" ? "required" : "validation",
+            code: FIELD_VALIDATION_FAILED,
+            ...(f.message ? { message: f.message } : {}),
+          })),
+        );
+      }
       const detail = err && typeof err === "object" ? (err as { detail?: unknown }).detail : undefined;
       if (Object.keys(perFieldErrors).length > 0) {
         setFieldErrors(perFieldErrors);
@@ -1447,7 +1514,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
                     primaryKey={primaryKey}
                     locale={locale}
                     validationErrors={ruleErrors}
-                    disabled={saving || !saveAllowed}
+                    disabled={readOnly || saving || !saveAllowed}
                     // NOT `loading={saving}`: VForm renders a skeleton while
                     // loading, which unmounts every field and remounts them when
                     // the save resolves — re-firing mount-time autofocus and
@@ -1478,6 +1545,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
             </>
           )}
 
+          {!readOnly && (
           <Group justify="flex-end" mt="md">
             {canShowDelete && (
               <Button
@@ -1529,6 +1597,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
               )}
             </Group>
           </Group>
+          )}
         </Stack>
       </form>
 

@@ -28,13 +28,14 @@ import {
   IconClock,
   IconHistory,
   IconInfoCircle,
+  IconLock,
   IconPlayerPlayFilled,
   IconSettings,
   IconX,
 } from '@tabler/icons-react';
 import { DaaSRequestError, useCronJobs, usePermissions } from '@buildpad/hooks';
 import { useBuildpadTranslations } from '@buildpad/services';
-import { CRON_JOBS_COLLECTION, type CronJobRecord, type CronJobStatus } from '@buildpad/types';
+import { CRON_JOBS_COLLECTION, isManagedCronJob, type CronJobRecord, type CronJobStatus } from '@buildpad/types';
 import {
   CRON_FORM_DEFAULTS,
   CRON_JOB_FORM_FIELDS,
@@ -58,6 +59,7 @@ import {
 } from '@buildpad/utils';
 import { CronCodeEditor, type CronCodeEditorProps } from './CronCodeEditor';
 import { CronIntegerInput } from './CronIntegerInput';
+import { CronManagedBadge } from './CronManagedBadge';
 import { CronJobStatusBadge } from './CronJobStatusBadge';
 import { CronPageState } from './CronPageState';
 import { CronRichText } from './CronRichText';
@@ -233,13 +235,17 @@ export const CronJobDetail: React.FC<CronJobDetailProps> = ({
   const createAllowed = permsKnown && (isAdmin || canPerform(collection, 'create'));
   const updateAllowed = permsKnown && (isAdmin || canPerform(collection, 'update'));
   const saveAllowed = isNew ? createAllowed : updateAllowed;
-  const viewOnly = readOnly || !saveAllowed;
+  const viewOnlyByPermission = readOnly || !saveAllowed;
   // Run Now, Activate and Deactivate are writes on a stored job
   const actionsAllowed = !readOnly && updateAllowed && !isNew;
 
   const newForm = useMemo<CronJobForm>(() => ({ ...CRON_FORM_DEFAULTS, code: defaultCode }), [defaultCode]);
 
   const [record, setRecord] = useState<CronJobRecord | null>(null);
+  // A system-managed job (`managed_by`, e.g. the Engine's "Workflow timers")
+  // refuses edit, (de)activation and delete; Run Now stays
+  const managed = !isNew && isManagedCronJob(record);
+  const viewOnly = viewOnlyByPermission || managed;
   const [loading, setLoading] = useState(!newRoute);
   const [failure, setFailure] = useState<LoadFailure | null>(null);
 
@@ -581,6 +587,7 @@ export const CronJobDetail: React.FC<CronJobDetailProps> = ({
                 {t.jobDetail.unsavedChanges}
               </Badge>
             )}
+            {record && <CronManagedBadge job={record} size="lg" translations={translations} />}
             {record && (
               <CronJobStatusBadge
                 status={record.status}
@@ -605,7 +612,7 @@ export const CronJobDetail: React.FC<CronJobDetailProps> = ({
                 </Button>
               </Tooltip>
             )}
-            {actionsAllowed && record?.status === 'inactive' && (
+            {actionsAllowed && !managed && record?.status === 'inactive' && (
               <Button
                 variant="light"
                 color="green"
@@ -617,7 +624,7 @@ export const CronJobDetail: React.FC<CronJobDetailProps> = ({
                 {t.actions.activate}
               </Button>
             )}
-            {actionsAllowed && record?.status === 'active' && (
+            {actionsAllowed && !managed && record?.status === 'active' && (
               <Button
                 variant="light"
                 color="yellow"
@@ -641,7 +648,19 @@ export const CronJobDetail: React.FC<CronJobDetailProps> = ({
           </Group>
         </Group>
 
-        {viewOnly && !loading && permsKnown && (
+        {managed && record && (
+          <Alert
+            color="violet"
+            variant="light"
+            icon={<IconLock size={16} />}
+            title={t.managed.lockedTitle}
+            data-testid="cron-job-detail-managed-notice"
+          >
+            {interpolate(t.managed.lockedDescription, { managedBy: record.managed_by ?? '' })}
+          </Alert>
+        )}
+
+        {viewOnly && !managed && !loading && permsKnown && (
           <Text size="sm" c="dimmed" role="note" data-testid="cron-job-detail-read-only-notice">
             {t.jobDetail.readOnlyNotice}
           </Text>

@@ -1,0 +1,88 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { apiRequest } from '@buildpad/services';
+import type { FormActionRequest, FormActionResponse } from '@buildpad/types';
+
+/**
+ * Form actions (SG Enable FB-03): `POST /api/form-actions/{service}` runs a
+ * custom service marked `form_action: true` with the caller's identity and
+ * returns values to write back into the form. Credentials live in the
+ * service's environment and never reach the browser.
+ *
+ * @package @buildpad/hooks
+ */
+
+/** A form action failed. `code` is the Engine's error code when it sent one. */
+export class FormActionError extends Error {
+  readonly status: number | null;
+  readonly code: string | null;
+  constructor(message: string, status: number | null, code: string | null) {
+    super(message);
+    this.name = 'FormActionError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** The parts of an `ApiRequestError` this hook reads (duck-typed: not every install exports the class). */
+interface HttpErrorLike {
+  status?: unknown;
+  errors?: unknown[];
+  detail?: unknown;
+  message?: unknown;
+}
+
+function errorCode(err: HttpErrorLike): string | null {
+  const first = err.errors?.[0] as { extensions?: { code?: unknown } } | undefined;
+  const code = first?.extensions?.code;
+  return typeof code === 'string' ? code : null;
+}
+
+/** Call a form action. Throws `FormActionError`. */
+export async function callFormAction(
+  service: string,
+  body: FormActionRequest,
+): Promise<Record<string, unknown>> {
+  try {
+    const res = await apiRequest<FormActionResponse | null>(
+      `/api/form-actions/${encodeURIComponent(service)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+    const values = res?.values;
+    return values && typeof values === 'object' && !Array.isArray(values) ? values : {};
+  } catch (err) {
+    const e = (err ?? {}) as HttpErrorLike;
+    const message =
+      typeof e.detail === 'string' && e.detail
+        ? e.detail
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    throw new FormActionError(message, typeof e.status === 'number' ? e.status : null, errorCode(e));
+  }
+}
+
+export interface UseFormActionReturn {
+  /** Service name currently running, or null. */
+  running: string | null;
+  call: (service: string, body: FormActionRequest) => Promise<Record<string, unknown>>;
+}
+
+/** Track which form action is running. */
+export function useFormAction(): UseFormActionReturn {
+  const [running, setRunning] = useState<string | null>(null);
+  const call = useCallback(async (service: string, body: FormActionRequest) => {
+    setRunning(service);
+    try {
+      return await callFormAction(service, body);
+    } finally {
+      setRunning(null);
+    }
+  }, []);
+  return { running, call };
+}

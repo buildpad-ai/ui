@@ -5,12 +5,22 @@ import { Button, Group, Modal, Stack, Switch, TextInput } from '@mantine/core';
 import { useBuildpadTranslations } from '@buildpad/services';
 import type { WorkflowJson, WorkflowJsonState } from '@buildpad/types';
 import {
+  applyStateEngineFields,
+  buildStateOwner,
+  buildStateTimers,
   buildWorkflowState,
+  EMPTY_TIMERS_FORM,
+  findStateTimersProblem,
   findWorkflowStateProblem,
+  ownerFormFromState,
+  timersFormFromState,
+  type WorkflowOwnerForm,
+  type WorkflowTimersForm,
   type DeepPartial,
   type WorkflowStateProblem,
   type WorkflowsTranslations,
 } from '@buildpad/utils';
+import { WorkflowStateEngineFields, type WorkflowRoleOption } from './WorkflowStateEngineFields';
 
 export interface WorkflowStateModalProps {
   opened: boolean;
@@ -25,6 +35,16 @@ export interface WorkflowStateModalProps {
    * closes itself afterwards.
    */
   onSave: (state: WorkflowJsonState, isNew: boolean, isInitial: boolean) => void;
+  /**
+   * Offer the Engine-only fields: the state's owning team and its timers.
+   * Off (the default) on a backend that does not serve them; the stored
+   * `owner` and `timers` of a state are then kept as they are.
+   */
+  engineFeatures?: boolean;
+  /** Roles the Owning role picker offers; null shows a text field. */
+  roles?: WorkflowRoleOption[] | null;
+  /** Calendar keys the timers' calendar picker offers; null shows a text field. */
+  calendars?: string[] | null;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
 }
@@ -48,6 +68,9 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
   state,
   workflowJson,
   onSave,
+  engineFeatures = false,
+  roles = null,
+  calendars = null,
   translations,
 }) => {
   const t = useBuildpadTranslations((d) => d.workflows, translations);
@@ -58,6 +81,12 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
   const [isEndState, setIsEndState] = useState(false);
   const [isInitial, setIsInitial] = useState(false);
   const [problem, setProblem] = useState<WorkflowStateProblem | null>(null);
+  const [owner, setOwner] = useState<WorkflowOwnerForm>({ role: '', scopeField: '' });
+  const [timers, setTimers] = useState<WorkflowTimersForm>(EMPTY_TIMERS_FORM);
+  const [remindersInvalid, setRemindersInvalid] = useState(false);
+  const [timersError, setTimersError] = useState<string | undefined>(undefined);
+  // Remounts the Engine fields on every opening, so their text inputs start from the stored values
+  const [openings, setOpenings] = useState(0);
 
   useEffect(() => {
     if (opened) {
@@ -70,6 +99,11 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
         setIsEndState(false);
         setIsInitial(workflowJson.states.length === 0); // First state is initial by default
       }
+      setOwner(ownerFormFromState(state));
+      setTimers(timersFormFromState(state));
+      setRemindersInvalid(false);
+      setTimersError(undefined);
+      setOpenings((n) => n + 1);
       setProblem(null);
     }
   }, [opened, state, workflowJson]);
@@ -88,8 +122,25 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
       return;
     }
 
+    let built = buildWorkflowState(state, { name, isEndState });
+    if (engineFeatures) {
+      if (remindersInvalid) {
+        setTimersError(t.engine.stateModal.validation.remindersInvalid);
+        return;
+      }
+      const timersProblem = findStateTimersProblem(timers);
+      if (timersProblem) {
+        setTimersError(t.engine.stateModal.validation[timersProblem]);
+        return;
+      }
+      built = applyStateEngineFields(built, {
+        timers: buildStateTimers(state?.timers, timers),
+        owner: buildStateOwner(state?.owner, owner),
+      });
+    }
+
     // Built on the stored state, so its commands, position and key order are kept
-    onSave(buildWorkflowState(state, { name, isEndState }), isNew, isInitial);
+    onSave(built, isNew, isInitial);
     onClose();
   };
 
@@ -103,7 +154,7 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
       opened={opened}
       onClose={onClose}
       title={isNew ? t.stateModal.titleAdd : t.stateModal.titleEdit}
-      size="md"
+      size={engineFeatures ? 'lg' : 'md'}
       data-testid="workflow-state-modal"
     >
       <Stack gap="md">
@@ -140,6 +191,24 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
           onChange={(e) => setIsInitial(e.currentTarget.checked)}
           data-testid="workflow-state-initial-switch"
         />
+
+        {engineFeatures && opened && (
+          <WorkflowStateEngineFields
+            key={openings}
+            owner={owner}
+            onOwnerChange={setOwner}
+            timers={timers}
+            onTimersChange={(next) => {
+              setTimers(next);
+              setTimersError(undefined);
+            }}
+            roles={roles}
+            calendars={calendars}
+            timersError={timersError}
+            onRemindersInvalid={setRemindersInvalid}
+            t={t.engine}
+          />
+        )}
 
         <Group justify="flex-end" mt="md">
           <Button variant="light" onClick={onClose}>

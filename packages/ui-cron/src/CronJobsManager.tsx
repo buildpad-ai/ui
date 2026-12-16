@@ -27,7 +27,7 @@ import {
 } from '@tabler/icons-react';
 import { readUrlParam, useCronJobs, useHydrated, usePermissions, useUrlListParams } from '@buildpad/hooks';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
-import { CRON_JOBS_COLLECTION, type CronJobRecord } from '@buildpad/types';
+import { CRON_JOBS_COLLECTION, isManagedCronJob, type CronJobRecord } from '@buildpad/types';
 import { VTable } from '@buildpad/ui-table';
 import type { Header, HeaderRaw, Item } from '@buildpad/ui-table';
 import {
@@ -44,6 +44,7 @@ import { CronJobStatusBadge } from './CronJobStatusBadge';
 import { CronListEmptyState } from './CronListEmptyState';
 import { CronListFooter } from './CronListFooter';
 import { CronPageState } from './CronPageState';
+import { CronManagedBadge } from './CronManagedBadge';
 import { CronRowActionsMenu } from './CronRowActionsMenu';
 import { CronRunStatusBadge } from './CronRunStatusBadge';
 import { CronRunsTable } from './CronRunsTable';
@@ -431,14 +432,20 @@ const CronJobsManagerBody: React.FC<CronJobsManagerProps> = ({
                   title={job.name}
                   data-testid="cron-jobs-manager-open-job"
                 >
-                  <Text size="sm" fw={500} truncate="end">
-                    {job.name}
-                  </Text>
+                  <Group gap={6} wrap="nowrap">
+                    <Text size="sm" fw={500} truncate="end">
+                      {job.name}
+                    </Text>
+                    <CronManagedBadge job={job} translations={translations} />
+                  </Group>
                 </UnstyledButton>
               ) : (
-                <Text size="sm" fw={500} truncate="end" title={job.name}>
-                  {job.name}
-                </Text>
+                <Group gap={6} wrap="nowrap">
+                  <Text size="sm" fw={500} truncate="end" title={job.name}>
+                    {job.name}
+                  </Text>
+                  <CronManagedBadge job={job} translations={translations} />
+                </Group>
               )}
               {job.description && (
                 <Text size="xs" c="dimmed" truncate="end" title={job.description}>
@@ -496,16 +503,20 @@ const CronJobsManagerBody: React.FC<CronJobsManagerProps> = ({
       ? (item: Item) => {
           const job = item as unknown as CronJobRecord;
           const active = job.status === 'active';
+          // A system-managed job refuses edit, (de)activation and delete; Run Now and clone stay
+          const managed = isManagedCronJob(job);
           return (
             <CronRowActionsMenu
               jobName={job.name}
-              onEdit={canEdit ? () => onJobClick?.(job) : undefined}
+              onEdit={canEdit && !managed ? () => onJobClick?.(job) : undefined}
               onRunNow={updateAllowed ? () => void handleRunNow(job) : undefined}
-              onActivate={updateAllowed && !active ? () => void handleActivate(job) : undefined}
-              onDeactivate={updateAllowed && active ? () => void handleDeactivate(job) : undefined}
+              onActivate={updateAllowed && !active && !managed ? () => void handleActivate(job) : undefined}
+              onDeactivate={updateAllowed && active && !managed ? () => void handleDeactivate(job) : undefined}
               onClone={createAllowed ? () => void handleClone(job) : undefined}
               onDelete={
-                deleteAllowed ? () => setDeleteModal({ opened: true, id: job.id, name: job.name }) : undefined
+                deleteAllowed && !managed
+                  ? () => setDeleteModal({ opened: true, id: job.id, name: job.name })
+                  : undefined
               }
               pending={Boolean(pendingJobs[job.id])}
               translations={translations}

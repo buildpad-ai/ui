@@ -14,6 +14,8 @@
  * @package @buildpad/types
  */
 
+import type { FormApiGroup, FormParentLink } from './form-integrations';
+
 /**
  * A single condition entry stored in `field.meta.conditions`.
  *
@@ -99,6 +101,85 @@ export interface FormFieldConfig {
    * self-described); ignored for real-column fields.
    */
   extra?: ExtraFieldDescriptor;
+  /**
+   * Form element kind, for the elements the builder adds beyond plain schema
+   * fields. Absent on every field written before v0.8 (and on plain fields):
+   * the field behaves as before.
+   *
+   * - `'decimal'`, `'email'`, `'phone'` — data fields (stored per `store`);
+   *   an email or phone carries a `validation` rule (its format check).
+   * - `'repeater'` — a repeating group: rows of child fields
+   *   (`extra.options.fields`, see {@link RepeaterChildField}) saved as a list
+   *   in the extras JSON.
+   * - `'instruction'`, `'divider'` — display-only: they store nothing and are
+   *   never provisioned, stamped or permission-checked. The instruction's text
+   *   and the divider's title are the config's `note`.
+   */
+  kind?: FormElementKind;
+  /**
+   * Validation rule, a DaaS filter on the item (`{ phone: { _regex: '…' } }`),
+   * applied as `field.meta.validation` (checked by the form before saving and,
+   * for a real column whose field carries the same rule, by the server).
+   */
+  validation?: Record<string, unknown> | null;
+  /** Message shown when `validation` fails (`field.meta.validation_message`). */
+  validation_message?: string | null;
+  /**
+   * Limits of a file field, passed to its interface as `accept`, `maxSize`
+   * and `maxFiles` (`field.meta.options`) and checked before upload.
+   */
+  file_limits?: FormFileLimits | null;
+  /**
+   * Key of the searchable field (`fb_searchable_fields`) this field is bound
+   * to. The value is stored in that column only (never in the extras JSON).
+   */
+  searchable?: string;
+}
+
+/** Element kinds the form builder adds (see {@link FormFieldConfig.kind}). */
+export type FormElementKind = 'decimal' | 'email' | 'phone' | 'repeater' | 'instruction' | 'divider';
+
+/**
+ * Limits of a file field (`file`, `files`, `file-image` interface), checked by
+ * the form before anything is uploaded (FB-04). Each limit is optional; an
+ * absent one does not limit.
+ */
+export interface FormFileLimits {
+  /** Allowed types: MIME types or extensions, comma-separated (`image/*,.pdf`). */
+  accept?: string;
+  /** Largest file accepted, in bytes. */
+  max_size?: number;
+  /** Most files the field holds (a `files` field; a `file` field holds one). */
+  max_files?: number;
+}
+
+/** Value types a repeating group's child field can hold. */
+export type RepeaterChildType = 'string' | 'text' | 'integer' | 'decimal' | 'boolean' | 'date';
+
+/**
+ * One child field of a repeating group (`'repeater'` element). Each row of
+ * the group is an object keyed by the children's `field`.
+ */
+export interface RepeaterChildField {
+  /** Key of the value within a row. */
+  field: string;
+  /** Column heading / label. */
+  name?: string;
+  /** Value type (default `'string'`). */
+  type?: RepeaterChildType;
+  /** The row is refused when this child is empty. */
+  required?: boolean;
+}
+
+/**
+ * Effective rights of the current user on one item, as the item view uses
+ * them: whether the item may be viewed or edited, and optionally which fields
+ * may be read or written. A field missing from `fields` follows `view` / `edit`.
+ */
+export interface FormItemRights {
+  view: boolean;
+  edit: boolean;
+  fields?: Record<string, { readable: boolean; writable: boolean }>;
 }
 
 /**
@@ -117,7 +198,7 @@ export interface FormSection {
  * A form definition — one screen of one target collection. Stored as a single
  * JSON item in the definitions collection.
  */
-export interface FormDefinition {
+export interface FormDefinition extends FormDefinitionVersioning {
   /** Item id in the definitions collection (absent until first save) */
   id?: string;
   /** Human-readable screen name (e.g. "Bug create screen") */
@@ -128,4 +209,128 @@ export interface FormDefinition {
   key?: string | null;
   /** Sections in display order */
   sections: FormSection[];
+  /** Parent link of the form's submissions (FB-10). */
+  parent_link?: FormParentLink | null;
+  /** API integration groups (FB-03). */
+  api_groups?: FormApiGroup[];
+}
+
+// ---------------------------------------------------------------------------
+// Published versions, workflow-state permissions, submission stamps & drafts
+// (all optional and additive: a definition without them behaves as before)
+// ---------------------------------------------------------------------------
+
+/**
+ * The workflow a form follows. Names the workflow definition (Engine
+ * `/workflows`) and the column of the target collection that holds the
+ * record's workflow state. Used by the "permission by state" table.
+ */
+export interface FormWorkflowBinding {
+  /** Workflow definition id. */
+  workflow: string;
+  /** Column of the target collection holding the workflow state. Default `'status'`. */
+  status_field?: string;
+}
+
+/** Access one role (policy) has to the form's records in one workflow state. */
+export type FormStateAccess = 'view' | 'edit';
+
+/**
+ * One cell of the "permission by state" table: in `state`, holders of
+ * `policy` may view (read) or edit (read + update) the record. A missing cell
+ * means no access from the generated rules.
+ */
+export interface FormStatePermission {
+  /** Policy id (`daas_policies`). */
+  policy: string;
+  /** Workflow state name. */
+  state: string;
+  /** View or edit. */
+  access: FormStateAccess;
+}
+
+/**
+ * A permission row (`daas_permissions`) that publishing generated for the
+ * state table. Kept on the definition so a later publish updates or removes
+ * exactly the rows it made — never a row an administrator wrote by hand.
+ */
+export interface FormManagedPermission {
+  /** Permission row id. */
+  id: string;
+  /** Policy the row belongs to. */
+  policy: string;
+  /** `read` or `update`. */
+  action: 'read' | 'update';
+}
+
+/**
+ * Extra, optional properties of a {@link FormDefinition} used by published
+ * versions and the permission-by-state table.
+ */
+export interface FormDefinitionVersioning {
+  /** The workflow the form follows (enables the permission-by-state table). */
+  workflow?: FormWorkflowBinding | null;
+  /** Permission-by-state table: state × policy → view/edit. */
+  state_permissions?: FormStatePermission[];
+  /** Permission rows generated by the last publish (managed by the builder). */
+  managed_permissions?: FormManagedPermission[];
+  /**
+   * Snapshot of the schema type of every column-stored field, taken when the
+   * version was published. Present on published versions only.
+   */
+  field_types?: Record<string, string>;
+}
+
+/**
+ * An immutable, numbered, published version of a form. Stored as one item in
+ * the versions collection (default `fb_form_versions`). The draft stays in the
+ * definitions collection and remains editable.
+ */
+export interface FormVersion {
+  /** Item id in the versions collection. */
+  id?: string;
+  /** Id of the draft definition this version was published from. */
+  form: string;
+  /** The form's key (definition `key`, or its id when it has none) stamped on submissions. */
+  form_key: string;
+  /** Version number, 1-based, increasing per form. */
+  version: number;
+  /** When the version takes effect for new submissions (ISO timestamp). */
+  effective_date: string;
+  /** Frozen copy of the definition. */
+  definition: FormDefinition;
+  /** Free-text note from the publisher. */
+  note?: string | null;
+  /** Set by DaaS. */
+  date_created?: string | null;
+  /** Set by DaaS. */
+  user_created?: string | null;
+}
+
+/**
+ * Columns of the target collection a submission is stamped into. A stamp is
+ * written only when its column exists in the target collection.
+ */
+export interface FormStampFields {
+  /** Column for the form key. Default `'fb_form_key'`. */
+  key?: string;
+  /** Column for the version number. Default `'fb_form_version'`. */
+  version?: string;
+}
+
+/**
+ * A partly-filled submission saved without validation (default collection
+ * `fb_submission_drafts`). One draft per user and form; deleted when the
+ * submission is made.
+ */
+export interface FormSubmissionDraft {
+  id?: string;
+  /** Form key the draft belongs to. */
+  form_key: string;
+  /** Version the draft was started on (null when filled from the unpublished draft). */
+  form_version?: number | null;
+  /** The answers so far (flat form values). */
+  data: Record<string, unknown>;
+  user_created?: string | null;
+  date_updated?: string | null;
 }

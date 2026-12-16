@@ -8,6 +8,7 @@ import type {
   WorkflowDefinitionUpdate,
   WorkflowListParams,
   WorkflowListResult,
+  WorkflowVersionRecord,
 } from '@buildpad/types';
 import { normalizeWorkflowJson } from '@buildpad/utils';
 import {
@@ -176,10 +177,59 @@ export function useWorkflowDefinitions() {
     [run],
   );
 
+  /**
+   * Publish a versioned definition's draft as its next numbered, immutable
+   * version and make it current (Engine only). Rejects with `kind: 'invalid'`
+   * when the definition is not versioned or the draft breaks the publish rule;
+   * the message names the state or command.
+   */
+  const publishDefinition = useCallback(
+    (id: string, note?: string | null): Promise<WorkflowVersionRecord> =>
+      run(async () => {
+        const result = await apiRequest(`${BASE_PATH}/${encodeURIComponent(id)}/publish`, {
+          method: 'POST',
+          body: JSON.stringify(note && note.trim() ? { note } : {}),
+        });
+        return readDaaSRecord<WorkflowVersionRecord>(result, NOT_FOUND);
+      }),
+    [run],
+  );
+
+  /** Every published version of a definition, newest first (Engine only). */
+  const fetchVersions = useCallback(
+    (id: string): Promise<WorkflowVersionRecord[]> =>
+      run(async () => {
+        const result = await apiRequest<{ data?: unknown }>(
+          `${BASE_PATH}/${encodeURIComponent(id)}/versions`,
+        );
+        const rows = Array.isArray(result?.data) ? (result.data as WorkflowVersionRecord[]) : [];
+        return [...rows].sort((a, b) => b.version - a.version);
+      }),
+    [run],
+  );
+
+  /** One published version with its document (Engine only). */
+  const getVersion = useCallback(
+    (id: string, version: number): Promise<WorkflowVersionRecord> =>
+      run(async () => {
+        const result = await apiRequest(
+          `${BASE_PATH}/${encodeURIComponent(id)}/versions/${encodeURIComponent(String(version))}`,
+        );
+        const row = readDaaSRecord<WorkflowVersionRecord>(result, NOT_FOUND);
+        return row.workflow_json === undefined
+          ? row
+          : { ...row, workflow_json: normalizeWorkflowJson(row.workflow_json) };
+      }),
+    [run],
+  );
+
   return {
     loading,
     error,
     errorInfo,
+    publishDefinition,
+    fetchVersions,
+    getVersion,
     fetchDefinitions,
     fetchAllDefinitions,
     getDefinition,

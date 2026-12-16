@@ -206,7 +206,10 @@ export interface FileProps {
    */
   readOnly?: boolean;
   label?: string;
+  /** Allowed types (MIME types or extensions, comma-separated). Other files are refused before upload. */
   accept?: string;
+  /** Largest file accepted, in bytes. Larger files are refused before upload. */
+  maxSize?: number;
   fromUser?: boolean;
   fromUrl?: boolean;
   fromLibrary?: boolean;
@@ -229,6 +232,7 @@ export const File: React.FC<FileProps> = ({
   readOnly: readOnlyProp = false,
   label,
   accept,
+  maxSize,
   fromUser = true,
   fromUrl = true,
   fromLibrary = true,
@@ -667,6 +671,7 @@ export const File: React.FC<FileProps> = ({
           fromUrl={fromUrl && createAllowed}
           folder={folder}
           accept={accept}
+          maxSize={maxSize}
           onInput={handleUploadInput}
           onUploadFiles={handleUploadFiles}
           onFetchLibraryFiles={handleFetchLibraryFiles}

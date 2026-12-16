@@ -27,7 +27,16 @@ export type { InputHashProps } from './input-hash';
 
 // System Token
 export { SystemToken } from './system-token';
-export type { SystemTokenProps } from './system-token';
+export type { SystemTokenProps, SystemTokenKindChoice } from './system-token';
+export {
+  SystemTokenKindProvider,
+  DEFAULT_TOKEN_KIND,
+  isNewToken,
+  withTokenKind,
+  tokenKindNotices,
+  type TokenKind,
+  type TokenKindNotice,
+} from './system-token';
 
 // System Permissions
 export { SystemPermissions } from './system-permissions';
@@ -72,6 +81,9 @@ export type { SliderProps, SliderValueType } from './slider';
 export { Divider } from './divider';
 export type { DividerProps } from './divider';
 export { Notice } from './notice';
+// Repeating group (`repeater` interface)
+export { Repeater } from './repeater';
+export type { RepeaterProps, RepeaterField, RepeaterRow } from './repeater';
 export type { NoticeProps, NoticeType } from './notice';
 export { GroupDetail } from './group-detail';
 export type { GroupDetailProps } from './group-detail';
