@@ -136,6 +136,16 @@ export const CustomLimit: Story = {
   },
 };
 
+/** File limits (FB-04): PDFs or images, up to 5 MB each, at most 3 files — refused before upload. */
+export const WithFileLimits: Story = {
+  args: {
+    label: 'Supporting documents',
+    accept: '.pdf,image/*',
+    maxSize: 5 * 1024 * 1024,
+    maxFiles: 3,
+  },
+};
+
 export const Disabled: Story = {
   args: {
     label: 'Disabled',

@@ -95,7 +95,7 @@ export const AllProvisionableInterfaces: StoryObj<typeof FormPreview> = {
 };
 
 /**
- * The form-builder elements (FB-02): decimal, phone, repeating group (rows saved
+ * The form-builder elements (FB-02): decimal, email, phone, repeating group (rows saved
  * as a list in the extras JSON), instruction text and divider (display-only).
  */
 export const FormElements: StoryObj<typeof FormPreview> = {
@@ -113,6 +113,7 @@ export const FormElements: StoryObj<typeof FormPreview> = {
               fields: [
                 createFormElement('instruction', 'intro', { label: 'Fill in the household details below.' }),
                 createFormElement('decimal', 'monthly_income', { label: 'Monthly income' }),
+                createFormElement('email', 'contact_email', { label: 'Contact email', validationMessage: 'Enter a valid email address' }),
                 createFormElement('phone', 'contact_phone', { label: 'Contact phone' }),
                 createFormElement('divider', 'div_household', { label: 'Household' }),
                 createFormElement('repeater', 'household', {

@@ -249,14 +249,45 @@ exactly as before.
 |---|---|
 | `fb_form_versions` | `id` uuid, `form` string, `form_key` string, `version` integer, `effective_date` timestamp, `definition` json, `note` text, `date_created`, `user_created` |
 | `fb_submission_drafts` | `id` uuid, `form_key` string, `form_version` integer (nullable), `data` json, `user_created`, `date_updated` |
+| `fb_submissions` (the standard submission collection, optional) | the `full` baseline (`id`, `status`, `sort`, `user_created`, `user_updated`, `date_created`, `date_updated`) plus `fb_form_key`, `fb_form_version`, `submitter` uuid, `submitting_org`, `submitted_at`, `priority`, `parent_collection`, `parent_id`, and one JSON column `extras` |
 
-Give `fb_form_versions` a unique index on (`form_key`, `version`). Publishing picks the next
-number in the browser; with the index, a second publish at the same moment is refused and retried
-with a fresh number. Without it, the hook removes its own duplicate after the fact and retries.
+`ensureFormCollections` creates the ones that are missing (it needs schema rights) and leaves the
+others as they are:
 
-Publishing with permission by state saves the id of each rule it creates on the draft straight
-away, so a failure part way never leaves a generated rule that the next publish would mistake for a
-hand-written one. Publish again to finish.
+```ts
+import { ensureFormCollections } from '@/lib/buildpad/services';
+
+const { created, existing, uniqueIndexSql } = await ensureFormCollections();
+// created: ['fb_submissions', 'fb_form_versions', 'fb_submission_drafts'] on a fresh project
+// Pass { submissions: 'visit_requests' } for another name (it gets the fb_ prefix),
+// or { submissions: false } to skip it.
+```
+
+Several forms can share one submission collection: `fb_form_key` says which form a row belongs to,
+and `status` is the column the permission-by-state rules filter on. The specs are in
+`@/lib/buildpad/utils` (`submissionCollectionSpec`, `formVersionsCollectionSpec`,
+`submissionDraftsCollectionSpec`) if you would rather create the collections yourself.
+
+Give `fb_form_versions` a unique index on (`form_key`, `version`). The schema API creates
+single-column indexes only, so run the statement `uniqueIndexSql` returns once (psql or a
+migration):
+
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS fb_form_versions_form_key_version_uq ON "fb_form_versions" (form_key, version);
+```
+
+Publishing picks the next number in the browser; with the index, a second publish at the same
+moment is refused and retried with a fresh number. Without it, the hook removes its own duplicate
+after the fact and retries.
+
+**Publishing is atomic on the Engine.** With permission by state, the publish is one call,
+`POST /api/permissions/sets/form:<form_key>/apply`: in one transaction the Engine replaces the
+rules tagged with the form's set key and creates the `fb_form_versions` row. A failure leaves
+neither. On a backend without that endpoint (it answers 404 or 405), the hook falls back to one
+`/api/permissions` call per rule and the builder shows a warning: a failure part way can then
+leave some rules written. In that case the id of each rule is saved on the draft straight away, so
+the next publish never mistakes a generated rule for a hand-written one. Publish again to finish.
+`publish` returns `atomic` and `warnings` so a host can tell the two apart.
 
 To stamp each submission with the form and version it was filled on, add `fb_form_key` (string)
 and `fb_form_version` (integer) to the target collection.
@@ -314,10 +345,13 @@ user and form) and deletes them on submit. `FormPrintView` uses the same rendere
 
 In the builder, pick the workflow and the status column, then fill in the state × role table with
 **View** or **Edit**. When you publish, the builder writes one `read` rule and one `update` rule
-for each policy through `/api/permissions`. Each rule is filtered with
-`{ <status>: { _in: [states] } }` and covers only the form's fields.
+for each policy. On the Engine they are a managed permission set (`form:<form_key>`) written in the
+same transaction as the version; elsewhere, through `/api/permissions` one at a time. Each rule
+is filtered with `{ <status>: { _in: [states] } }` and covers only the form's fields.
 
-The builder only ever updates the rules it wrote itself, which it keeps in `managed_permissions`.
+The builder only ever updates the rules it wrote itself: the set's tagged rules, and the ids it
+keeps in `managed_permissions`. Rules made through the ordinary `/api/permissions` routes are never
+touched by the set.
 If a policy already has a hand-written rule on the collection, the builder reports it as a
 conflict and leaves it alone.
 
@@ -345,33 +379,20 @@ field:
 - Fields the user may not write are disabled.
 - Fields the user may not read are hidden.
 
-By default the rights come from `/permissions/me`: an `update` rule whose filter matches the
-item, such as the status filter that permission by state writes.
+The rights come from the Engine's per-item rights endpoint,
+`GET /api/permissions/me/:collection/:id`, which applies exactly the checks that the write will
+apply (row filter included) and answers per field. `DynamicForm` calls it itself
+(`fetchItemRights`); a row the Engine hides (404) or a collection the user may not read (403) is
+no access.
 
-On the Buildpad Engine, ask the Engine instead. Its per-item rights endpoint
-`GET /api/permissions/me/:collection/:id` applies exactly the checks that the write will apply:
+Only on a backend without that endpoint (404 without an Engine error code, or 405) does the form
+work the rights out in the browser from `/permissions/me` (`rightsFromAccess`): an `update` rule
+whose filter matches the item, such as the status filter that permission by state writes.
+
+`resolveItemRights` still overrides both, for a host with its own source of rights:
 
 ```tsx
-import { apiRequest } from '@/lib/buildpad/services';
-import type { FormItemRights } from '@/lib/buildpad/types';
-
-type EngineItemRights = {
-  data: {
-    read: { access: boolean };
-    update: { access: boolean };
-    fields: Record<string, { readable: boolean; writable: boolean }>;
-    version: string | null;
-  };
-};
-
-async function engineItemRights({ collection, itemId }: { collection: string; itemId: string | number }): Promise<FormItemRights> {
-  const { data } = await apiRequest<EngineItemRights>(
-    `/api/permissions/me/${encodeURIComponent(collection)}/${encodeURIComponent(String(itemId))}`,
-  );
-  return { view: data.read.access, edit: data.update.access, fields: data.fields };
-}
-
-<DynamicForm definitionId={definitionId} itemId={caseId} access="auto" resolveItemRights={engineItemRights} />
+<DynamicForm definitionId={definitionId} itemId={caseId} access="auto" resolveItemRights={myRights} />
 ```
 
 The check can only narrow what the user may do. A filter it cannot evaluate (`$CURRENT_USER`, or
@@ -386,7 +407,8 @@ field config with a `kind`:
 | kind | stored | notes |
 |---|---|---|
 | `decimal` | extras JSON (number) | decimal input |
-| `phone` | extras JSON (string) | a `_regex` phone pattern with a custom message |
+| `email` | extras JSON (string) | a `_regex` email check (`EMAIL_PATTERN`) with a custom message |
+| `phone` | extras JSON (string) | a `_regex` phone pattern with a custom message; the default allows digits, spaces, dashes, dots, brackets and a leading `+`, the settings offer E.164 (`E164_PHONE_PATTERN`) or any pattern you type |
 | `repeater` | extras JSON (list of rows) | rows of child fields, rendered by the `repeater` interface |
 | `instruction` | nothing | display-only text |
 | `divider` | nothing | display-only divider with an optional title |
@@ -397,6 +419,27 @@ import { createFormElement, isDisplayElement, validateRepeaterRows } from '@/lib
 const income = createFormElement('decimal', 'monthly_income', { label: 'Monthly income' });
 const members = createFormElement('repeater', 'household_members', { label: 'Household members' });
 ```
+
+The email and phone checks run in the form before saving. On the Engine, a collection with
+`enforce_field_validation: true` on its meta has the same `required` and `validation` rules checked
+on the server too; a refused save answers 400 `FIELD_VALIDATION_FAILED` naming every failing
+field, and the form shows each message next to its field (`fieldValidationErrors` in
+`@/lib/buildpad/utils` does the mapping if you save through your own code).
+
+### File limits
+
+A `file`, `files` or `file-image` field has **File limits** in its settings: allowed types (MIME
+types or extensions, `image/*,.pdf`), max size (MB) and, for `files`, max files. They are saved as
+`file_limits` on the field config and passed to the interface as `accept`, `maxSize` and
+`maxFiles`. The form refuses a file outside them before anything is uploaded and says why; at the
+max count, the add buttons are turned off.
+
+```ts
+{ field: 'supporting_documents', file_limits: { accept: '.pdf,image/*', max_size: 5 * 1024 * 1024, max_files: 3 } }
+```
+
+The limits are checked in the browser. Who may open an uploaded file follows the files'
+permissions on the server.
 
 ![FormPreview of the Form elements story: an instruction notice, Monthly income (decimal), Contact phone, a Household divider and a Household members repeater with Add row (story data)](/form-elements.png)
 

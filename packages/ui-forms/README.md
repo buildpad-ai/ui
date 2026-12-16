@@ -196,10 +196,15 @@ exists (`stampFields` renames them).
   print CSS hides the app chrome.
 - **Permission by workflow state**: in the builder, pick the workflow and the
   status column, then fill the state × role table (view / edit). Publishing
-  writes one `read` and one `update` rule per policy through `/api/permissions`
-  with `{ <status>: { _in: [states] } }` and only the form's fields. Ids of the
-  rules it wrote are kept in `managed_permissions`; only those are ever updated
-  or deleted. A policy that already has a hand-written rule on the collection is
+  writes one `read` and one `update` rule per policy with
+  `{ <status>: { _in: [states] } }` and only the form's fields. On the Engine
+  this is one atomic call, `POST /api/permissions/sets/form:<form_key>/apply`,
+  that replaces the form's tagged rules and creates the version row in one
+  transaction. On a backend without it (404/405) the rules go through
+  `/api/permissions` one at a time and the builder warns that the update was
+  not atomic (`publish` returns `atomic` and `warnings`). Ids of the rules it
+  wrote are kept in `managed_permissions`; only those are ever updated or
+  deleted. A policy that already has a hand-written rule on the collection is
   reported as a conflict and left alone, because adding a rule (rules are OR-ed)
   could only widen access.
 
@@ -211,26 +216,52 @@ ordinary field config with a `kind`; a definition without one is unchanged):
 | kind          | stored                      | notes |
 | ------------- | --------------------------- | ----- |
 | `decimal`     | extras JSON (number)        | decimal input |
-| `phone`       | extras JSON (string)        | `validation` = `_regex` phone pattern, custom message |
+| `email`       | extras JSON (string)        | `validation` = `_regex` email pattern (`EMAIL_PATTERN`), custom message |
+| `phone`       | extras JSON (string)        | `validation` = `_regex` phone pattern (default, E.164 or your own), custom message |
 | `repeater`    | extras JSON (list of rows)  | rows of child fields (`extra.options.fields`: string, text, integer, decimal, boolean, date; `required`), rendered by the `repeater` interface |
 | `instruction` | nothing                     | display-only text (`presentation-notice`) |
 | `divider`     | nothing                     | display-only divider with optional title |
 
 Helpers in `@buildpad/utils`: `createFormElement`, `isDisplayElement`,
-`validateRepeaterRows`. Display elements are skipped on save and in
+`validateRepeaterRows`, `phoneValidationRule(field, pattern?)`,
+`emailValidationRule`. Display elements are skipped on save and in
 read-only/print views keep their place.
 
 ### Editable or read-only by rights
 
 `<DynamicForm itemId={id} access="auto" />` renders an existing submission from
-the version it was filled on and decides editability per record: by default from
-`/permissions/me` (`rightsFromAccess` — an `update` rule whose filter matches the
-item, e.g. the status filter written by permission-by-state), or from
-`resolveItemRights` (e.g. the Engine's per-item effective-rights endpoint).
+the version it was filled on and decides editability per record and per field
+from the Engine's effective-rights endpoint
+`GET /api/permissions/me/:collection/:id` (`fetchItemRights`). Only on a backend
+without that endpoint (404 without an Engine error code, or 405) is it worked out
+in the browser from `/permissions/me` (`rightsFromAccess` — an `update` rule
+whose filter matches the item). `resolveItemRights` overrides both.
 Non-writable fields are disabled, unreadable fields hidden. The check only narrows:
 a filter it cannot evaluate (`$CURRENT_USER`, unknown operator) or a failed lookup
 yields read-only. `access="edit"` (default) keeps the old behaviour;
 `access="view"` equals `readOnly`.
+
+### File limits
+
+A `file` / `files` / `file-image` field has **File limits** in its settings
+(`file_limits: { accept, max_size, max_files }` on the field config). They reach
+the interface as `accept`, `maxSize`, `maxFiles`; a file outside them is refused
+before upload with a message, and at the max count the add buttons are off.
+
+### Server-side validation errors
+
+A save the Engine refuses with 400 `FIELD_VALIDATION_FAILED` (collections with
+`enforce_field_validation: true`) is shown per field: every field in
+`extensions.fields` gets its message (`fieldValidationErrors` in
+`@buildpad/utils`).
+
+### Standard collections
+
+`ensureFormCollections()` (`@buildpad/services`) creates the missing
+`fb_submissions` (standard submission columns + one `extras` JSON column),
+`fb_form_versions` and `fb_submission_drafts`, and returns the SQL for the
+unique index on `fb_form_versions (form_key, version)`, which the schema API
+cannot create.
 
 ## Multi-tenancy / scopes
 
