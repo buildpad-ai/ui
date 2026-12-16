@@ -113,9 +113,11 @@ function setKeyPath(setKey: string): string {
 
 /** The managed permission set of a form: `form:<form_key>`. */
 export function formPermissionSetKey(formKey: string): string {
-  const key = `form:${formKey}`.toLowerCase();
+  // No case folding: two form keys that differ only by case would share one
+  // set, and applying one form's set would delete the other's rules.
+  const key = `form:${formKey}`;
   if (!SET_KEY.test(key)) {
-    throw new Error(`Form key "${formKey}" cannot name a permission set (use a-z, 0-9, _ . - only)`);
+    throw new Error(`Form key "${formKey}" cannot name a permission set (use lowercase a-z, 0-9, _ . - only)`);
   }
   return key;
 }

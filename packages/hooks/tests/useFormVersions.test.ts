@@ -35,7 +35,7 @@ vi.mock('@buildpad/services', () => ({
   }),
 }));
 
-import { FormPublishRefusedError, useFormVersions } from '../src/useFormVersions';
+import { FormPublishRefusedError, formPermissionSetKey, useFormVersions } from '../src/useFormVersions';
 import { useFormDefinitions } from '../src/useFormDefinitions';
 import type { FormDefinition } from '@buildpad/types';
 
@@ -360,5 +360,15 @@ describe('useFormDefinitions (backward compatibility)', () => {
     });
     expect(def?.workflow).toEqual({ workflow: 'wf' });
     expect(def?.state_permissions).toEqual([]);
+  });
+});
+
+describe('formPermissionSetKey', () => {
+  it('keeps a lowercase key as is', () => {
+    expect(formPermissionSetKey('visit_request')).toBe('form:visit_request');
+  });
+
+  it('refuses a key with uppercase letters instead of folding it onto another form', () => {
+    expect(() => formPermissionSetKey('Visit_Request')).toThrow(/lowercase/);
   });
 });
