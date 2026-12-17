@@ -31,6 +31,9 @@ function toFileUpload(file: DaaSFile): FileUpload {
   };
 }
 
+/** Most junction rows `libraryScope="related"` reads: their file ids go into one `_in` filter, which must stay a sane URL length. */
+export const RELATED_JUNCTION_LIMIT = 200;
+
 export interface FilesProps {
   value?: Array<string | FileUpload> | null;
   onChange?: (value: Array<string> | null) => void;
@@ -58,6 +61,9 @@ export interface FilesProps {
    * What "Add Existing" offers. `'all'` (default): the file library.
    * `'related'`: only files the user uploaded, plus files attached (through
    * `junctionConfig`) to records the user can read — no library browse.
+   * This narrows the picker only (UX): it is not access control, the
+   * backend's daas_files permissions still decide what a user may read.
+   * At most RELATED_JUNCTION_LIMIT junction rows are looked at.
    */
   libraryScope?: 'all' | 'related';
   collection?: string;
@@ -513,7 +519,8 @@ export const Files: React.FC<FilesProps> = ({
       if (junctionConfig) {
         const rows = await daasAPI.getItems<Record<string, unknown>>(junctionConfig.junctionCollection, {
           fields: [junctionConfig.junctionFieldRelated],
-          limit: -1,
+          filter: { [junctionConfig.junctionFieldRelated]: { _nnull: true } },
+          limit: RELATED_JUNCTION_LIMIT,
         });
         const ids = [
           ...new Set(

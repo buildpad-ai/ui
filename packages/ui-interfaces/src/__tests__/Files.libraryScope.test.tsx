@@ -6,7 +6,8 @@
 import React from 'react';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import { Files } from '../files/Files';
+import { Files, RELATED_JUNCTION_LIMIT } from '../files/Files';
+import { daasAPI } from '@buildpad/hooks';
 
 const mockFetchFiles = jest.fn(async (_p: unknown) => ({ files: [], total: 0 }));
 const picker: { props: any } = { props: null };
@@ -57,6 +58,12 @@ test('related scope: filters to my uploads or files on records I can read, no fo
     expect.objectContaining({
       filter: { _or: [{ uploaded_by: { _eq: 'me-1' } }, { id: { _in: ['f-a', 'f-b'] } }] },
     }),
+  );
+  // The junction lookup is capped so the `_in` list stays a sane URL length.
+  expect(RELATED_JUNCTION_LIMIT).toBe(200);
+  expect(daasAPI.getItems).toHaveBeenCalledWith(
+    'apps_files',
+    expect.objectContaining({ limit: 200, filter: { daas_files_id: { _nnull: true } } }),
   );
 });
 
