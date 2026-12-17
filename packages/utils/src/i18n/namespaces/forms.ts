@@ -286,7 +286,13 @@ export interface FormsTranslations {
       legacyCleanupFailed: { title: string; message: string };
       draftSaved: { title: string; message: string };
       draftSaveFailed: { title: string };
+      /** The saved draft could not be read (shown on the form) */
+      draftLoadFailed: { title: string };
+      /** The draft could not be removed after the submission */
+      draftRemoveFailed: { title: string };
     };
+    /** {time} — small indicator next to Save draft */
+    draftSavedAt: string;
     problems: {
       /** {field} */
       missing: string;
@@ -664,7 +670,10 @@ export const formsDefaults: FormsTranslations = {
       },
       draftSaved: { title: 'Draft saved', message: 'You can come back and finish it later.' },
       draftSaveFailed: { title: 'Could not save the draft' },
+      draftLoadFailed: { title: 'Your saved draft could not be loaded' },
+      draftRemoveFailed: { title: 'The draft could not be removed after submitting' },
     },
+    draftSavedAt: 'Draft saved {time}',
     problems: {
       missing: 'Column "{field}" does not exist in the collection.',
       typeChanged: 'Column "{field}" is {actual}; the last version recorded {expected}.',
@@ -1039,7 +1048,10 @@ export const formsId: FormsTranslations = {
       },
       draftSaved: { title: 'Draf disimpan', message: 'Anda dapat kembali dan menyelesaikannya nanti.' },
       draftSaveFailed: { title: 'Tidak dapat menyimpan draf' },
+      draftLoadFailed: { title: 'Draf tersimpan Anda tidak dapat dimuat' },
+      draftRemoveFailed: { title: 'Draf tidak dapat dihapus setelah dikirim' },
     },
+    draftSavedAt: 'Draf disimpan {time}',
     problems: {
       missing: 'Kolom "{field}" tidak ada di koleksi.',
       typeChanged: 'Kolom "{field}" bertipe {actual}; versi terakhir mencatat {expected}.',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { ItemsService } from '@buildpad/services';
+import { apiRequest, ItemsService } from '@buildpad/services';
 import type { AnyItem, FormSubmissionDraft } from '@buildpad/types';
 import { DEFAULT_FORM_DRAFTS_COLLECTION } from '@buildpad/utils';
 
@@ -18,8 +18,13 @@ import { DEFAULT_FORM_DRAFTS_COLLECTION } from '@buildpad/utils';
  */
 
 export interface UseFormSubmissionDraftsReturn {
-  /** The current user's draft for a form, or null. */
-  load: (formKey: string) => Promise<FormSubmissionDraft | null>;
+  /**
+   * The current user's draft for a form, or null. Filters on
+   * `user_created = userId` when the id is given; else on `$CURRENT_USER`, and
+   * when the backend refuses that in a query filter (400) it reads
+   * `/api/users/me` and filters on the id. Other errors are thrown.
+   */
+  load: (formKey: string, options?: { userId?: string | null }) => Promise<FormSubmissionDraft | null>;
   /** Create or replace the current user's draft. */
   save: (draft: FormSubmissionDraft) => Promise<FormSubmissionDraft>;
   /** Delete a draft. */
@@ -43,12 +48,27 @@ export function useFormSubmissionDrafts(
   const service = useMemo(() => new ItemsService(draftsCollection), [draftsCollection]);
 
   const load = useCallback(
-    async (formKey: string) => {
-      const resp = await service.readByQuery({
-        filter: { form_key: { _eq: formKey }, user_created: { _eq: '$CURRENT_USER' } },
-        sort: ['-date_updated'],
-        limit: 1,
-      });
+    async (formKey: string, options?: { userId?: string | null }) => {
+      const query = (owner: string) =>
+        service.readByQuery({
+          filter: { form_key: { _eq: formKey }, user_created: { _eq: owner } },
+          sort: ['-date_updated'],
+          limit: 1,
+        });
+      let resp;
+      if (options?.userId) {
+        resp = await query(options.userId);
+      } else {
+        try {
+          resp = await query('$CURRENT_USER');
+        } catch (err) {
+          if ((err as { status?: number })?.status !== 400) throw err;
+          const me = await apiRequest<{ data?: { id?: string } }>('/api/users/me?fields=id');
+          const id = me?.data?.id;
+          if (!id) throw err;
+          resp = await query(id);
+        }
+      }
       return resp.data[0] ? rowToDraft(resp.data[0]) : null;
     },
     [service],

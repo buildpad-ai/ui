@@ -151,6 +151,11 @@ export interface DynamicFormProps {
   /** Submission-drafts collection (default `fb_submission_drafts`). */
   draftsCollection?: string;
   /**
+   * The signed-in user's id: drafts are read with `user_created = <id>`.
+   * Without it the drafts hook uses `$CURRENT_USER` (or reads /api/users/me).
+   */
+  currentUserId?: string | null;
+  /**
    * Id of the parent record of a new submission, for a form with a parent
    * link (`definition.parent_link`): pre-filled into the parent field, which
    * is shown read-only (it cannot change once set).
@@ -181,6 +186,8 @@ interface Resolved {
   stamp: Record<string, unknown>;
   /** The user's saved draft for this form. */
   draft: FormSubmissionDraft | null;
+  /** Why the saved draft could not be read (the form still renders). */
+  draftError: string | null;
   /** The user's rights on the item (`access="auto"` only). */
   rights: FormItemRights | null;
   /** The rights check failed (the item is then shown read-only). */
@@ -207,6 +214,7 @@ export function DynamicForm({
   resolveItemRights,
   enableDrafts = false,
   draftsCollection,
+  currentUserId,
   parentId,
   onResolved,
 }: DynamicFormProps) {
@@ -218,6 +226,7 @@ export function DynamicForm({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const valuesRef = useRef<Record<string, unknown>>({});
   const draftIdRef = useRef<string | undefined>(undefined);
   const isCreate = itemId == null;
@@ -282,6 +291,7 @@ export function DynamicForm({
 
       let stamp: Record<string, unknown> = {};
       let draft: FormSubmissionDraft | null = null;
+      let draftError: string | null = null;
       if (isCreate && !readOnly) {
         try {
           const schema = await new FieldsService().readAll(draftDef.target_collection);
@@ -295,7 +305,12 @@ export function DynamicForm({
           stamp = {};
         }
         if (enableDrafts) {
-          draft = await drafts.load(formKey).catch(() => null);
+          try {
+            draft = await drafts.load(formKey, { userId: currentUserId });
+          } catch (err) {
+            // Shown on the form: a silent failure lost the user's draft.
+            draftError = err instanceof Error ? err.message : String(err);
+          }
         }
       }
       let rights: FormItemRights | null = null;
@@ -334,13 +349,14 @@ export function DynamicForm({
           rightsFailed = true;
         }
       }
-      return { definition, version: renderedVersion, current, stamp, draft, rights, rightsFailed };
+      return { definition, version: renderedVersion, current, stamp, draft, draftError, rights, rightsFailed };
     };
 
     load()
       .then((r) => {
         if (cancelled) return;
         draftIdRef.current = r.draft?.id;
+        setDraftSavedAt(r.draft?.date_updated ?? null);
         setResolved(r);
         onResolved?.({ definition: r.definition, version: r.version, current: r.current });
       })
@@ -361,7 +377,7 @@ export function DynamicForm({
     // rendered changes. The dictionary (`t`) only supplies the fallback
     // message — a locale change must not refetch the definition.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [definitionId, formsCollection, versionsCollection, itemId, version, readOnly, access, enableDrafts, keyCol, versionCol]);
+  }, [definitionId, formsCollection, versionsCollection, itemId, version, readOnly, access, enableDrafts, keyCol, versionCol, currentUserId]);
 
   // Create-time defaults: active scope, then the saved draft's answers, then
   // the stamp (a draft must not carry a stale stamp over the current one).
@@ -416,6 +432,7 @@ export function DynamicForm({
         data: valuesRef.current,
       });
       draftIdRef.current = saved.id;
+      setDraftSavedAt(saved.date_updated ?? new Date().toISOString());
       notifications.show({
         color: 'green',
         title: t.formVersions.notify.draftSaved.title,
@@ -438,11 +455,18 @@ export function DynamicForm({
       if (enableDrafts && isCreate && id) {
         draftIdRef.current = undefined;
         // The submission is made; its draft is no longer needed.
-        drafts.remove(id).catch(() => undefined);
+        setDraftSavedAt(null);
+        drafts.remove(id).catch((err: unknown) => {
+          notifications.show({
+            color: 'yellow',
+            title: t.formVersions.notify.draftRemoveFailed.title,
+            message: err instanceof Error ? err.message : '',
+          });
+        });
       }
       onSuccess?.(data);
     },
-    [enableDrafts, isCreate, drafts, onSuccess],
+    [enableDrafts, isCreate, drafts, onSuccess, t],
   );
 
   if (loading) {
@@ -517,6 +541,17 @@ export function DynamicForm({
           {readOnlyNote}
         </Alert>
       )}
+      {resolved.draftError && (
+        <Alert
+          icon={<IconAlertCircle size={16} />}
+          color="yellow"
+          variant="light"
+          title={t.formVersions.notify.draftLoadFailed.title}
+          data-testid="dynamic-form-draft-error"
+        >
+          {resolved.draftError}
+        </Alert>
+      )}
       {!viewOnly &&
         apiGroups.map((group) => (
           <ApiIntegrationGroup
@@ -553,6 +588,13 @@ export function DynamicForm({
           >
             {t.formVersions.saveDraft}
           </Button>
+          {draftSavedAt && (
+            <Text size="xs" c="dimmed" data-testid="dynamic-form-draft-saved">
+              {interpolate(t.formVersions.draftSavedAt, {
+                time: new Date(draftSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              })}
+            </Text>
+          )}
           {resolved.version != null && (
             <Text size="xs" c="dimmed">
               v{resolved.version}
