@@ -191,6 +191,30 @@ export interface WorkflowsEngineTranslations {
     age: string;
     /** "{collection} · {id}" */
     record: string;
+    /** Filters (WorkflowInbox `showFilters`) */
+    filters: { state: string; workflow: string; collection: string; any: string };
+    /** Bulk reassign (WorkflowInbox `enableBulkReassign`) */
+    bulk: {
+      selectRow: string;
+      selectAll: string;
+      /** "{count} selected" */
+      selected: string;
+      open: string;
+      title: string;
+      modeSelected: string;
+      modeMatching: string;
+      /** Explains "matching": the current state/workflow filters plus the from-assignee */
+      matchingDescription: string;
+      fromAssignee: string;
+      toAssignee: string;
+      toAssigneeDescription: string;
+      needFilter: string;
+      submit: string;
+      cancel: string;
+      /** "{reassigned} reassigned, {unchanged} unchanged, {skipped} skipped" */
+      result: string;
+      failed: string;
+    };
   };
   calendars: {
     title: string;
@@ -444,6 +468,26 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
     noDue: 'No due date',
     age: '{days} d',
     record: '{collection} · {id}',
+    filters: { state: 'State', workflow: 'Workflow', collection: 'Collection', any: 'Any' },
+    bulk: {
+      selectRow: 'Select row',
+      selectAll: 'Select all rows',
+      selected: '{count} selected',
+      open: 'Reassign…',
+      title: 'Reassign work',
+      modeSelected: 'Selected rows',
+      modeMatching: 'All matching',
+      matchingDescription:
+        'Every live instance matching the state and workflow filters above and the current assignee below (at least one). The Engine checks each instance like a single assign.',
+      fromAssignee: 'Current assignee (user id)',
+      toAssignee: 'New assignee',
+      toAssigneeDescription: 'Leave empty to unassign.',
+      needFilter: 'Set a state or workflow filter, or a current assignee.',
+      submit: 'Reassign',
+      cancel: 'Cancel',
+      result: '{reassigned} reassigned, {unchanged} unchanged, {skipped} skipped',
+      failed: 'Reassign failed',
+    },
   },
   calendars: {
     title: 'Working Calendars',
@@ -693,6 +737,26 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
     noDue: 'Tanpa jatuh tempo',
     age: '{days} h',
     record: '{collection} · {id}',
+    filters: { state: 'Status', workflow: 'Alur kerja', collection: 'Koleksi', any: 'Semua' },
+    bulk: {
+      selectRow: 'Pilih baris',
+      selectAll: 'Pilih semua baris',
+      selected: '{count} dipilih',
+      open: 'Tugaskan ulang…',
+      title: 'Tugaskan ulang pekerjaan',
+      modeSelected: 'Baris terpilih',
+      modeMatching: 'Semua yang cocok',
+      matchingDescription:
+        'Setiap instans aktif yang cocok dengan filter status dan alur kerja di atas serta penerima tugas saat ini di bawah (minimal satu). Engine memeriksa setiap instans seperti penugasan tunggal.',
+      fromAssignee: 'Penerima tugas saat ini (id pengguna)',
+      toAssignee: 'Penerima tugas baru',
+      toAssigneeDescription: 'Kosongkan untuk melepas penugasan.',
+      needFilter: 'Isi filter status atau alur kerja, atau penerima tugas saat ini.',
+      submit: 'Tugaskan ulang',
+      cancel: 'Batal',
+      result: '{reassigned} ditugaskan ulang, {unchanged} tidak berubah, {skipped} dilewati',
+      failed: 'Gagal menugaskan ulang',
+    },
   },
   calendars: {
     title: 'Kalender Kerja',
