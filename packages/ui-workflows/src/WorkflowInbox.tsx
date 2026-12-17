@@ -571,6 +571,9 @@ function InboxBulkReassignModal({
     if (from.trim()) f.assignee = from.trim();
     return Object.keys(f).length ? f : null;
   })();
+  // The Engine's bulk reassign has no collection filter: with one set,
+  // "matching" would move instances outside the rows shown.
+  const collectionBlocks = filters.collection.trim() !== '';
 
   const close = () => {
     setTarget('');
@@ -596,6 +599,10 @@ function InboxBulkReassignModal({
           }
         }
       } else {
+        if (collectionBlocks) {
+          setError(labels.collectionBlocksMatching);
+          return;
+        }
         if (!matchFilter) {
           setError(labels.needFilter);
           return;
@@ -636,6 +643,11 @@ function InboxBulkReassignModal({
             <Text size="sm" c="dimmed">
               {labels.matchingDescription}
             </Text>
+            {collectionBlocks && (
+              <Alert color="yellow" data-testid="workflow-inbox-bulk-collection-warning">
+                {labels.collectionBlocksMatching}
+              </Alert>
+            )}
             <TextInput
               label={labels.fromAssignee}
               value={from}
@@ -678,7 +690,7 @@ function InboxBulkReassignModal({
           </Button>
           <Button
             loading={busy}
-            disabled={mode === 'selected' ? selected.length === 0 : !matchFilter}
+            disabled={mode === 'selected' ? selected.length === 0 : !matchFilter || collectionBlocks}
             onClick={() => void submit()}
             data-testid="workflow-inbox-bulk-submit"
           >

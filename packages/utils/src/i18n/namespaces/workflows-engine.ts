@@ -209,6 +209,8 @@ export interface WorkflowsEngineTranslations {
       toAssignee: string;
       toAssigneeDescription: string;
       needFilter: string;
+      /** Shown in "matching" mode while a collection filter is set: the bulk endpoint cannot narrow by collection */
+      collectionBlocksMatching: string;
       submit: string;
       cancel: string;
       /** "{reassigned} reassigned, {unchanged} unchanged, {skipped} skipped" */
@@ -483,6 +485,8 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
       toAssignee: 'New assignee',
       toAssigneeDescription: 'Leave empty to unassign.',
       needFilter: 'Set a state or workflow filter, or a current assignee.',
+      collectionBlocksMatching:
+        'All matching cannot be limited to one collection: it would also move instances of other collections. Clear the collection filter, or select the rows instead.',
       submit: 'Reassign',
       cancel: 'Cancel',
       result: '{reassigned} reassigned, {unchanged} unchanged, {skipped} skipped',
@@ -752,6 +756,8 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
       toAssignee: 'Penerima tugas baru',
       toAssigneeDescription: 'Kosongkan untuk melepas penugasan.',
       needFilter: 'Isi filter status atau alur kerja, atau penerima tugas saat ini.',
+      collectionBlocksMatching:
+        'Semua yang cocok tidak dapat dibatasi ke satu koleksi: instans dari koleksi lain juga akan dipindahkan. Kosongkan filter koleksi, atau pilih barisnya.',
       submit: 'Tugaskan ulang',
       cancel: 'Batal',
       result: '{reassigned} ditugaskan ulang, {unchanged} tidak berubah, {skipped} dilewati',

@@ -107,4 +107,16 @@ describe('WorkflowInbox', () => {
       expect(m.reassignInstances).toHaveBeenCalledWith({ state: 'review', assignee: 'u-a' }, null),
     );
   });
+
+  it('blocks "all matching" while a collection filter is set (WF-07)', async () => {
+    renderInbox({ enableBulkReassign: true, state: 'review', collection: 'cases' });
+    await screen.findAllByTestId('workflow-inbox-row');
+    fireEvent.click(screen.getByTestId('workflow-inbox-bulk-open'));
+    await screen.findByTestId('workflow-inbox-bulk-modal');
+    expect(await screen.findByTestId('workflow-inbox-bulk-collection-warning')).toBeTruthy();
+    const submit = screen.getByTestId('workflow-inbox-bulk-submit') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(submit);
+    expect(m.reassignInstances).not.toHaveBeenCalled();
+  });
 });
