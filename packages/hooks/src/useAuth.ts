@@ -119,8 +119,9 @@ export function useAuth(options: UseAuthOptions = {}): UseAuthReturn {
     if (daasContext?.isDirectMode && daasContext.config) {
       const baseUrl = daasContext.config.url.replace(/\/$/, '');
       const cleanPath = path.startsWith('/') ? path : `/${path}`;
-      const daasPath = cleanPath.replace(/^\/api/, '');
-      return `${baseUrl}${daasPath}`;
+      // The backend serves /api/... (as apiRequest calls it); stripping /api
+      // sent a same-origin Engine app (url "") to the page route /users/me.
+      return `${baseUrl}${cleanPath}`;
     }
     return path;
   }, [daasContext]);
