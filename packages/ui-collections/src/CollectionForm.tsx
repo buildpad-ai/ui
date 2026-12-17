@@ -408,6 +408,13 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // Optimistic locking: the item's ETag from the last read/save (null when
+  // the backend sends none: then no If-Match is sent, as before), and whether
+  // the last save got a 409 because the row changed since.
+  const etagRef = useRef<string | null>(null);
+  const fetchedFieldsRef = useRef<string[] | undefined>(undefined);
+  const [stale, setStale] = useState(false);
+  const [reloadingStale, setReloadingStale] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // The fields' own rules (meta.required, meta.validation) the item failed
   // when a save was asked for; shown per field by VForm. Nothing is sent
@@ -762,8 +769,15 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           if (!fetchableFields.includes(resolvedPkField)) {
             fetchableFields.unshift(resolvedPkField);
           }
-          const item = await itemsService.readOne(id, fetchableFields);
+          fetchedFieldsRef.current = fetchableFields;
+          let etag: string | null = null;
+          const item = await itemsService.readOne(id, fetchableFields, {
+            onEtag: (e) => {
+              etag = e;
+            },
+          });
           if (cancelled) return;
+          etagRef.current = etag;
           initialData = { ...initialData, ...item };
         }
 
@@ -1048,6 +1062,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   // =========================================================================
   const handleSave = async (afterSave?: "stay" | "add-new" | "copy") => {
     setSaving(true);
+    setStale(false);
     setError(null);
     setSuccess(false);
     setFieldErrors({});
@@ -1169,7 +1184,16 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         // round-trip (the backend skips the DB write and returns 200, but
         // the network call still costs latency).
         if (Object.keys(changedData).length > 0) {
-          await itemsService.updateOne(id, changedData);
+          if (etagRef.current) {
+            await itemsService.updateOne(id, changedData, {
+              ifMatch: etagRef.current,
+              onEtag: (e) => {
+                etagRef.current = e;
+              },
+            });
+          } else {
+            await itemsService.updateOne(id, changedData);
+          }
         }
 
         // Flush M2M changes via junction collection APIs
@@ -1311,7 +1335,12 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         );
       }
       const detail = err && typeof err === "object" ? (err as { detail?: unknown }).detail : undefined;
-      if (Object.keys(perFieldErrors).length > 0) {
+      const status = err && typeof err === "object" ? (err as { status?: unknown }).status : undefined;
+      if (status === 409 && mode === "edit" && etagRef.current) {
+        // Stale If-Match: keep the user's input and offer a reload.
+        setStale(true);
+        setError(null);
+      } else if (Object.keys(perFieldErrors).length > 0) {
         setFieldErrors(perFieldErrors);
         setError(t.form.errors.validationFailed);
       } else if (typeof detail === "string" && detail.trim()) {
@@ -1321,6 +1350,34 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  // After a 409: read the latest row (and its ETag), make it the baseline and
+  // put the user's edits back over it, so nothing typed is lost.
+  const reloadStale = async () => {
+    if (!id) return;
+    setReloadingStale(true);
+    try {
+      const edits: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(formData)) {
+        if (initialFormData[key] !== value) edits[key] = value;
+      }
+      let etag: string | null = null;
+      const latest = await new ItemsService(collection).readOne(id, fetchedFieldsRef.current, {
+        onEtag: (e) => {
+          etag = e;
+        },
+      });
+      etagRef.current = etag;
+      const baseline = flattenExtras({ ...initialFormData, ...latest }, EXTRAS_COLUMN);
+      setInitialFormData(baseline);
+      setFormData({ ...baseline, ...edits });
+      setStale(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.form.errors.loadFailed);
+    } finally {
+      setReloadingStale(false);
     }
   };
 
@@ -1442,6 +1499,29 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           data-testid="form-error"
         >
           {error}
+        </Alert>
+      )}
+
+      {stale && (
+        <Alert
+          icon={<IconAlertCircle size={16} />}
+          color="yellow"
+          mb="md"
+          data-testid="form-stale"
+        >
+          <Group justify="space-between" gap="sm">
+            <Text size="sm">{t.form.errors.staleItem}</Text>
+            <Button
+              size="xs"
+              variant="light"
+              color="yellow"
+              loading={reloadingStale}
+              onClick={reloadStale}
+              data-testid="form-stale-reload"
+            >
+              {t.form.errors.staleReload}
+            </Button>
+          </Group>
         </Alert>
       )}
 

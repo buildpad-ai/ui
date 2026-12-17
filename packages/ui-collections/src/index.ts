@@ -33,3 +33,6 @@ export type { ContentLayoutProps, BreadcrumbItem } from './ContentLayout';
 
 export { SaveOptions } from './SaveOptions';
 export type { SaveOptionsProps, SaveAction } from './SaveOptions';
+
+export { RevisionHistory, revisionsPath } from './RevisionHistory';
+export type { RevisionHistoryProps, RevisionEntry } from './RevisionHistory';

@@ -150,3 +150,13 @@ describe('apiRequest with no DaaSProvider mounted', () => {
     expect(error.hint).toBeNull();
   });
 });
+
+describe('apiRequest onResponse', () => {
+  it('hands the OK response over so a caller can read its headers', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"data":1}', { status: 200, headers: { ETag: '"e1"' } })));
+    let etag: string | null = null;
+    const { apiRequest } = await import('../src/api-request');
+    await expect(apiRequest('/api/x', { onResponse: (r) => { etag = r.headers.get('etag'); } })).resolves.toEqual({ data: 1 });
+    expect(etag).toBe('"e1"');
+  });
+});

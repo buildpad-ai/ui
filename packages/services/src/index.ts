@@ -25,6 +25,7 @@ export {
   createItemsService,
   type ItemsQuery,
   type ItemsResponse,
+  type ItemVersionOptions,
 } from "./items";
 export {
   PermissionsService,

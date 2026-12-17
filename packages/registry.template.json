@@ -3447,6 +3447,26 @@
       ]
     },
     {
+      "name": "revision-history",
+      "title": "RevisionHistory",
+      "description": "The change history of one item (who, when, action, changed fields) from /api/revisions with its activity; place it on an item page next to CollectionForm. Needs read on daas_revisions and daas_activity.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/RevisionHistory.tsx",
+          "target": "components/ui/revision-history.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
       "name": "save-options",
       "title": "SaveOptions",
       "description": "Dropdown menu for additional save actions (save & stay, save & add new, save as copy, discard)",

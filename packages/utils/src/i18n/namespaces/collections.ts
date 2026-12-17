@@ -141,6 +141,10 @@ export interface CollectionFormTranslations {
     junctionUpdateMissingKey: string;
     /** 'This screen has "extras" fields, but the "{collection}" collection has no "{extrasColumn}" (json) column …' */
     missingExtrasColumn: string;
+    /** 409 on save: the record was changed since it was loaded (optimistic locking) */
+    staleItem: string;
+    /** Button: load the latest record and keep the user's edits over it */
+    staleReload: string;
   };
   emptyState: {
     /** "You don't have permission to create items in {collection}" */
@@ -238,6 +242,17 @@ export interface SaveOptionsTranslations {
   };
 }
 
+export interface RevisionHistoryTranslations {
+  title: string;
+  empty: string;
+  loadFailed: string;
+  retry: string;
+  columns: { when: string; who: string; action: string; changes: string };
+  actions: { create: string; update: string; delete: string };
+  /** A revision whose user is not readable */
+  unknownUser: string;
+}
+
 export interface CollectionsTranslations {
   list: CollectionListTranslations;
   listToolbar: CollectionListToolbarTranslations;
@@ -250,6 +265,7 @@ export interface CollectionsTranslations {
   filterPanel: FilterPanelTranslations;
   navigation: ContentNavigationTranslations;
   saveOptions: SaveOptionsTranslations;
+  revisionHistory: RevisionHistoryTranslations;
 }
 
 export const collectionsDefaults: CollectionsTranslations = {
@@ -352,6 +368,9 @@ export const collectionsDefaults: CollectionsTranslations = {
     errors: {
       loadFailed: 'Failed to load form data',
       saveFailed: 'Failed to save item',
+      staleItem:
+        'Someone else changed this record after you opened it, so your changes were not saved. Reload to get their version; your edits are kept on top of it, then save again.',
+      staleReload: 'Reload and keep my edits',
       deleteFailed: 'Failed to delete item',
       validationFailed: 'Validation failed. Please fix the highlighted fields.',
       permissionsLoadFailed:
@@ -441,8 +460,16 @@ export const collectionsDefaults: CollectionsTranslations = {
       ctrl: 'Ctrl',
     },
   },
+  revisionHistory: {
+    title: 'History',
+    empty: 'No changes recorded yet.',
+    loadFailed: 'The history could not be loaded.',
+    retry: 'Retry',
+    columns: { when: 'When', who: 'Who', action: 'Action', changes: 'Changed fields' },
+    actions: { create: 'Created', update: 'Updated', delete: 'Deleted' },
+    unknownUser: 'Unknown user',
+  },
 };
-
 export const collectionsId: CollectionsTranslations = {
   list: {
     errors: {
@@ -539,6 +566,9 @@ export const collectionsId: CollectionsTranslations = {
     errors: {
       loadFailed: 'Gagal memuat data formulir',
       saveFailed: 'Gagal menyimpan item',
+      staleItem:
+        'Orang lain mengubah data ini setelah Anda membukanya, sehingga perubahan Anda tidak disimpan. Muat ulang untuk mendapatkan versi mereka; suntingan Anda tetap di atasnya, lalu simpan lagi.',
+      staleReload: 'Muat ulang dan pertahankan suntingan saya',
       deleteFailed: 'Gagal menghapus item',
       validationFailed: 'Validasi gagal. Harap perbaiki kolom yang ditandai.',
       permissionsLoadFailed:
@@ -627,5 +657,14 @@ export const collectionsId: CollectionsTranslations = {
     kbd: {
       ctrl: 'Ctrl',
     },
+  },
+  revisionHistory: {
+    title: 'Riwayat',
+    empty: 'Belum ada perubahan yang tercatat.',
+    loadFailed: 'Riwayat tidak dapat dimuat.',
+    retry: 'Coba lagi',
+    columns: { when: 'Waktu', who: 'Oleh', action: 'Aksi', changes: 'Kolom yang diubah' },
+    actions: { create: 'Dibuat', update: 'Diperbarui', delete: 'Dihapus' },
+    unknownUser: 'Pengguna tidak dikenal',
   },
 };

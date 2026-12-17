@@ -300,8 +300,21 @@ const Skeleton = makeComponent("Skeleton");
 const StackComp = makeComponent("Stack");
 const TextComp = makeComponent("Text");
 
+const Loader = makeComponent("Loader");
+const Title = makeComponent("Title");
+const TableComp = Object.assign(makeComponent("Table"), {
+  Thead: makeComponent("Table.Thead"),
+  Tbody: makeComponent("Table.Tbody"),
+  Tr: makeComponent("Table.Tr"),
+  Th: makeComponent("Table.Th"),
+  Td: makeComponent("Table.Td"),
+});
+
 export {
   ActionIcon,
+  Loader,
+  TableComp as Table,
+  Title,
   Alert,
   Badge,
   Button,

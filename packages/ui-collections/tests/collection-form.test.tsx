@@ -1149,7 +1149,7 @@ describe("CollectionForm", () => {
       renderForm({ mode: "edit", id: 1 });
 
       await waitFor(() => {
-        expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array));
+        expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array), expect.anything());
       });
 
       await waitFor(() => {
@@ -1179,6 +1179,51 @@ describe("CollectionForm", () => {
       await waitFor(() => {
         expect(mockItemsUpdateOne).toHaveBeenCalled();
       });
+    });
+  });
+
+  describe("optimistic locking (FB-08)", () => {
+    const withEtag = (etag: string, item: Record<string, unknown>) =>
+      async (_id: unknown, _fields: unknown, opts?: { onEtag?: (e: string | null) => void }) => {
+        opts?.onEtag?.(etag);
+        return item;
+      };
+
+    it("sends the loaded ETag as If-Match, and on 409 keeps the edits and reloads on request", async () => {
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old", body: "Body" }));
+      mockItemsUpdateOne.mockRejectedValueOnce(
+        Object.assign(new Error("API error: 409 - VERSION_CONFLICT"), { status: 409 }),
+      );
+      renderForm({ mode: "edit", id: 1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Mine" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      await waitFor(() => expect(screen.getByTestId("form-stale")).toBeInTheDocument());
+      expect(mockItemsUpdateOne.mock.calls[0][2]).toMatchObject({ ifMatch: '"v1"' });
+      expect(screen.getByTestId("field-title")).toHaveValue("Mine");
+
+      // Someone else changed the body; reload keeps my title over their row.
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v2"', { id: 1, title: "Old", body: "Theirs" }));
+      fireEvent.click(screen.getByTestId("form-stale-reload"));
+      await waitFor(() => expect(screen.queryByTestId("form-stale")).toBeNull());
+      expect(screen.getByTestId("field-title")).toHaveValue("Mine");
+      expect(screen.getByTestId("field-body")).toHaveValue("Theirs");
+
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalledTimes(2));
+      expect(mockItemsUpdateOne.mock.calls[1]).toEqual([1, { title: "Mine" }, expect.objectContaining({ ifMatch: '"v2"' })]);
+    });
+
+    it("sends no If-Match when the backend gave no ETag (as before)", async () => {
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Old", body: "Body" });
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      renderForm({ mode: "edit", id: 1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "X" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalledWith(1, { title: "X" }));
     });
   });
 
@@ -1990,10 +2035,10 @@ describe("superseded loads", () => {
       mockItemsReadOne.mockImplementation((id: number) => (id === 1 ? first.promise : second.promise));
 
       const { rerender } = render(<CollectionForm collection="posts" mode="edit" id={1} />, { wrapper });
-      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array)));
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array), expect.anything()));
 
       rerender(<CollectionForm collection="posts" mode="edit" id={2} />);
-      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array)));
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array), expect.anything()));
 
       second.resolve({ id: 2, title: "Second", body: "" });
       await waitFor(() => expect(title()).toBe("Second"));
@@ -2014,7 +2059,7 @@ describe("superseded loads", () => {
 
       // Item 2 is opened and, before it has loaded, item 1 again.
       rerender(<CollectionForm collection="posts" mode="edit" id={2} />);
-      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array)));
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array), expect.anything()));
       rerender(<CollectionForm collection="posts" mode="edit" id={1} />);
 
       second.resolve({ id: 2, title: "Second", body: "" });

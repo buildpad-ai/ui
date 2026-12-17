@@ -13,6 +13,8 @@ import { buildApiUrl, getApiHeadersAsync, getGlobalDaaSConfig, type DaaSConfig }
 export interface ApiRequestOptions extends RequestInit {
   /** Optional DaaS config override */
   daasConfig?: DaaSConfig | null;
+  /** Called with the OK response before its body is read (e.g. to read `ETag`). */
+  onResponse?: (response: Response) => void;
 }
 
 /**
@@ -94,7 +96,7 @@ export async function apiRequest<T = unknown>(
   path: string,
   options: ApiRequestOptions = {}
 ): Promise<T> {
-  const { daasConfig, ...fetchOptions } = options;
+  const { daasConfig, onResponse, ...fetchOptions } = options;
 
   // Build full DaaS URL from path (e.g. /api/items/orders → https://daas.example.com/api/items/orders)
   const url = buildApiUrl(path, daasConfig);
@@ -138,6 +140,8 @@ export async function apiRequest<T = unknown>(
     }
     throw apiError;
   }
+
+  onResponse?.(response);
 
   // Handle 204 No Content (e.g. DELETE responses)
   if (response.status === 204 || response.headers.get('content-length') === '0') {
