@@ -27,6 +27,9 @@ export async function forwardToEngine(
     const headers = await getAuthHeaders();
     const resourceUri = request.headers.get('x-resource-uri');
     if (resourceUri) headers['X-Resource-Uri'] = resourceUri;
+    // Optimistic locking: the Engine answers 409 when If-Match is stale.
+    const ifMatch = request.headers.get('if-match');
+    if (ifMatch) headers['If-Match'] = ifMatch;
 
     const method = request.method;
     let body: BodyInit | undefined;
@@ -53,11 +56,14 @@ export async function forwardToEngine(
 
     if (response.status === 204) return new NextResponse(null, { status: 204 });
     // As bytes, so a binary answer (a file, an export) reaches the browser intact.
+    const outHeaders: Record<string, string> = {
+      'Content-Type': response.headers.get('content-type') ?? 'application/json',
+    };
+    const etag = response.headers.get('etag');
+    if (etag) outHeaders['ETag'] = etag;
     return new NextResponse(await response.arrayBuffer(), {
       status: response.status,
-      headers: {
-        'Content-Type': response.headers.get('content-type') ?? 'application/json',
-      },
+      headers: outHeaders,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'The Engine could not be reached';

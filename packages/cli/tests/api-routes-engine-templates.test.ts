@@ -393,3 +393,42 @@ describe('Engine-only proxy routes', () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe('SG Enable proxy fixes', () => {
+  test('the catch-all keeps ":" raw in a form:<key> segment (FB-11)', async () => {
+    const { POST } = await import('../templates/api/daas-catch-all-engine-route');
+    await POST(request('/api/x', { method: 'POST', body: '{}' }), params({ path: ['permissions', 'sets', 'form:applicant intake'] }));
+    expect(calls[0].url).toBe('https://engine.test/api/permissions/sets/form:applicant%20intake');
+  });
+
+  test('the item route passes If-Match on and the ETag back (FB-08)', async () => {
+    answer = () => Response.json({ errors: [{ message: 'stale' }] }, { status: 409, headers: { ETag: '"r7"' } });
+    const { PATCH } = await import('../templates/api/daas-items-id-route');
+    const res = await PATCH(
+      request('/api/items/apps/1', { method: 'PATCH', headers: { 'content-type': 'application/json', 'if-match': '"r6"' }, body: '{"a":1}' }),
+      params({ collection: 'apps', id: '1' }),
+    );
+    expect(calls[0].headers['If-Match']).toBe('"r6"');
+    expect(res.status).toBe(409);
+    expect(res.headers.get('etag')).toBe('"r7"');
+  });
+
+  test('forwardToEngine passes If-Match on and the ETag back (FB-08)', async () => {
+    answer = () => Response.json({ data: {} }, { headers: { ETag: '"r2"' } });
+    const { forwardToEngine } = await import('../templates/lib/api-forward');
+    const res = await forwardToEngine(request('/api/x', { method: 'PATCH', headers: { 'if-match': '"r1"' }, body: '{}' }), '/api/x');
+    expect(calls[0].headers['If-Match']).toBe('"r1"');
+    expect(res.headers.get('etag')).toBe('"r2"');
+  });
+
+  test('the collection route accepts PATCH with its body (FB-15)', async () => {
+    const mod = await import('../templates/api/daas-collections-id-route');
+    expect(typeof (mod as Record<string, unknown>).PATCH).toBe('function');
+    const res = await (mod as unknown as { PATCH: typeof mod.GET }).PATCH(
+      request('/api/collections/fb_form_versions', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: '{"meta":{"config_collection":true}}' }),
+      params({ collection: 'fb_form_versions' }),
+    );
+    expect(res.status).toBe(200);
+    expect(calls[0]).toMatchObject({ method: 'PATCH', url: 'https://engine.test/api/collections/fb_form_versions', body: '{"meta":{"config_collection":true}}' });
+  });
+});
