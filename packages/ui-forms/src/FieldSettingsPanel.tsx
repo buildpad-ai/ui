@@ -27,6 +27,7 @@ import {
   Divider,
   NumberInput,
   SegmentedControl,
+  Select,
   Stack,
   Switch,
   Text,
@@ -230,6 +231,24 @@ export function FieldSettingsPanel({
                 setLimits({ max_files: typeof v === 'number' && v > 0 ? Math.floor(v) : undefined })
               }
               data-testid="settings-file-max-files"
+            />
+          )}
+          {iface === 'files' && (
+            <Select
+              size="xs"
+              label={s.fileLimits.library.label}
+              description={s.fileLimits.library.description}
+              data={[
+                { value: 'all', label: s.fileLimits.library.all },
+                { value: 'related', label: s.fileLimits.library.related },
+                { value: 'none', label: s.fileLimits.library.none },
+              ]}
+              value={limits.library ?? 'all'}
+              allowDeselect={false}
+              onChange={(v) =>
+                setLimits({ library: v === 'related' || v === 'none' ? v : undefined })
+              }
+              data-testid="settings-file-library"
             />
           )}
         </Stack>

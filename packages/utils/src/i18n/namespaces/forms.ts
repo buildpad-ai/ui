@@ -175,6 +175,7 @@ export interface FormsTranslations {
       accept: { label: string; description: string };
       maxSize: { label: string; description: string };
       maxFiles: { label: string; description: string };
+      library: { label: string; description: string; all: string; related: string; none: string };
     };
   };
   formBuilder: {
@@ -537,6 +538,13 @@ export const formsDefaults: FormsTranslations = {
       accept: { label: 'Allowed types', description: 'MIME types or extensions, comma-separated (image/*, .pdf). Empty allows any type.' },
       maxSize: { label: 'Max size (MB)', description: 'Largest file accepted. Empty means no limit.' },
       maxFiles: { label: 'Max files', description: 'Most files the field holds. Empty means no limit.' },
+      library: {
+        label: 'Add existing',
+        description: 'Which existing files the user may attach.',
+        all: 'Whole file library',
+        related: "Only the user's own files and files on records they can read",
+        none: 'Off (upload only)',
+      },
     },
   },
   formBuilder: {
@@ -915,6 +923,13 @@ export const formsId: FormsTranslations = {
       accept: { label: 'Tipe yang diizinkan', description: 'Tipe MIME atau ekstensi, dipisah koma (image/*, .pdf). Kosong mengizinkan semua tipe.' },
       maxSize: { label: 'Ukuran maks. (MB)', description: 'Berkas terbesar yang diterima. Kosong berarti tanpa batas.' },
       maxFiles: { label: 'Jumlah berkas maks.', description: 'Jumlah berkas terbanyak pada kolom ini. Kosong berarti tanpa batas.' },
+      library: {
+        label: 'Tambah yang ada',
+        description: 'Berkas yang sudah ada yang boleh dilampirkan pengguna.',
+        all: 'Seluruh pustaka berkas',
+        related: 'Hanya berkas milik pengguna dan berkas pada data yang dapat dibacanya',
+        none: 'Nonaktif (hanya unggah)',
+      },
     },
   },
   formBuilder: {

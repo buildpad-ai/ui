@@ -556,6 +556,7 @@ function getExplicitInterface(
           enableSelect: options?.enableSelect !== false,
           letterbox: options?.letterbox === true,
           preset: options?.preset as string,
+          maxSize: options?.maxSize as number | undefined,
         },
       };
 
@@ -569,6 +570,11 @@ function getExplicitInterface(
         props: {
           folder: options?.folder as string,
           accept: options?.accept as string,
+          // File limits (FB-04): the size and count were dropped here, so
+          // the interface never saw them and any size uploaded.
+          maxSize: options?.maxSize as number | undefined,
+          maxFiles: options?.maxFiles as number | undefined,
+          libraryScope: options?.libraryScope as 'all' | 'related' | undefined,
           limit: options?.limit as number,
           enableCreate: options?.enableCreate !== false,
           enableSelect: options?.enableSelect !== false,

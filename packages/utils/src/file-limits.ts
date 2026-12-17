@@ -21,6 +21,10 @@ export interface FileLimitOptions {
   accept?: string;
   maxSize?: number;
   maxFiles?: number;
+  /** `'related'`: Add Existing offers only the user's own / related files. */
+  libraryScope?: 'all' | 'related';
+  /** `false` hides Add Existing (`library: 'none'`). */
+  enableSelect?: boolean;
 }
 
 /** A file as far as the check needs it (a browser `File` fits). */
@@ -55,6 +59,8 @@ export function fileLimitsToOptions(limits: FormFileLimits | null | undefined): 
   if (size) out.maxSize = size;
   const count = positive(limits.max_files);
   if (count) out.maxFiles = Math.floor(count);
+  if (limits.library === 'related') out.libraryScope = 'related';
+  if (limits.library === 'none') out.enableSelect = false;
   return out;
 }
 

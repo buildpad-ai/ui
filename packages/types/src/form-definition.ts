@@ -151,6 +151,12 @@ export interface FormFileLimits {
   max_size?: number;
   /** Most files the field holds (a `files` field; a `file` field holds one). */
   max_files?: number;
+  /**
+   * What "Add Existing" offers: `'all'` (default) the file library,
+   * `'related'` only files the user uploaded or that are attached to records
+   * of this field they can read, `'none'` no Add Existing at all.
+   */
+  library?: 'all' | 'related' | 'none';
 }
 
 /** Value types a repeating group's child field can hold. */

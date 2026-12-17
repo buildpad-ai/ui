@@ -54,6 +54,12 @@ export interface FilesProps {
   maxSize?: number;
   /** Most files the field holds. Once reached, adding is turned off; extra files are refused before upload. */
   maxFiles?: number;
+  /**
+   * What "Add Existing" offers. `'all'` (default): the file library.
+   * `'related'`: only files the user uploaded, plus files attached (through
+   * `junctionConfig`) to records the user can read — no library browse.
+   */
+  libraryScope?: 'all' | 'related';
   collection?: string;
   field?: string;
   /** Primary key of the parent item - used to fetch junction table data for M2M */
@@ -83,6 +89,7 @@ export const Files: React.FC<FilesProps> = ({
   accept,
   maxSize,
   maxFiles,
+  libraryScope = 'all',
   collection,
   field,
   primaryKey,
@@ -491,16 +498,51 @@ export const Files: React.FC<FilesProps> = ({
     setLibraryOpen(true);
   }, []);
 
+  // `libraryScope="related"`: the files the user uploaded, or that are
+  // attached to records of this field the user can read (the junction rows
+  // they may read). Worked out once per opening of the picker; a failure is
+  // shown in the picker, never widened to the whole library.
+  const relatedFilterRef = useRef<Promise<Record<string, unknown>> | null>(null);
+  useEffect(() => {
+    if (libraryOpen) relatedFilterRef.current = null;
+  }, [libraryOpen]);
+  const relatedFilter = useCallback(() => {
+    relatedFilterRef.current ??= (async () => {
+      const me = await daasAPI.getMe({ fields: ['id'] });
+      const or: Record<string, unknown>[] = [{ uploaded_by: { _eq: me.id } }];
+      if (junctionConfig) {
+        const rows = await daasAPI.getItems<Record<string, unknown>>(junctionConfig.junctionCollection, {
+          fields: [junctionConfig.junctionFieldRelated],
+          limit: -1,
+        });
+        const ids = [
+          ...new Set(
+            rows.map((row) => extractFileId(row[junctionConfig.junctionFieldRelated])).filter((id): id is string => !!id),
+          ),
+        ];
+        if (ids.length > 0) or.push({ id: { _in: ids } });
+      }
+      return { _or: or };
+    })();
+    const pending = relatedFilterRef.current;
+    // A failed lookup is retried on the next page request.
+    pending.catch(() => {
+      if (relatedFilterRef.current === pending) relatedFilterRef.current = null;
+    });
+    return pending;
+  }, [junctionConfig, extractFileId]);
+
   // Page fetcher handed to the shared picker.
   const handleFetchLibraryFiles = useCallback(
-    (params: { page: number; limit: number; search: string; folder?: string }) =>
+    async (params: { page: number; limit: number; search: string; folder?: string }) =>
       fetchFiles({
         page: params.page,
         limit: params.limit,
         search: params.search,
         folder: params.folder,
+        ...(libraryScope === 'related' ? { filter: await relatedFilter() } : {}),
       }),
-    [fetchFiles]
+    [fetchFiles, libraryScope, relatedFilter]
   );
 
   // Folder browsing for the picker.
@@ -674,7 +716,8 @@ export const Files: React.FC<FilesProps> = ({
         onSelect={handleSelectFromLibrary}
         folder={folder}
         onFetchFiles={handleFetchLibraryFiles}
-        onFetchFolders={handleFetchLibraryFolders}
+        // No folder browsing over a scoped list.
+        onFetchFolders={libraryScope === 'related' ? undefined : handleFetchLibraryFolders}
       />
     </Stack>
   );

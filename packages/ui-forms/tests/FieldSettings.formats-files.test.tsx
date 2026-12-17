@@ -63,6 +63,12 @@ describe('FieldSettingsPanel: file limits', () => {
     expect(onChange).toHaveBeenLastCalledWith({ file_limits: undefined });
   });
 
+  it('sets what Add Existing offers (FB-04)', () => {
+    const onChange = vi.fn();
+    wrap(<FieldSettingsPanel schemaField={filesField} config={{ field: 'docs' }} fields={[]} onChange={onChange} />);
+    expect(screen.getByTestId('settings-file-library')).toBeTruthy();
+  });
+
   it('shows no file limits for other fields', () => {
     const text = { collection: 'c', field: 't', type: 'string', meta: { interface: 'input' } } as unknown as Field;
     wrap(<FieldSettingsPanel schemaField={text} config={{ field: 't' }} fields={[]} onChange={vi.fn()} />);
