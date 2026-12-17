@@ -12,6 +12,7 @@ import type {
 } from '@buildpad/types';
 import {
   checkPublishable,
+  DEFAULT_FORM_STAMP_FIELDS,
   DEFAULT_FORM_VERSIONS_COLLECTION,
   formKeyOf,
   nextVersionNumber,
@@ -371,6 +372,11 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
     (params: PublishFormParams) =>
       run(async () => {
         const { draft, schema } = params;
+        // The submission stamp, when the target collection has it, stays
+        // readable so a non-admin loads the version the record was filled on.
+        const stampReadFields = Object.values(DEFAULT_FORM_STAMP_FIELDS).filter((f) =>
+          schema.some((s) => s.field === f),
+        );
         if (draft.id == null) throw new Error('Save the form before publishing it');
         const existing = await readAll(draft.id);
         const previous = existing[0]?.definition ?? null;
@@ -410,6 +416,7 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
               ],
               existing: existingRows,
               primaryKey: params.primaryKey,
+              readFields: stampReadFields,
             });
           } else {
             setKey = null;
@@ -420,6 +427,7 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
               managed,
               existing: existingRows,
               primaryKey: params.primaryKey,
+              readFields: stampReadFields,
             });
             managed = await applyStatePermissionPlan(plan, { managed, onCreated: persist });
             await persist(managed);

@@ -202,16 +202,22 @@ function grantsByPolicy(
   return out;
 }
 
-/** The fields a generated rule covers: the primary key, the state column, the form's columns and `extras` when used. */
+/**
+ * The fields a generated rule covers: the primary key, the state column, the
+ * form's columns and `extras` when used. A read rule also covers `readFields`
+ * (e.g. the `fb_form_key` / `fb_form_version` stamp, so a non-admin's form
+ * renders the version the record was filled on, not the draft).
+ */
 export function statePermissionFields(
   def: Pick<FormDefinition, 'sections'>,
-  options: { primaryKey?: string; statusField: string; includeExtras?: boolean },
+  options: { primaryKey?: string; statusField: string; includeExtras?: boolean; readFields?: string[] },
   action: 'read' | 'update',
 ): string[] {
   const set = new Set<string>();
   if (action === 'read') {
     set.add(options.primaryKey ?? 'id');
     set.add(options.statusField);
+    for (const f of options.readFields ?? []) set.add(f);
   }
   for (const f of columnFieldsOf(def)) set.add(f);
   const usesExtras = (def.sections ?? []).some((s) =>
@@ -240,6 +246,8 @@ export function planStatePermissions(args: {
   /** All existing permission rows of `collection` (any policy). */
   existing: Array<Pick<Permission, 'id' | 'policy' | 'action' | 'collection'>>;
   primaryKey?: string;
+  /** Extra fields every generated read rule covers (see `statePermissionFields`). */
+  readFields?: string[];
 }): StatePermissionPlan {
   const { collection, definition, managed, existing } = args;
   const statusField = definition.workflow?.status_field || DEFAULT_FORM_STATUS_FIELD;
@@ -272,7 +280,7 @@ export function planStatePermissions(args: {
         collection,
         action,
         permissions: { [statusField]: { _in: states } },
-        fields: statePermissionFields(definition, { primaryKey: args.primaryKey, statusField }, action),
+        fields: statePermissionFields(definition, { primaryKey: args.primaryKey, statusField, readFields: args.readFields }, action),
       };
       if (mine) plan.update.push({ id: mine.id, ...row });
       else plan.create.push(row);
