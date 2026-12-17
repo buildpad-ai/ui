@@ -16,6 +16,8 @@ describe('useAuth', () => {
   it.each([
     ['', '/api/users/me'],
     ['https://engine.test/', 'https://engine.test/api/users/me'],
+    ['https://daas.test/api', 'https://daas.test/api/users/me'],
+    ['https://daas.test/api/', 'https://daas.test/api/users/me'],
   ])('with url %j fetches %s', async (url, expected) => {
     ctx.value = { isDirectMode: true, config: { url, token: null } };
     const fetchMock = vi.fn(async () => Response.json({ data: { id: 'u1' } }));

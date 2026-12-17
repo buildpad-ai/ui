@@ -118,9 +118,11 @@ export function useAuth(options: UseAuthOptions = {}): UseAuthReturn {
   const buildUrl = useCallback((path: string): string => {
     if (daasContext?.isDirectMode && daasContext.config) {
       const baseUrl = daasContext.config.url.replace(/\/$/, '');
-      const cleanPath = path.startsWith('/') ? path : `/${path}`;
+      let cleanPath = path.startsWith('/') ? path : `/${path}`;
       // The backend serves /api/... (as apiRequest calls it); stripping /api
       // sent a same-origin Engine app (url "") to the page route /users/me.
+      // A url that already ends in /api must not get a second one.
+      if (/\/api$/.test(baseUrl) && /^\/api(\/|$)/.test(cleanPath)) cleanPath = cleanPath.slice(4);
       return `${baseUrl}${cleanPath}`;
     }
     return path;
