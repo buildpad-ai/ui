@@ -664,6 +664,42 @@ describe("CollectionForm", () => {
     });
   });
 
+  describe("files junction from the relation metadata", () => {
+    it("finds a junction with any name from /api/relations", async () => {
+      mockFieldsReadAll.mockResolvedValue([
+        { field: "title", type: "string", meta: { interface: "input", sort: 1 } },
+        { field: "documents", type: "alias", meta: { interface: "files", special: ["files"], sort: 2 } },
+      ]);
+      vi.mocked(apiRequest).mockImplementation(async (path: string) =>
+        path === "/api/relations"
+          ? {
+              data: [
+                { collection: "case_docs", field: "case_ref", related_collection: "posts", meta: { one_collection: "posts", one_field: "documents", junction_field: "doc" } },
+                { collection: "case_docs", field: "doc", related_collection: "daas_files", meta: { one_field: null, junction_field: "case_ref" } },
+              ],
+            }
+          : ({} as never),
+      );
+      mockItemsCreateOne.mockResolvedValueOnce({ id: 5 });
+      mockJunctionReadByQuery.mockResolvedValue({ data: [] });
+
+      renderForm({ mode: "create" });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toBeInTheDocument();
+      });
+      fireEvent.change(screen.getByTestId("json-documents"), { target: { value: '["f1"]' } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      await waitFor(() => {
+        expect(mockJunctionCreateOne).toHaveBeenCalledWith("case_docs", { case_ref: 5, doc: "f1" });
+      });
+      const { VForm } = await import("@buildpad/ui-form");
+      const fields = vi.mocked(VForm).mock.lastCall?.[0].fields as Array<{ field: string; meta?: { options?: Record<string, unknown> } }>;
+      expect(fields.find((f) => f.field === "documents")?.meta?.options).toMatchObject({ junction_collection: "case_docs" });
+      vi.mocked(apiRequest).mockReset();
+    });
+  });
+
   describe("a user field named sort", () => {
     it("renders it like any other field", async () => {
       mockFieldsReadAll.mockResolvedValue([

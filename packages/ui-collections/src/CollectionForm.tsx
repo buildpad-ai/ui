@@ -278,6 +278,44 @@ function filesJunctionOf(collection: string, field: Field): FilesJunctionInfo {
   };
 }
 
+/** A relation row of `/api/relations`, as far as the junction lookup reads it. */
+interface RelationRow {
+  collection: string;
+  field: string;
+  related_collection: string | null;
+  meta: { one_field?: string | null; one_collection?: string | null; junction_field?: string | null } | null;
+}
+
+/**
+ * The junction of a `files` field from the relation metadata: the relation
+ * whose `one_collection.one_field` is this field. Null when there is none
+ * (then the options or the `<collection>_daas_files` convention apply).
+ * Exported for tests.
+ */
+export function filesJunctionFromRelations(
+  relations: RelationRow[],
+  collection: string,
+  field: string,
+): FilesJunctionInfo | null {
+  const rel = relations.find(
+    (r) =>
+      r.meta?.junction_field &&
+      r.meta.one_field === field &&
+      (r.meta.one_collection === collection || r.related_collection === collection),
+  );
+  if (!rel?.meta?.junction_field) return null;
+  return {
+    junctionCollection: rel.collection,
+    junctionFieldCurrent: rel.field,
+    junctionFieldRelated: rel.meta.junction_field,
+  };
+}
+
+function isFilesField(f: Field): boolean {
+  const special = f.meta?.special;
+  return f.meta?.interface === "files" || (Array.isArray(special) && special.includes("files"));
+}
+
 /** A file's id from a files value entry or a junction FK (an id, or an object with one). */
 function fileIdOf(value: unknown): string | null {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -653,6 +691,40 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         // Applied last so it cannot bypass read/write permission filtering.
         if (stableDefinition) {
           editableFields = buildFieldsFromDefinition(editableFields, stableDefinition);
+        }
+
+        // A files field whose options do not name its junction: read it from
+        // the relation metadata, so a junction not called
+        // `<collection>_daas_files` still loads and saves its attachments
+        // (the form's save and the files interface both read these options).
+        const unresolvedFiles = editableFields.filter(
+          (f) => isFilesField(f) && !(f.meta?.options as Record<string, unknown> | null | undefined)?.junction_collection,
+        );
+        if (unresolvedFiles.length > 0) {
+          try {
+            const relResp = await apiRequest<{ data?: RelationRow[] }>("/api/relations");
+            if (cancelled) return;
+            const relations = relResp?.data ?? [];
+            editableFields = editableFields.map((f) => {
+              if (!unresolvedFiles.includes(f)) return f;
+              const j = filesJunctionFromRelations(relations, collection, f.field);
+              if (!j) return f;
+              return {
+                ...f,
+                meta: {
+                  ...f.meta!,
+                  options: {
+                    ...((f.meta?.options as Record<string, unknown> | null) ?? {}),
+                    junction_collection: j.junctionCollection,
+                    junction_field_current: j.junctionFieldCurrent,
+                    junction_field_related: j.junctionFieldRelated,
+                  },
+                },
+              };
+            });
+          } catch {
+            // Non-fatal: the naming convention applies.
+          }
         }
 
         setFields(editableFields);
