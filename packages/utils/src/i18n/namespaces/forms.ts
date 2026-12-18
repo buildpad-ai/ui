@@ -303,6 +303,8 @@ export interface FormsTranslations {
     };
     /** {time} — small indicator next to Save draft */
     draftSavedAt: string;
+    /** Notice at the top of a form filled from the user's saved draft (FB-06) */
+    draftRestored: string;
     problems: {
       /** {field} */
       missing: string;
@@ -699,6 +701,7 @@ export const formsDefaults: FormsTranslations = {
       draftRemoveFailed: { title: 'The draft could not be removed after submitting' },
     },
     draftSavedAt: 'Draft saved {time}',
+    draftRestored: 'Your saved draft from {time} has been restored. Continue where you left off.',
     problems: {
       missing: 'Column "{field}" does not exist in the collection.',
       typeChanged: 'Column "{field}" is {actual}; the last version recorded {expected}.',
@@ -1092,6 +1095,7 @@ export const formsId: FormsTranslations = {
       draftRemoveFailed: { title: 'Draf tidak dapat dihapus setelah dikirim' },
     },
     draftSavedAt: 'Draf disimpan {time}',
+    draftRestored: 'Draf tersimpan Anda dari {time} telah dipulihkan. Lanjutkan dari bagian terakhir.',
     problems: {
       missing: 'Kolom "{field}" tidak ada di koleksi.',
       typeChanged: 'Kolom "{field}" bertipe {actual}; versi terakhir mencatat {expected}.',

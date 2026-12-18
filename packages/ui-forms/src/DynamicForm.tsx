@@ -227,6 +227,8 @@ export function DynamicForm({
   const [error, setError] = useState<string | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  // The "draft restored" notice at the top, until the user closes it.
+  const [restoredDismissed, setRestoredDismissed] = useState(false);
   const valuesRef = useRef<Record<string, unknown>>({});
   const draftIdRef = useRef<string | undefined>(undefined);
   const isCreate = itemId == null;
@@ -555,6 +557,20 @@ export function DynamicForm({
           data-testid="dynamic-form-readonly-note"
         >
           {readOnlyNote}
+        </Alert>
+      )}
+      {resolved.draft && !restoredDismissed && !viewOnly && (
+        <Alert
+          icon={<IconDeviceFloppy size={16} />}
+          color="blue"
+          variant="light"
+          withCloseButton
+          onClose={() => setRestoredDismissed(true)}
+          data-testid="dynamic-form-draft-restored"
+        >
+          {interpolate(t.formVersions.draftRestored, {
+            time: resolved.draft.date_updated ? new Date(resolved.draft.date_updated).toLocaleString() : '',
+          })}
         </Alert>
       )}
       {resolved.draftError && (

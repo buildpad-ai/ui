@@ -153,6 +153,16 @@ describe('DynamicForm versions', () => {
       fb_form_version: 1,
     });
     await waitFor(() => expect(screen.getByTestId('dynamic-form-save-draft')).toBeTruthy());
+    // Said at the top, so the user of a long form knows it is their draft.
+    const notice = screen.getByTestId('dynamic-form-draft-restored');
+    expect(notice.textContent).toMatch(/draft .* restored/i);
+    expect(screen.getByTestId('dynamic-form').firstElementChild).toBe(notice);
+  });
+
+  it('has no restored notice without a saved draft', async () => {
+    renderForm({ enableDrafts: true });
+    await screen.findByTestId('collection-form');
+    expect(screen.queryByTestId('dynamic-form-draft-restored')).toBeNull();
   });
 
   it('shows a draft load error instead of swallowing it, and still renders the form (FB-06)', async () => {
