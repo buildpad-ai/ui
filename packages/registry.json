@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T02:44:24.360Z",
+  "generatedAt": "2026-12-18T02:50:10.131Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -341,7 +341,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "032963a2e8bc8d44ba9d35f62193a680c915ee2eff61b1366ea600097f3d39ab"
+          "sourceSha256": "05cbf03a8fd4b0f6d302b0ce5388db0253ad36e3c729433374f4755f0bad2c4e"
         },
         {
           "source": "utils/src/i18n/namespaces/forms-integrations.ts",
@@ -416,7 +416,7 @@
         {
           "source": "utils/src/i18n/namespaces/interfaces/input.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/input.ts",
-          "sourceSha256": "2bdd9754b1f99f6c927c4e68a554fb1a286b1f342e190f738e2a50dc29a19d62"
+          "sourceSha256": "41e751e6d15ea78163cb9f770afa0bf05f916b94caccb76532bce5ed49ee9d01"
         },
         {
           "source": "utils/src/i18n/namespaces/interfaces/input-block-editor.ts",
@@ -1613,7 +1613,7 @@
     },
     "workflows-routes": {
       "name": "workflows-routes",
-      "description": "Workflow administration module pages — /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id] (definitions list + editor, assignments list + form, read-only instances list + detail). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
+      "description": "Workflow administration module pages — /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id], /workflow-inbox, /workflow-inbox/[id] (definitions list + editor, assignments list + form, read-only instances list + detail, and the inbox with filters and bulk reassign; claim/release on the instance page use the session user). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
       "files": [
         {
           "source": "cli/templates/app/workflows/page.tsx",
@@ -1644,6 +1644,16 @@
           "source": "cli/templates/app/workflow-instances/[id]/page.tsx",
           "target": "app/[lang]/(authenticated)/workflow-instances/[id]/page.tsx",
           "sourceSha256": "5de9068290ca39967e1986c137049969ff33e244705cc6a9b11c513f3fcb5a85"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/page.tsx",
+          "sourceSha256": "9d35f4aaf7b9fa82eda0b66a82e586c802944c4daa0842fcf5f7abf04b923c3d"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/[id]/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/[id]/page.tsx",
+          "sourceSha256": "238a4d7ff3aa2efc5781784a12452c33b1792c6cefae5ea106cb4176c3e7ce7c"
         }
       ],
       "internalDependencies": [
@@ -1681,7 +1691,7 @@
       ],
       "sourcePackage": "@buildpad/cli",
       "version": "3.12.0",
-      "lastChangedIn": "3.2.0"
+      "lastChangedIn": "3.12.0"
     },
     "cron-routes": {
       "name": "cron-routes",
@@ -2102,7 +2112,7 @@
         {
           "source": "ui-interfaces/src/input/Input.tsx",
           "target": "components/ui/input.tsx",
-          "sourceSha256": "b33aa6d9d387961b9c3e5bdce340b152e77c1363e031e49c6d0b97cef6bbacba"
+          "sourceSha256": "6a91909543d2ecd15a381015e35a3038e5fd8fa34be7aba892489facdffaaea5"
         }
       ],
       "dependencies": [
@@ -2134,7 +2144,7 @@
       },
       "sourcePackage": "@buildpad/ui-interfaces",
       "version": "3.12.0",
-      "lastChangedIn": "2.4.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "textarea",
@@ -3905,7 +3915,7 @@
         {
           "source": "ui-collections/src/CollectionForm.tsx",
           "target": "components/ui/collection-form.tsx",
-          "sourceSha256": "a55af19d194b76ad90d67de7bc72300f501df91422d2d6a7f4eaefc2539f86f9"
+          "sourceSha256": "b67f89c113fc5540878a65c3f6b7a2bbd79f036eca1fca42135ad7c6678fff42"
         },
         {
           "source": "ui-collections/src/extras-storage.ts",
@@ -4633,7 +4643,7 @@
         {
           "source": "ui-forms/src/FieldSettingsPanel.tsx",
           "target": "components/ui/form-builder/field-settings-panel.tsx",
-          "sourceSha256": "00b8ad624d8c16a3d381e6f99c3c999beb377b570e14059c99f1893c82e98928"
+          "sourceSha256": "fb1e074e4e9b5896944b625044e0aef0efa0499fc3c3fb724ee899e02ba32cf7"
         },
         {
           "source": "ui-forms/src/ConditionsEditor.tsx",
@@ -4819,7 +4829,7 @@
         {
           "source": "ui-workflows/src/WorkflowInstanceDetail.tsx",
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx",
-          "sourceSha256": "b32e95816580e5c510acb80d1252d60ebf47ef57cebff817ecee01ed2df09431"
+          "sourceSha256": "4ca977e898108c342b3adb6644c907b8b6f1dd8674a90c46540c786036ff0bb9"
         },
         {
           "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
@@ -4839,7 +4849,12 @@
         {
           "source": "ui-workflows/src/WorkflowInbox.tsx",
           "target": "components/ui/workflow-management/workflow-inbox.tsx",
-          "sourceSha256": "cef6c4ad7d06c441eff1c0ffd0c52d9ac4c3d69c8fbf27d188309ee1a79cb7f8"
+          "sourceSha256": "5dd327bb64d7162042e925cfb0396535ecf016063c35a3b35c0d5470a957fb60"
+        },
+        {
+          "source": "ui-workflows/src/useSessionUserId.ts",
+          "target": "components/ui/workflow-management/use-session-user-id.ts",
+          "sourceSha256": "528095a074d5a88fab1fd90c2b2747685f2f2dd376733623f9b00489cebda773"
         },
         {
           "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",

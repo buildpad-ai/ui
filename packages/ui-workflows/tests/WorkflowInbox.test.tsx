@@ -15,6 +15,8 @@ const m = vi.hoisted(() => ({
   reassignInstances: vi.fn(),
   fetchUsers: vi.fn(),
   fetchAllDefinitions: vi.fn(),
+  fetchAssignments: vi.fn(),
+  sessionUser: null as { id: string } | null,
 }));
 
 vi.mock('@buildpad/hooks', async (orig) => ({
@@ -27,6 +29,12 @@ vi.mock('@buildpad/hooks', async (orig) => ({
   }),
   useUsers: () => ({ fetchUsers: m.fetchUsers }),
   useWorkflowDefinitions: () => ({ fetchAllDefinitions: m.fetchAllDefinitions }),
+  useWorkflowAssignments: () => ({ fetchAssignments: m.fetchAssignments }),
+}));
+
+vi.mock('@buildpad/services', async (orig) => ({
+  ...(await orig<typeof import('@buildpad/services')>()),
+  useDaaSContextOptional: () => (m.sessionUser ? { user: m.sessionUser } : null),
 }));
 
 const row = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -53,8 +61,17 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.fetchInbox.mockResolvedValue({ items: [row('1'), row('2')], total: 2, totalPages: 1 });
   m.fetchUsers.mockResolvedValue({ users: [{ id: 'u-b', email: 'b@x.test' }] });
-  m.fetchAllDefinitions.mockResolvedValue([{ id: 'wf1', name: 'Licence' }]);
+  m.fetchAllDefinitions.mockResolvedValue([
+    { id: 'wf1', name: 'Licence', workflow_json: { initial_state: 'draft', states: [{ name: 'draft', commands: [] }, { name: 'triage', commands: [] }] } },
+  ]);
+  m.fetchAssignments.mockResolvedValue({ items: [{ collection: 'licences' }] });
+  m.sessionUser = null;
 });
+
+const pick = async (testId: string, option: string) => {
+  fireEvent.click(screen.getByTestId(testId));
+  fireEvent.click(await screen.findByRole('option', { name: option, hidden: true }));
+};
 
 describe('WorkflowInbox', () => {
   it('asks as before without the new props', async () => {
@@ -78,8 +95,28 @@ describe('WorkflowInbox', () => {
   it('refetches when a filter changes (WF-08)', async () => {
     renderInbox({ showFilters: true });
     await screen.findAllByTestId('workflow-inbox-row');
-    fireEvent.change(screen.getByTestId('workflow-inbox-filter-state'), { target: { value: 'triage' } });
+    await pick('workflow-inbox-filter-state', 'triage');
     await waitFor(() => expect(m.fetchInbox).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'triage', page: 1 })));
+  });
+
+  it('state and collection filters are pickers from the definitions, assignments and rows', async () => {
+    renderInbox({ showFilters: true });
+    await screen.findAllByTestId('workflow-inbox-row');
+    fireEvent.click(screen.getByTestId('workflow-inbox-filter-state'));
+    for (const name of ['draft', 'triage', 'review']) expect(await screen.findByRole('option', { name, hidden: true })).toBeTruthy();
+    await pick('workflow-inbox-filter-collection', 'licences');
+    await waitFor(() => expect(m.fetchInbox).toHaveBeenLastCalledWith(expect.objectContaining({ collection: 'licences' })));
+  });
+
+  it('shows assignee names, and "you" for the session user without currentUserId', async () => {
+    m.sessionUser = { id: 'u-me' };
+    m.fetchInbox.mockResolvedValue({ items: [row('1'), row('2', { assignee: 'u-me' })], total: 2, totalPages: 1 });
+    m.fetchUsers.mockResolvedValue({ users: [{ id: 'u-a', first_name: 'Officer', last_name: 'A' }] });
+    renderInbox();
+    const rows = await screen.findAllByTestId('workflow-inbox-row');
+    await waitFor(() => expect(rows[0].textContent).toContain('Officer A'));
+    expect(m.fetchUsers).toHaveBeenCalledWith(expect.objectContaining({ filter: { id: { _in: ['u-a', 'u-me'] } } }));
+    expect(rows[1].textContent).not.toContain('u-me');
   });
 
   it('reassigns the selected rows one by one (WF-07)', async () => {
@@ -97,11 +134,15 @@ describe('WorkflowInbox', () => {
 
   it('reassigns every match through the bulk endpoint (WF-07)', async () => {
     m.reassignInstances.mockResolvedValue({ reassigned: ['1'], unchanged: [], skipped: [] });
+    m.fetchUsers.mockResolvedValue({ users: [{ id: 'u-a', email: 'a@x.test' }, { id: 'u-b', email: 'b@x.test' }] });
     renderInbox({ enableBulkReassign: true, state: 'review' });
     await screen.findAllByTestId('workflow-inbox-row');
     fireEvent.click(screen.getByTestId('workflow-inbox-bulk-open'));
     await screen.findByTestId('workflow-inbox-bulk-modal');
-    fireEvent.change(await screen.findByTestId('workflow-inbox-bulk-from'), { target: { value: 'u-a' } });
+    await screen.findByTestId('workflow-inbox-bulk-from');
+    fireEvent.click(screen.getByTestId('workflow-inbox-bulk-from'));
+    // The target picker lists the same users; the first list is the "from" one.
+    fireEvent.click((await screen.findAllByRole('option', { name: 'a@x.test', hidden: true }))[0]);
     fireEvent.click(await screen.findByTestId('workflow-inbox-bulk-submit'));
     await waitFor(() =>
       expect(m.reassignInstances).toHaveBeenCalledWith({ state: 'review', assignee: 'u-a' }, null),

@@ -22,6 +22,7 @@ import { notifications } from '@mantine/notifications';
 import { IconArrowLeft, IconHistory } from '@tabler/icons-react';
 import { DaaSRequestError, useWorkflowInstances } from '@buildpad/hooks';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
+import { useSessionUserId } from './useSessionUserId';
 import type { WorkflowHistoryRecord, WorkflowInstanceRecord } from '@buildpad/types';
 import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowDiagram } from './WorkflowDiagram';
@@ -133,6 +134,8 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
   currentUserId,
   translations,
 }) => {
+  // Release and "you" work without the app passing currentUserId.
+  const sessionUserId = useSessionUserId(currentUserId);
   const { getInstance, fetchInstanceHistory } = useWorkflowInstances();
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const common = useBuildpadTranslations((d) => d.common);
@@ -386,7 +389,7 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
             <Grid.Col span={{ base: 12, md: 6 }}>
               <WorkflowInstanceAssigneeCard
                 instance={instance}
-                currentUserId={currentUserId}
+                currentUserId={sessionUserId}
                 onChanged={() => void load()}
                 t={t.engine}
                 cancelLabel={common.cancel}

@@ -1262,7 +1262,7 @@
     },
     "workflows-routes": {
       "name": "workflows-routes",
-      "description": "Workflow administration module pages \u2014 /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id] (definitions list + editor, assignments list + form, read-only instances list + detail). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
+      "description": "Workflow administration module pages \u2014 /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id], /workflow-inbox, /workflow-inbox/[id] (definitions list + editor, assignments list + form, read-only instances list + detail, and the inbox with filters and bulk reassign; claim/release on the instance page use the session user). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
       "files": [
         {
           "source": "cli/templates/app/workflows/page.tsx",
@@ -1287,6 +1287,14 @@
         {
           "source": "cli/templates/app/workflow-instances/[id]/page.tsx",
           "target": "app/[lang]/(authenticated)/workflow-instances/[id]/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/[id]/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/[id]/page.tsx"
         }
       ],
       "internalDependencies": [
@@ -4046,6 +4054,10 @@
         {
           "source": "ui-workflows/src/WorkflowInbox.tsx",
           "target": "components/ui/workflow-management/workflow-inbox.tsx"
+        },
+        {
+          "source": "ui-workflows/src/useSessionUserId.ts",
+          "target": "components/ui/workflow-management/use-session-user-id.ts"
         },
         {
           "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",

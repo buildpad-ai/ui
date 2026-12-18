@@ -44,8 +44,15 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconInbox, IconRefresh, IconUsers } from '@tabler/icons-react';
-import { DaaSRequestError, useUsers, useWorkflowDefinitions, useWorkflowInstances } from '@buildpad/hooks';
+import {
+  DaaSRequestError,
+  useUsers,
+  useWorkflowAssignments,
+  useWorkflowDefinitions,
+  useWorkflowInstances,
+} from '@buildpad/hooks';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
+import { useSessionUserId } from './useSessionUserId';
 import type { WorkflowInboxEntry, WorkflowReassignFilter, WorkflowReassignResult } from '@buildpad/types';
 import {
   interpolate,
@@ -63,7 +70,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface WorkflowInboxProps {
   /** Called when a row is opened. Without it rows do not open. */
   onOpenInstance?: (entry: WorkflowInboxEntry) => void;
-  /** The signed-in user's id, to mark "you" in the Assignee column */
+  /**
+   * The signed-in user's id, to mark "you" in the Assignee column. Default:
+   * the DaaSProvider's signed-in user.
+   */
   currentUserId?: string | null;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
@@ -89,6 +99,11 @@ interface InboxFilters {
   collection: string;
 }
 
+function shortUserLabel(user: { id: string; first_name?: string | null; last_name?: string | null; email?: string | null }): string {
+  const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
+  return name || user.email || user.id;
+}
+
 function userLabel(user: { id: string; first_name?: string | null; last_name?: string | null; email?: string | null }): string {
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
   return name ? `${name} (${user.email ?? user.id})` : user.email || user.id;
@@ -109,7 +124,7 @@ type InboxState =
 
 export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
   onOpenInstance,
-  currentUserId,
+  currentUserId: currentUserIdProp,
   translations,
   fields,
   fieldLabels,
@@ -122,6 +137,9 @@ export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const common = useBuildpadTranslations((d) => d.common);
   const { formatDateTime } = useBuildpadI18n();
+  const currentUserId = useSessionUserId(currentUserIdProp);
+  const { fetchUsers } = useUsers();
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
   const { fetchInbox, claimInstance, assignInstance, reassignInstances } = useWorkflowInstances();
   const [view, setView] = useState<'mine' | 'team'>('mine');
   const [filters, setFilters] = useState<InboxFilters>({
@@ -174,6 +192,33 @@ export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Assignee names: one users read per page of rows, best effort (without
+  // read on users the column keeps the ids).
+  const assigneeKey =
+    state.status === 'loaded'
+      ? [...new Set(state.rows.map((r) => r.assignee).filter((a): a is string => !!a))].sort().join(',')
+      : '';
+  useEffect(() => {
+    const ids = assigneeKey ? assigneeKey.split(',').filter((id) => !(id in userNames)) : [];
+    if (ids.length === 0) return undefined;
+    let cancelled = false;
+    fetchUsers({ filter: { id: { _in: ids } }, limit: ids.length, fields: 'id,first_name,last_name,email' })
+      .then((r) => {
+        if (cancelled) return;
+        setUserNames((prev) => {
+          const next = { ...prev };
+          for (const u of r.users) next[u.id] = shortUserLabel(u);
+          return next;
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // userNames is read only to skip known ids; a change to it must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assigneeKey, fetchUsers]);
 
   const claim = async (entry: WorkflowInboxEntry) => {
     setClaiming(entry.id);
@@ -409,7 +454,7 @@ export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
                               <Badge variant="light" style={{ textTransform: 'none' }}>
                                 {currentUserId && entry.assignee === currentUserId
                                   ? t.engine.instance.assignee.me
-                                  : entry.assignee}
+                                  : userNames[entry.assignee] ?? entry.assignee}
                               </Badge>
                             ) : (
                               <Badge variant="outline" color="gray" style={{ textTransform: 'none' }}>
@@ -454,7 +499,17 @@ export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
 
 type InboxTexts = WorkflowsTranslations['engine']['inbox'];
 
-/** State / workflow / collection filters. Workflow names come from the definitions (when readable) and the rows seen. */
+/** Keep a set value in a picker's options even when no source lists it. */
+function withValue(options: { value: string; label: string }[], value: string) {
+  if (!value || options.some((o) => o.value === value)) return options;
+  return [{ value, label: value }, ...options];
+}
+
+/**
+ * State / workflow / collection filters, as pickers. Workflow names and
+ * states come from the definitions (when readable), collections from the
+ * workflow assignments (when readable); the rows seen add to both.
+ */
 function InboxFilterBar({
   value,
   onChange,
@@ -467,18 +522,30 @@ function InboxFilterBar({
   labels: InboxTexts['filters'];
 }) {
   const { fetchAllDefinitions } = useWorkflowDefinitions();
+  const { fetchAssignments } = useWorkflowAssignments();
   const [known, setKnown] = useState<Record<string, string>>({});
+  const [statesByWorkflow, setStatesByWorkflow] = useState<Record<string, string[]>>({});
+  const [collections, setCollections] = useState<string[]>([]);
   useEffect(() => {
     let cancelled = false;
     fetchAllDefinitions()
       .then((defs) => {
-        if (!cancelled) setKnown((prev) => ({ ...Object.fromEntries(defs.map((d) => [d.id, d.name || d.id])), ...prev }));
+        if (cancelled) return;
+        setKnown((prev) => ({ ...Object.fromEntries(defs.map((d) => [d.id, d.name || d.id])), ...prev }));
+        setStatesByWorkflow(
+          Object.fromEntries(defs.map((d) => [d.id, (d.workflow_json?.states ?? []).map((st) => st.name)])),
+        );
       })
       .catch(() => undefined); // Not readable by this user: the rows' workflows still list.
+    fetchAssignments({ limit: 1000 })
+      .then((r) => {
+        if (!cancelled) setCollections([...new Set(r.items.map((a) => a.collection).filter(Boolean))]);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [fetchAllDefinitions]);
+  }, [fetchAllDefinitions, fetchAssignments]);
   useEffect(() => {
     const seen: Record<string, string> = {};
     for (const r of rows) if (r.workflow?.id) seen[r.workflow.id] = r.workflow.name || r.workflow.id;
@@ -488,14 +555,29 @@ function InboxFilterBar({
     () => Object.entries(known).map(([id, name]) => ({ value: id, label: name })),
     [known],
   );
+  const stateOptions = useMemo(() => {
+    const names = new Set<string>();
+    const lists = value.workflow ? [statesByWorkflow[value.workflow] ?? []] : Object.values(statesByWorkflow);
+    for (const l of lists) for (const n of l) names.add(n);
+    for (const r of rows) if (r.current_state && (!value.workflow || r.workflow?.id === value.workflow)) names.add(r.current_state);
+    return withValue([...names].sort().map((n) => ({ value: n, label: n })), value.state);
+  }, [statesByWorkflow, rows, value.workflow, value.state]);
+  const collectionOptions = useMemo(() => {
+    const names = new Set(collections);
+    for (const r of rows) if (r.collection) names.add(r.collection);
+    return withValue([...names].sort().map((n) => ({ value: n, label: n })), value.collection);
+  }, [collections, rows, value.collection]);
   return (
     <Group gap="sm" align="flex-end" data-testid="workflow-inbox-filters">
-      <TextInput
+      <Select
         size="sm"
         label={labels.state}
         placeholder={labels.any}
-        value={value.state}
-        onChange={(event) => onChange({ ...value, state: event.currentTarget.value })}
+        data={stateOptions}
+        value={value.state || null}
+        onChange={(v) => onChange({ ...value, state: v ?? '' })}
+        clearable
+        searchable
         data-testid="workflow-inbox-filter-state"
       />
       <Select
@@ -509,12 +591,15 @@ function InboxFilterBar({
         searchable
         data-testid="workflow-inbox-filter-workflow"
       />
-      <TextInput
+      <Select
         size="sm"
         label={labels.collection}
         placeholder={labels.any}
-        value={value.collection}
-        onChange={(event) => onChange({ ...value, collection: event.currentTarget.value })}
+        data={collectionOptions}
+        value={value.collection || null}
+        onChange={(v) => onChange({ ...value, collection: v ?? '' })}
+        clearable
+        searchable
         data-testid="workflow-inbox-filter-collection"
       />
     </Group>
@@ -546,6 +631,7 @@ function InboxBulkReassignModal({
   const [from, setFrom] = useState('');
   const [target, setTarget] = useState('');
   const [search, setSearch] = useState('');
+  const [fromSearch, setFromSearch] = useState('');
   const [options, setOptions] = useState<{ value: string; label: string }[] | null>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -557,12 +643,13 @@ function InboxBulkReassignModal({
   useEffect(() => {
     if (!opened) return undefined;
     const timer = setTimeout(() => {
-      fetchUsers({ search: search.trim() || undefined, limit: 25, sort: 'first_name' })
+      const term = (search || fromSearch).trim();
+      fetchUsers({ search: term || undefined, limit: 25, sort: 'first_name' })
         .then((r) => setOptions(r.users.map((u) => ({ value: u.id, label: userLabel(u) }))))
         .catch(() => setOptions(null)); // No user list: type the id.
-    }, search ? 300 : 0);
+    }, search || fromSearch ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [opened, search, fetchUsers]);
+  }, [opened, search, fromSearch, fetchUsers]);
 
   const matchFilter: WorkflowReassignFilter | null = (() => {
     const f: WorkflowReassignFilter = {};
@@ -648,19 +735,34 @@ function InboxBulkReassignModal({
                 {labels.collectionBlocksMatching}
               </Alert>
             )}
-            <TextInput
-              label={labels.fromAssignee}
-              value={from}
-              onChange={(event) => setFrom(event.currentTarget.value)}
-              data-testid="workflow-inbox-bulk-from"
-            />
+            {options ? (
+              <Select
+                label={labels.fromAssignee}
+                data={withValue(options, from)}
+                value={from || null}
+                onChange={(v) => setFrom(v ?? '')}
+                searchable
+                searchValue={fromSearch}
+                onSearchChange={setFromSearch}
+                filter={({ options: o }) => o}
+                clearable
+                data-testid="workflow-inbox-bulk-from"
+              />
+            ) : (
+              <TextInput
+                label={labels.fromAssignee}
+                value={from}
+                onChange={(event) => setFrom(event.currentTarget.value)}
+                data-testid="workflow-inbox-bulk-from"
+              />
+            )}
           </>
         )}
         {options ? (
           <Select
             label={labels.toAssignee}
             description={labels.toAssigneeDescription}
-            data={options}
+            data={withValue(options, target)}
             value={target || null}
             onChange={(v) => setTarget(v ?? '')}
             searchable
