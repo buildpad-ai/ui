@@ -12,6 +12,7 @@ import type { SearchableField, SearchItemsRequest, SearchItemsResponse } from '@
 const h = vi.hoisted(() => ({
   searches: [] as SearchItemsRequest[],
   answer: null as unknown as SearchItemsResponse,
+  services: null as string[] | null,
   related: { rows: [] as unknown[], skipped: [] as { source: string; reason: string }[], loading: false, error: null as string | null },
 }));
 
@@ -34,6 +35,7 @@ vi.mock('@buildpad/hooks', async () => {
       };
     },
     useRelatedForms: () => ({ ...h.related, reload: async () => undefined }),
+    useFormActionServices: () => ({ services: h.services, error: null }),
   };
 });
 
@@ -45,6 +47,7 @@ vi.mock('@buildpad/services', async () => {
 import { SearchableFieldsPaletteGroup } from '../src/SearchableFieldsPaletteGroup';
 import { SubmissionSearch } from '../src/SubmissionSearch';
 import { RelatedForms } from '../src/RelatedForms';
+import { ApiGroupsEditor } from '../src/ApiGroupsEditor';
 
 const FIELDS: SearchableField[] = [
   { key: 'nric', label: 'NRIC', type: 'string', collection: 'fb_submissions', status: 'active' },
@@ -118,5 +121,26 @@ describe('RelatedForms', () => {
     expect(onOpen).toHaveBeenCalledWith({ source: 'appeals', id: 'c1' });
     fireEvent.click(screen.getByTestId('related-add-appeals'));
     expect(onAddChild).toHaveBeenCalledWith('appeals');
+  });
+});
+
+describe('ApiGroupsEditor service name', () => {
+  const group = { id: 'g', service: '', fields: [] };
+
+  it('is a picker of the form-action services when they can be read', async () => {
+    h.services = ['uen-lookup', 'postcode'];
+    const onChange = vi.fn();
+    wrap(<ApiGroupsEditor value={[group]} onChange={onChange} placedFields={['a']} />);
+    fireEvent.click(screen.getByTestId('api-group-service-g'));
+    fireEvent.click(await screen.findByText('uen-lookup'));
+    expect(onChange).toHaveBeenCalledWith([{ ...group, service: 'uen-lookup' }]);
+  });
+
+  it('falls back to typed text when the list cannot be read', () => {
+    h.services = null;
+    const onChange = vi.fn();
+    wrap(<ApiGroupsEditor value={[group]} onChange={onChange} placedFields={['a']} />);
+    fireEvent.change(screen.getByTestId('api-group-service-g'), { target: { value: 'x ' } });
+    expect(onChange).toHaveBeenCalledWith([{ ...group, service: 'x' }]);
   });
 });

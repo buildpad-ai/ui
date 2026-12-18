@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '@buildpad/services';
 import type { FormActionRequest, FormActionResponse } from '@buildpad/types';
 
@@ -99,4 +99,44 @@ export function useFormAction(): UseFormActionReturn {
     }
   }, []);
   return { running, call };
+}
+
+/**
+ * Names of the active custom services marked `form_action` (what an API
+ * group may call), from `GET /api/services?status=active`. Needs read on
+ * `daas_custom_services`; throws otherwise.
+ */
+export async function fetchFormActionServices(): Promise<string[]> {
+  const res = await apiRequest<{ data?: Array<{ name?: unknown; status?: unknown; form_action?: unknown }> } | null>(
+    '/api/services?status=active&limit=500',
+  );
+  return (res?.data ?? [])
+    .filter((s) => s.form_action === true && (s.status == null || s.status === 'active'))
+    .map((s) => String(s.name ?? ''))
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * The form-action services for a picker. `services` stays null while loading
+ * and when the list cannot be read (the caller then falls back to free text).
+ */
+export function useFormActionServices(enabled = true): { services: string[] | null; error: string | null } {
+  const [services, setServices] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    fetchFormActionServices()
+      .then((list) => {
+        if (!cancelled) setServices(list);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+  return { services, error };
 }

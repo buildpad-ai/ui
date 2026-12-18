@@ -10,7 +10,8 @@
 
 'use client';
 
-import { Alert, Button, Card, MultiSelect, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Card, MultiSelect, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { useFormActionServices } from '@buildpad/hooks';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useBuildpadTranslations } from '@buildpad/services';
 import { checkApiGroup, type DeepPartial, type FormsTranslations } from '@buildpad/utils';
@@ -21,11 +22,19 @@ export interface ApiGroupsEditorProps {
   onChange: (next: FormApiGroup[]) => void;
   /** Keys of the data fields placed in the form. */
   placedFields: string[];
+  /**
+   * Names of the services a group may call. Default: read from the DaaS
+   * (active services marked `form_action`); when that list cannot be read
+   * the service name is typed.
+   */
+  services?: string[];
   translations?: DeepPartial<FormsTranslations>;
 }
 
-export function ApiGroupsEditor({ value, onChange, placedFields, translations }: ApiGroupsEditorProps) {
+export function ApiGroupsEditor({ value, onChange, placedFields, services, translations }: ApiGroupsEditorProps) {
   const t = useBuildpadTranslations((d) => d.forms, translations).integrations.apiGroups;
+  const loaded = useFormActionServices(services == null);
+  const options = services ?? loaded.services;
   const patch = (i: number, p: Partial<FormApiGroup>) =>
     onChange(value.map((g, j) => (j === i ? { ...g, ...p } : g)));
 
@@ -48,13 +57,26 @@ export function ApiGroupsEditor({ value, onChange, placedFields, translations }:
           <Card key={g.id} withBorder padding="sm" data-testid={`api-group-${g.id}`}>
             <Stack gap={6}>
               <TextInput label={t.label} value={g.label ?? ''} onChange={(e) => patch(i, { label: e.currentTarget.value })} />
-              <TextInput
-                label={t.service}
-                description={t.serviceHelp}
-                value={g.service}
-                onChange={(e) => patch(i, { service: e.currentTarget.value.trim() })}
-                data-testid={`api-group-service-${g.id}`}
-              />
+              {options ? (
+                <Select
+                  label={t.service}
+                  description={t.serviceHelp}
+                  data={g.service && !options.includes(g.service) ? [g.service, ...options] : options}
+                  value={g.service || null}
+                  onChange={(v) => patch(i, { service: v ?? '' })}
+                  searchable
+                  nothingFoundMessage={t.noServices}
+                  data-testid={`api-group-service-${g.id}`}
+                />
+              ) : (
+                <TextInput
+                  label={t.service}
+                  description={t.serviceHelp}
+                  value={g.service}
+                  onChange={(e) => patch(i, { service: e.currentTarget.value.trim() })}
+                  data-testid={`api-group-service-${g.id}`}
+                />
+              )}
               <MultiSelect
                 label={t.fields}
                 data={placedFields}

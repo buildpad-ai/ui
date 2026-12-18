@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T02:36:38.877Z",
+  "generatedAt": "2026-12-18T02:44:24.360Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -346,7 +346,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms-integrations.ts",
           "target": "lib/buildpad/i18n/namespaces/forms-integrations.ts",
-          "sourceSha256": "d90c6919166d0825e7ddab0f81f7c1832e922f0df4c2ee3b07bc27594a8c13ec"
+          "sourceSha256": "b8b1ef563c516f10e7025ea33c87a1d96dd24635e2e4ac7007d6510fae724133"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -638,7 +638,7 @@
         {
           "source": "types/src/form-integrations.ts",
           "target": "lib/buildpad/types/form-integrations.ts",
-          "sourceSha256": "e9b6008c0121df6135291178a0d1140c3fd12fcec6a21195bbb4373638527d82"
+          "sourceSha256": "b9bb34ce4784d7b2ff5df9663cbb2d563872f0fee668d1ab0cb126b85a778296"
         },
         {
           "source": "types/src/field-spec.ts",
@@ -717,7 +717,7 @@
         {
           "source": "services/src/daas-context.tsx",
           "target": "lib/buildpad/services/daas-context.tsx",
-          "sourceSha256": "759bd32bacb2eebf3e15056adee7b1f9b1c437f494d3fe309fcc916e335193df"
+          "sourceSha256": "79bfbf8aa31d843e130ea92c9391fe7ce14edde844d7230ef0264ec2a5c2ae7f"
         },
         {
           "source": "services/src/buildpad-i18n-context.tsx",
@@ -939,7 +939,7 @@
         {
           "source": "hooks/src/useFormAction.ts",
           "target": "lib/buildpad/hooks/useFormAction.ts",
-          "sourceSha256": "3ec6a70fe4893ce47f43f0ffce744fc645ff087c2cbb1b7401ddc3a8f2a0c7ca"
+          "sourceSha256": "e41aca3a341f78dd8c8dea2c3031811afec367e02cabda8edbfa45f219ae4999"
         },
         {
           "source": "hooks/src/useRelatedForms.ts",
@@ -1300,7 +1300,7 @@
         {
           "source": "cli/templates/lib/api-forward.ts",
           "target": "lib/api/forward.ts",
-          "sourceSha256": "fb5bafc9f8bf8397550af8b83f3e9a9f771c983b6302ef3c2f6beb1e57a8046b"
+          "sourceSha256": "12e96733ff73f4429bfafa599de83d818111d6ef588a519994ccff6ac3d88fa1"
         },
         {
           "source": "cli/templates/api/daas-fields-route.ts",
@@ -3905,7 +3905,7 @@
         {
           "source": "ui-collections/src/CollectionForm.tsx",
           "target": "components/ui/collection-form.tsx",
-          "sourceSha256": "ba20f100e4f1916f58eed6a165a3895e6531194a7c3f6933618d2a1319140721"
+          "sourceSha256": "a55af19d194b76ad90d67de7bc72300f501df91422d2d6a7f4eaefc2539f86f9"
         },
         {
           "source": "ui-collections/src/extras-storage.ts",
@@ -4127,7 +4127,7 @@
         {
           "source": "ui-collections/src/RevisionHistory.tsx",
           "target": "components/ui/revision-history.tsx",
-          "sourceSha256": "54c9363a05a50278c5c0f812cea353de45568613b7b678c1fbe1d21ea54f3761"
+          "sourceSha256": "2409fd0055335834709471f1c743bb9cec8a6d61482dbc9be56e60e0ad16d08b"
         }
       ],
       "dependencies": [
@@ -4648,7 +4648,7 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx",
-          "sourceSha256": "ce10d0d58623356d0fee9a0fcb6a54df070bc14bc6177c9835471d82d5783965"
+          "sourceSha256": "2ded35f36596a9f21779167b716afcbf71762dea4bd80fa9e459303f6a627f40"
         },
         {
           "source": "ui-forms/src/FormPrintView.tsx",
@@ -4698,12 +4698,12 @@
         {
           "source": "ui-forms/src/ApiGroupsEditor.tsx",
           "target": "components/ui/form-builder/api-groups-editor.tsx",
-          "sourceSha256": "48e66651ae920cf98e1d0390a9d080ddf4e2abbc9ba7ef1468c490149031ea33"
+          "sourceSha256": "33a023dcf7830e1f05162c2f48fdf7eba752adf61cdc66fa999a3646ec4547a4"
         },
         {
           "source": "ui-forms/src/ApiIntegrationGroup.tsx",
           "target": "components/ui/form-builder/api-integration-group.tsx",
-          "sourceSha256": "8a2dd2303f7d2c3fe3173995e4493ebf16de2a68b2f951480d5f8f161b8335e7"
+          "sourceSha256": "bcef152a16f3e4813e8c177f15a23c72974bc9587120f7ef01aa91d7e12a5e39"
         },
         {
           "source": "ui-forms/src/FormIntegrationsPanel.tsx",

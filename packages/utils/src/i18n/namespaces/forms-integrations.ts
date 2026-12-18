@@ -105,6 +105,7 @@ export interface FormIntegrationsTranslations {
     label: string;
     service: string;
     serviceHelp: string;
+    noServices: string;
     fields: string;
     buttonLabel: string;
     defaultButton: string;
@@ -214,6 +215,7 @@ export const formIntegrationsDefaults: FormIntegrationsTranslations = {
     label: 'Heading',
     service: 'Service name',
     serviceHelp: 'An active custom service whose meta has form_action: true.',
+    noServices: 'No active service is marked form_action.',
     fields: 'Fields it fills',
     buttonLabel: 'Button text',
     defaultButton: 'Fetch details',
@@ -322,6 +324,7 @@ export const formIntegrationsId: FormIntegrationsTranslations = {
     label: 'Judul',
     service: 'Nama layanan',
     serviceHelp: 'Layanan kustom aktif yang meta-nya memiliki form_action: true.',
+    noServices: 'Tidak ada layanan aktif yang ditandai form_action.',
     fields: 'Field yang diisi',
     buttonLabel: 'Teks tombol',
     defaultButton: 'Ambil detail',
