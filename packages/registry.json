@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T03:24:02.262Z",
+  "generatedAt": "2026-12-18T07:03:05.219Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -206,7 +206,7 @@
         {
           "source": "utils/src/form-versions.ts",
           "target": "lib/buildpad/form-versions.ts",
-          "sourceSha256": "650ee5af951d6d9ffab2d6a00be9e06cc97036f062fbed362d07d7ab842bc413"
+          "sourceSha256": "a7625f739801069db54c607c57700e11121c54894e46390105d0ad3e6900ad4a"
         },
         {
           "source": "utils/src/form-elements.ts",
@@ -216,7 +216,7 @@
         {
           "source": "utils/src/file-limits.ts",
           "target": "lib/buildpad/file-limits.ts",
-          "sourceSha256": "97f69c769d1b50d448ab1b3f9886294cab0e1b8cb91cbbcebe93289cf1c7ee4b"
+          "sourceSha256": "e08b98328de638cfa24b71b90f76be0ed55011d7f98b8676252a80a17826b6d4"
         },
         {
           "source": "utils/src/field-validation-errors.ts",
@@ -296,7 +296,7 @@
         {
           "source": "utils/src/i18n/namespaces/collections.ts",
           "target": "lib/buildpad/i18n/namespaces/collections.ts",
-          "sourceSha256": "3cc4e153483053417654eb960b5bebbf69a06ff532d5531fc168c30c8ad04f5c"
+          "sourceSha256": "a143edc262c70544ca2414c9d362bcae47e66a73d2e268011d89fcc691a5be01"
         },
         {
           "source": "utils/src/i18n/namespaces/files.ts",
@@ -316,7 +316,7 @@
         {
           "source": "utils/src/i18n/namespaces/workflows-engine.ts",
           "target": "lib/buildpad/i18n/namespaces/workflows-engine.ts",
-          "sourceSha256": "af1d89bb81e8edcdd2abd83f06f3f77294ed7be382c7d27cc0022626bf84c0ad"
+          "sourceSha256": "230d580d388c0c47f5e8e82a60bb710a49c27436addd26101cd79260616df14f"
         },
         {
           "source": "utils/src/i18n/namespaces/cron.ts",
@@ -341,7 +341,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "15d73869c005fdc493280c53bc7f5d083da01f717f16fd5d61263196e914cf32"
+          "sourceSha256": "1c5e8738f64e7cd126bcde8dcc62a6d970253a4df23cce0a76f78df40073ff93"
         },
         {
           "source": "utils/src/i18n/namespaces/forms-integrations.ts",
@@ -416,7 +416,7 @@
         {
           "source": "utils/src/i18n/namespaces/interfaces/input.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/input.ts",
-          "sourceSha256": "41e751e6d15ea78163cb9f770afa0bf05f916b94caccb76532bce5ed49ee9d01"
+          "sourceSha256": "8c333d5b32cdcd73aa5ff24da00801f4cfa7e0fb18413313cd5c3d5a6d419efc"
         },
         {
           "source": "utils/src/i18n/namespaces/interfaces/input-block-editor.ts",
@@ -591,7 +591,7 @@
         {
           "source": "cli/templates/lib/utils-index.ts",
           "target": "lib/buildpad/utils/index.ts",
-          "sourceSha256": "7010d151ea84e6e9592ce87f39655fe4f721eec87a68ff6b41f76c1c7aeca72d"
+          "sourceSha256": "9269c8106dc413e9c1de76b7afff135cc02237ad9e404f84f3b7d3ebfddb3f25"
         },
         {
           "source": "cli/templates/lib/utils.ts",
@@ -633,7 +633,7 @@
         {
           "source": "types/src/form-definition.ts",
           "target": "lib/buildpad/types/form-definition.ts",
-          "sourceSha256": "fe35917f4467bf8ed2b3374de6d7655a3d4e4f33ee7dec39ca79f3ca9a4a6796"
+          "sourceSha256": "a20a377013bb52ed37344fb273404a8fb2e2fb3f54d4e05104d10dd9db5432be"
         },
         {
           "source": "types/src/form-integrations.ts",
@@ -682,7 +682,7 @@
         {
           "source": "services/src/api-request.ts",
           "target": "lib/buildpad/services/api-request.ts",
-          "sourceSha256": "4aae24d9f87eb767351d1488849065cb699c4a7e4afcddee82a3eb3c426a2c28"
+          "sourceSha256": "7c91661bc36686421ce3698b184baea33a319a4333c610b148082949b3689ecb"
         },
         {
           "source": "services/src/fields.ts",
@@ -707,12 +707,12 @@
         {
           "source": "services/src/export.ts",
           "target": "lib/buildpad/services/export.ts",
-          "sourceSha256": "371d1449a269f56d3d6abda91297e96d88e9de92e79a7cdddd6697bb79a728b4"
+          "sourceSha256": "84e0827efeaae12bb0908378cdbcb8e183815b0c17cb8aa89a94d6db96c6e843"
         },
         {
           "source": "services/src/config-transfer.ts",
           "target": "lib/buildpad/services/config-transfer.ts",
-          "sourceSha256": "b4ee4f3a5b2d668fd07b8d2e65bab53df388b366e85cd2672f178bf47f3054d0"
+          "sourceSha256": "5009364e1e6cc1e43b2f4353ad4daee5bbbc10b4dba147d70618ba0ed34f31ab"
         },
         {
           "source": "services/src/module-access-keys.ts",
@@ -767,7 +767,7 @@
         {
           "source": "cli/templates/lib/services/index.ts",
           "target": "lib/buildpad/services/index.ts",
-          "sourceSha256": "8a90034a5b0a94f63745d835a5ebdc8390969cf6ad4b80c4cd0b74907d31f908"
+          "sourceSha256": "1ed0dadff0cbb7e1009317d6c17062fcbdc68faf08d76e8fb8030af4f9fcf810"
         }
       ],
       "internalDependencies": [
@@ -929,7 +929,7 @@
         {
           "source": "hooks/src/useFormVersions.ts",
           "target": "lib/buildpad/hooks/useFormVersions.ts",
-          "sourceSha256": "6748016a319d55788a45732aa21f447857aeefdbe10e8ffee06d6584f0f7aca1"
+          "sourceSha256": "b34a0d653e402aa80877c2a97e5cc8ca81ac4a06aeed29f2e1a8fd3265cbb4a6"
         },
         {
           "source": "hooks/src/useFormSubmissionDrafts.ts",
@@ -974,12 +974,12 @@
         {
           "source": "hooks/src/parseDaaSError.ts",
           "target": "lib/buildpad/hooks/parseDaaSError.ts",
-          "sourceSha256": "dd9007f2e1d0b464ca6da3ce58fd54a56599aca1fb31dfa7689dbdceb618b8de"
+          "sourceSha256": "a86f97d4780e8997f1edc9fdb9874b5b982cbd435c6807998255e85769c0c1af"
         },
         {
           "source": "hooks/src/daasRequest.ts",
           "target": "lib/buildpad/hooks/daasRequest.ts",
-          "sourceSha256": "bc60d55a2f8baa41343c2de98a3940b7de442e2c734e4c0397f146c62c626746"
+          "sourceSha256": "fa086fbef7c19142e6498d902ca31c8d28e09b9b63a49b715bec0f4dceb49514"
         },
         {
           "source": "hooks/src/useUsers.ts",
@@ -1044,7 +1044,7 @@
         {
           "source": "cli/templates/lib/hooks/index.ts",
           "target": "lib/buildpad/hooks/index.ts",
-          "sourceSha256": "c51672e0497e0cfe9eb86854933aab248218b414f8d80be0c2caa3ee2d24dc93"
+          "sourceSha256": "db2b6a3105cdce22089721b2ec67563f85c8ff3e06c9e4133a7e90b14ea81ff1"
         }
       ],
       "internalDependencies": [
@@ -1668,7 +1668,7 @@
         {
           "source": "cli/templates/app/workflow-inbox/page.tsx",
           "target": "app/[lang]/(authenticated)/workflow-inbox/page.tsx",
-          "sourceSha256": "9d35f4aaf7b9fa82eda0b66a82e586c802944c4daa0842fcf5f7abf04b923c3d"
+          "sourceSha256": "3393dfff675d414f57103c2bb499d1d98fc1b2812c84c399c052f82e07baa41d"
         },
         {
           "source": "cli/templates/app/workflow-inbox/[id]/page.tsx",
@@ -2132,7 +2132,7 @@
         {
           "source": "ui-interfaces/src/input/Input.tsx",
           "target": "components/ui/input.tsx",
-          "sourceSha256": "6a91909543d2ecd15a381015e35a3038e5fd8fa34be7aba892489facdffaaea5"
+          "sourceSha256": "f066b99077c09c7800802409c91cb139526f32f40bbfdfd9cee0993199368516"
         }
       ],
       "dependencies": [
@@ -3783,7 +3783,7 @@
         {
           "source": "ui-form/src/components/FormField.tsx",
           "target": "components/ui/vform/components/FormField.tsx",
-          "sourceSha256": "e65177f1d0bf7bde85ebd9c152ac73c99fa7c1be5074f2f9b86770f95f99b40a"
+          "sourceSha256": "eb54e7f8fc4d1481a9ae72e8550c14e314a71cb241844b3ca7684d619ee5fa52"
         },
         {
           "source": "ui-form/src/components/FormFieldLabel.tsx",
@@ -3813,7 +3813,7 @@
         {
           "source": "ui-form/src/components/ValidationErrors.tsx",
           "target": "components/ui/vform/components/ValidationErrors.tsx",
-          "sourceSha256": "d9f8fb17e91be57fa1d0158a889aa420a9a6dae087c6720aad06a518a282e43a"
+          "sourceSha256": "8495efc3fcc5221ddaf12a0bf12e0a03f95894decaf40d0ff4926f375faadac7"
         },
         {
           "source": "ui-form/src/components/index.ts",
@@ -4205,7 +4205,7 @@
         {
           "source": "ui-collections/src/ConfigTransferPanel.tsx",
           "target": "components/ui/config-transfer-panel.tsx",
-          "sourceSha256": "a3d53a6f070227a5c1f6e2f01a1f16d83d5b5c92a3690fa5128fbbb42a014aaf"
+          "sourceSha256": "eff392f052c71234a1041aaa7cb6557c886982f92ab331433a3ead8013b8bbe2"
         }
       ],
       "dependencies": [
@@ -4661,7 +4661,7 @@
         {
           "source": "ui-forms/src/FormBuilder.tsx",
           "target": "components/ui/form-builder/form-builder.tsx",
-          "sourceSha256": "3982cb6d76b4a72cd9f6a18f72c6702557e32171658887d7d72b880b749be504"
+          "sourceSha256": "7361f0e4be7b8d11e8a5d8f6b867ba17cc33dbc6e1b8daf0801a228b4d57733f"
         },
         {
           "source": "ui-forms/src/FormBuilder.css",
@@ -4746,7 +4746,7 @@
         {
           "source": "ui-forms/src/StatePermissionsEditor.tsx",
           "target": "components/ui/form-builder/state-permissions-editor.tsx",
-          "sourceSha256": "1adfd78551b6af0a09b94958aa0987637e46064a7e5288b8423aad247c12c596"
+          "sourceSha256": "82eb0c3b773f9dd3486f5ba161636e78abafd3cd8a19edb1170ff30fba5ca8fa"
         },
         {
           "source": "ui-forms/src/SearchableFieldsPaletteGroup.tsx",
@@ -4806,7 +4806,7 @@
         {
           "source": "ui-forms/src/index.ts",
           "target": "components/ui/form-builder/index.ts",
-          "sourceSha256": "2da05c1b000aca7ce1c7522403b272e9c8c3c4162cf2ca2bc14394ef99107553"
+          "sourceSha256": "acf56e4095d96bb4450e4ccd6d8445bd2c42b5471eb423b57bc22cec05cb6602"
         }
       ],
       "dependencies": [
@@ -4897,7 +4897,7 @@
         {
           "source": "ui-workflows/src/WorkflowInstanceDetail.tsx",
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx",
-          "sourceSha256": "4ca977e898108c342b3adb6644c907b8b6f1dd8674a90c46540c786036ff0bb9"
+          "sourceSha256": "4f178c8bd6d7058aee6778dd1f795f78637cd6c4e8873b367ef7341204b37d7f"
         },
         {
           "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
@@ -4917,12 +4917,17 @@
         {
           "source": "ui-workflows/src/WorkflowInbox.tsx",
           "target": "components/ui/workflow-management/workflow-inbox.tsx",
-          "sourceSha256": "5dd327bb64d7162042e925cfb0396535ecf016063c35a3b35c0d5470a957fb60"
+          "sourceSha256": "8bce7d22327e8d0befe170703fb7de318d6a885486216f17edec65660a27d4b5"
         },
         {
           "source": "ui-workflows/src/useSessionUserId.ts",
           "target": "components/ui/workflow-management/use-session-user-id.ts",
           "sourceSha256": "528095a074d5a88fab1fd90c2b2747685f2f2dd376733623f9b00489cebda773"
+        },
+        {
+          "source": "ui-workflows/src/useUserNames.ts",
+          "target": "components/ui/workflow-management/use-user-names.ts",
+          "sourceSha256": "022c3236de9f13ee9f6da84267075b033befdd567272840c8a10295ab8a8dcdb"
         },
         {
           "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",

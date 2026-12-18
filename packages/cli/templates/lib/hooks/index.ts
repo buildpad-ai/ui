@@ -161,6 +161,7 @@ export {
   useFormVersions,
   FormPublishRefusedError,
   applyStatePermissionPlan,
+  syncFileLimits,
   rowToFormVersion,
   type PublishFormParams,
   type PublishFormResult,

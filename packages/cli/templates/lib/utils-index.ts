@@ -38,6 +38,7 @@ export {
   toReadOnlyDefinition,
   statePermissionFields,
   planStatePermissions,
+  stateScopeFilter,
   type PublishProblem,
   type PermissionDraft,
   type StatePermissionPlan,
@@ -63,6 +64,7 @@ export {
 // File limits (FB-04): size / type / count checks before upload — lib/buildpad/file-limits.ts
 export {
   fileLimitsToOptions,
+  withFieldFileLimits,
   matchesAccept,
   checkFileLimits,
   type FileLimitOptions,

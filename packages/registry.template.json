@@ -4116,6 +4116,10 @@
           "target": "components/ui/workflow-management/use-session-user-id.ts"
         },
         {
+          "source": "ui-workflows/src/useUserNames.ts",
+          "target": "components/ui/workflow-management/use-user-names.ts"
+        },
+        {
           "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",
           "target": "components/ui/workflow-management/workflow-calendars-manager.tsx"
         },

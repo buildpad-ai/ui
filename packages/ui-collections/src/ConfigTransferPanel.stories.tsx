@@ -35,6 +35,7 @@ const sample: ConfigTransferClient = {
   apply: (n) => delay({ id: 'r', kind: 'apply', number: n, overwrite_drift: true, allow_destructive: false, state: 'done', outcome: 'applied', plan, error: null, started_at: '', finished_at: '', created_by: null }),
   getRun: () => Promise.reject(new Error('not used')),
   waitForRun: () => Promise.reject(new Error('not used')),
+  adoptIdMap: () => delay({}),
   importState: () => delay({ source: { deployment: 'dev', tenant_id: 't' }, record: { number: 1, synced_at: '2026-12-11T09:00:00Z' }, last_outcome: 'applied', last_outcome_at: null, last_run_id: null, id_map: {} }),
 };
 
