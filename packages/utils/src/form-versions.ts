@@ -14,6 +14,8 @@ import type {
   FormManagedPermission,
   FormStampFields,
   FormStatePermission,
+  FormStateScope,
+  FormWorkflowBinding,
   FormVersion,
   Permission,
 } from '@buildpad/types';
@@ -185,21 +187,77 @@ export interface StatePermissionPlan {
 }
 
 /** States per policy and action that the table grants. */
+type ScopeKey = 'all' | 'own' | 'team';
+
 function grantsByPolicy(
   cells: FormStatePermission[],
-): Map<string, { read: Set<string>; update: Set<string> }> {
-  const out = new Map<string, { read: Set<string>; update: Set<string> }>();
+): Map<string, { read: Map<string, ScopeKey>; update: Map<string, ScopeKey> }> {
+  const out = new Map<string, { read: Map<string, ScopeKey>; update: Map<string, ScopeKey> }>();
   for (const c of cells) {
     if (!c.policy || !c.state) continue;
     let entry = out.get(c.policy);
     if (!entry) {
-      entry = { read: new Set(), update: new Set() };
+      entry = { read: new Map(), update: new Map() };
       out.set(c.policy, entry);
     }
-    entry.read.add(c.state);
-    if (c.access === 'edit') entry.update.add(c.state);
+    const scope: ScopeKey = c.scope === 'own' || c.scope === 'team' ? c.scope : 'all';
+    entry.read.set(c.state, scope);
+    if (c.access === 'edit') entry.update.set(c.state, scope);
   }
   return out;
+}
+
+/**
+ * The record filter a scope adds beside the state condition. The shapes are
+ * the ones the Engine evaluates (ledger 298): own = `user_created` is the
+ * caller; team = the record's team column equals the caller's team column on
+ * `daas_users`. Null for `all`, or for `team` with no team column set.
+ */
+export function stateScopeFilter(
+  scope: FormStateScope | undefined,
+  workflow: Pick<FormWorkflowBinding, 'team_field' | 'user_team_field'> | null | undefined,
+): Record<string, unknown> | null {
+  if (scope === 'own') return { user_created: { _eq: '$CURRENT_USER' } };
+  if (scope === 'team') {
+    const record = workflow?.team_field?.trim();
+    if (!record) return null;
+    const user = workflow?.user_team_field?.trim() || record;
+    return { [record]: { _eq: `$CURRENT_USER.${user}` } };
+  }
+  return null;
+}
+
+/**
+ * The `permissions` filter of one generated rule. With every state open to
+ * all records it is the plain `{ status: { _in } }`; a scoped state becomes
+ * `{ _and: [{ status: { _in } }, scope] }`, and several scopes are joined
+ * with `_or` (one branch per scope).
+ */
+function stateRuleFilter(
+  states: Map<string, ScopeKey>,
+  statusField: string,
+  workflow: FormWorkflowBinding | null | undefined,
+): Record<string, unknown> {
+  const byScope = new Map<ScopeKey, string[]>();
+  for (const [state, scope] of states) {
+    // A team cell with no team column cannot be expressed: grant nothing
+    // for it rather than every record.
+    if (scope === 'team' && !stateScopeFilter('team', workflow)) continue;
+    const list = byScope.get(scope) ?? [];
+    list.push(state);
+    byScope.set(scope, list);
+  }
+  const branches: Record<string, unknown>[] = [];
+  for (const scope of ['all', 'own', 'team'] as const) {
+    const list = byScope.get(scope);
+    if (!list) continue;
+    const inState = { [statusField]: { _in: list.sort() } };
+    const extra = stateScopeFilter(scope, workflow);
+    branches.push(extra ? { _and: [inState, extra] } : inState);
+  }
+  if (branches.length === 1) return branches[0];
+  if (branches.length === 0) return { [statusField]: { _in: [] } };
+  return { _or: branches };
 }
 
 /**
@@ -261,7 +319,8 @@ export function planStatePermissions(args: {
 
   for (const [policy, entry] of grants) {
     for (const action of ['read', 'update'] as const) {
-      const states = [...entry[action]].sort();
+      const scoped = entry[action];
+      const states = [...scoped.keys()].sort();
       const mine = managedFor(policy, action);
       if (states.length === 0) continue;
       const handWritten = existing.find(
@@ -279,7 +338,7 @@ export function planStatePermissions(args: {
         policy,
         collection,
         action,
-        permissions: { [statusField]: { _in: states } },
+        permissions: stateRuleFilter(scoped, statusField, definition.workflow),
         fields: statePermissionFields(definition, { primaryKey: args.primaryKey, statusField, readFields: args.readFields }, action),
       };
       if (mine) plan.update.push({ id: mine.id, ...row });

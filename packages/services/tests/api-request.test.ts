@@ -27,17 +27,33 @@ describe('apiRequest', () => {
     vi.unstubAllGlobals();
   });
 
-  it('throws an ApiRequestError that keeps the message callers parse', async () => {
+  it('throws an ApiRequestError whose message is the backend sentence; raw keeps the old text', async () => {
     respond(500, '{"error":"null value in column \\"title\\""}');
 
     const error = await apiRequest('/api/items/posts').catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiRequestError);
     expect(error).toBeInstanceOf(Error);
-    expect((error as ApiRequestError).message).toBe('API error: 500 - {"error":"null value in column \\"title\\""}');
+    expect((error as ApiRequestError).message).toBe('null value in column "title"');
+    expect((error as ApiRequestError).raw).toBe('API error: 500 - {"error":"null value in column \\"title\\""}');
     expect((error as ApiRequestError).status).toBe(500);
     expect((error as ApiRequestError).detail).toBe('null value in column "title"');
     expect((error as ApiRequestError).errors).toBeUndefined();
+  });
+
+  it('surfaces the Engine field-validation message and fields, never the raw JSON', async () => {
+    respond(400, JSON.stringify({ errors: [{ message: 'Validation failed for email: Enter a valid email', extensions: { code: 'FIELD_VALIDATION_FAILED', fields: [{ field: 'email', rule: 'validation', message: 'Enter a valid email' }] } }] }));
+    const error = (await apiRequest('/api/items/posts').catch((e: unknown) => e)) as ApiRequestError;
+    expect(error.message).toBe('Validation failed for email: Enter a valid email');
+    expect(error.message).not.toContain('API error');
+    expect(error.code).toBe('FIELD_VALIDATION_FAILED');
+    expect(error.fields).toEqual([{ field: 'email', rule: 'validation', message: 'Enter a valid email' }]);
+  });
+
+  it('keeps the raw text as the message when the body carries no sentence', async () => {
+    respond(502, '<html>x</html>');
+    const error = (await apiRequest('/api/items/posts').catch((e: unknown) => e)) as ApiRequestError;
+    expect(error.message).toBe('API error: 502 - <html>x</html>');
   });
 
   it('reads the DaaS errors array and its first message', async () => {
@@ -126,7 +142,8 @@ describe('apiRequest with no DaaSProvider mounted', () => {
     await apiRequest('/api/collections').catch(() => {});
 
     expect(error.status).toBe(401);
-    expect(error.message).toBe('API error: 401 - {"errors":[{"message":"No token provided.","extensions":{"code":"UNAUTHENTICATED"}}]}');
+    expect(error.message).toBe('No token provided.');
+    expect(error.code).toBe('UNAUTHENTICATED');
     expect(error.hint).toBe(NO_PROVIDER_HINT);
     expect(NO_PROVIDER_HINT).toMatch(/DaaSProvider/);
     expect(NO_PROVIDER_HINT).toMatch(/authenticated layout/);

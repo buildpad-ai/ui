@@ -158,6 +158,35 @@ describe('Input numeric handling', () => {
     expect(screen.queryByText('Enter a whole number.')).toBeNull();
   });
 
+  it('says "Enter a number." when a letter is typed into a decimal field', () => {
+    renderWithProvider(<Input label="Income" type="decimal" value={null} onChange={jest.fn()} />);
+    fireEvent.keyDown(screen.getByLabelText('Income'), { key: 'a' });
+    expect(screen.getByText('Enter a number.')).toBeInTheDocument();
+  });
+
+  it('says "Enter a whole number." when a letter is typed into an integer field', () => {
+    renderWithProvider(<Input label="Size" type="integer" value={null} onChange={jest.fn()} />);
+    fireEvent.keyDown(screen.getByLabelText('Size'), { key: 'x' });
+    expect(screen.getByText('Enter a whole number.')).toBeInTheDocument();
+  });
+
+  it('flags pasted letters and clears the message on the next valid entry', () => {
+    renderWithProvider(<Input label="Rate" type="float" value={null} onChange={jest.fn()} />);
+    const el = screen.getByLabelText('Rate');
+    fireEvent.paste(el, { clipboardData: { getData: () => 'abc' } });
+    expect(screen.getByText('Enter a number.')).toBeInTheDocument();
+    fireEvent.change(el, { target: { value: '4' } });
+    expect(screen.queryByText('Enter a number.')).toBeNull();
+  });
+
+  it('digits, separators and shortcuts do not raise the message', () => {
+    renderWithProvider(<Input label="Amt" type="decimal" value={null} onChange={jest.fn()} />);
+    const el = screen.getByLabelText('Amt');
+    for (const key of ['1', '.', ',', '-', 'Backspace', 'ArrowLeft']) fireEvent.keyDown(el, { key });
+    fireEvent.keyDown(el, { key: 'v', ctrlKey: true });
+    expect(screen.queryByText('Enter a number.')).toBeNull();
+  });
+
   it('emits null, not an empty string, when a number field is cleared', () => {
     const onChange = jest.fn();
     renderWithProvider(<Input label="Q" type="integer" value={42} onChange={onChange} />);

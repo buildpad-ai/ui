@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { TextInput, NumberInput, PasswordInput, ActionIcon, Group } from '@mantine/core';
 import { IconEye, IconEyeOff, IconX } from '@tabler/icons-react';
 import { useDisclosure } from '@mantine/hooks';
@@ -78,6 +78,12 @@ export interface InputProps {
   translations?: DeepPartial<InterfacesTranslations['input']>;
 }
 
+/** True for one printable key that a number field cannot hold (letters, symbols). */
+function isRejectedNumericText(key: string, withModifier: boolean): boolean {
+  if (withModifier || key.length !== 1) return false;
+  return !/[\d.,+\-\s]/.test(key);
+}
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(({
   value,
   onChange,
@@ -127,6 +133,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   // compares the same way, deliberately.
   const shouldAutoFocus = autoFocusProp === true || autofocus === true;
   const [showPassword, { toggle }] = useDisclosure(false);
+  // A character the number mask refused (a letter typed into a number field).
+  const [rejectedInput, setRejectedInput] = useState(false);
 
   // Determine if this is a numeric type
   const isNumeric = ['bigInteger', 'integer', 'float', 'decimal'].includes(type);
@@ -249,14 +257,28 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
     // is sent as typed, so the server refuses it too.
     const fraction =
       !fractional && numericValue !== '' && !Number.isInteger(Number(numericValue));
+    // The number mask drops a typed letter without a word, so the user saw
+    // the field ignore them. Say why instead.
+    const rejectedMessage = rejectedInput ? (fractional ? t.notANumber : t.wholeNumber) : undefined;
 
     return (
       <NumberInput
         {...commonProps}
-        error={error || (fraction ? t.wholeNumber : undefined)}
+        error={error || rejectedMessage || (fraction ? t.wholeNumber : undefined)}
         ref={ref as any}
         value={numericValue}
-        onChange={handleNumericChange}
+        onChange={(val: number | string) => {
+          setRejectedInput(false);
+          handleNumericChange(val);
+        }}
+        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+          (props as { onKeyDown?: (ev: React.KeyboardEvent<HTMLInputElement>) => void }).onKeyDown?.(e);
+          if (isRejectedNumericText(e.key, e.ctrlKey || e.metaKey || e.altKey)) setRejectedInput(true);
+        }}
+        onPaste={(e: React.ClipboardEvent<HTMLInputElement>) => {
+          const text = e.clipboardData?.getData('text') ?? '';
+          if (text && !/^[\s\d.,+-]*$/.test(text)) setRejectedInput(true);
+        }}
         leftSection={iconLeft}
         // NOT `iconRight || clearButton`: NumberInput renders its increment /
         // decrement controls in the right section, so overriding it removed

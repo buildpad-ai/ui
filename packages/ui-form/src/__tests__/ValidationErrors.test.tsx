@@ -124,7 +124,7 @@ describe('ValidationErrors — the message', () => {
   test('a custom validation_message wins over everything for FAILED_VALIDATION', () => {
     const text = messageOf(
       { field: 'title', type: 'FAILED_VALIDATION', code: 'FAILED_VALIDATION', message: 'generic failure' },
-      [field('title', { validation_message: 'Headlines must be in title case' })],
+      [field('title', { hidden: true, validation_message: 'Headlines must be in title case' })],
     );
     expect(text).toContain('Headlines must be in title case');
     expect(text).not.toContain('generic failure');
@@ -133,7 +133,7 @@ describe('ValidationErrors — the message', () => {
   test('a custom validation_message is ignored for any other code', () => {
     const text = messageOf(
       { field: 'title', type: 'required', code: 'RECORD_NOT_UNIQUE' },
-      [field('title', { validation_message: 'Headlines must be in title case' })],
+      [field('title', { hidden: true, validation_message: 'Headlines must be in title case' })],
     );
     expect(text).toContain('This field is required');
     expect(text).not.toContain('title case');
@@ -238,7 +238,7 @@ describe('ValidationErrors — per-instance translation overrides', () => {
       <MantineProvider>
         <ValidationErrors
           validationErrors={[{ field: 'title', type: 'required' }]}
-          fields={[field('title')]}
+          fields={[field('title', { hidden: true })]}
           translations={{ validation: { required: 'Required, sorry' } }}
         />
       </MantineProvider>,
@@ -246,5 +246,19 @@ describe('ValidationErrors — per-instance translation overrides', () => {
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Required, sorry');
     expect(alert).toHaveTextContent('1 validation error');
+  });
+});
+
+describe('ValidationErrors — the message is shown once', () => {
+  test('a visible field is listed by name only; its message stays under the input', () => {
+    show([{ field: 'email', type: 'email', message: 'Enter a valid email' }], [field('email', { name: 'Email' })]);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Email');
+    expect(alert).not.toHaveTextContent('Enter a valid email');
+  });
+
+  test('a field that is not on the form keeps its message in the banner', () => {
+    show([{ field: 'ghost', type: 'email', message: 'Enter a valid email' }], [field('title')]);
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email');
   });
 });

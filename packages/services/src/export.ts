@@ -6,7 +6,7 @@
  * @package @buildpad/services
  */
 
-import { apiRequest } from './api-request';
+import { apiRequest, ApiRequestError } from './api-request';
 import { buildApiUrl, getApiHeadersAsync } from './daas-context';
 
 export type ExportFormat = 'csv' | 'json';
@@ -51,7 +51,7 @@ export async function downloadExport(file: ExportedFile): Promise<void> {
   const headers = await getApiHeadersAsync();
   delete headers['Content-Type'];
   const response = await fetch(buildApiUrl(`/api/assets/${encodeURIComponent(file.id)}?download`), { headers });
-  if (!response.ok) throw new Error(`API error: ${response.status} - ${await response.text()}`);
+  if (!response.ok) throw new ApiRequestError(response.status, await response.text());
   const blob = await response.blob();
   if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
   const href = URL.createObjectURL(blob);

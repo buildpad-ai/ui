@@ -329,6 +329,12 @@ export interface FormsTranslations {
       none: string;
       view: string;
       edit: string;
+      /** Which records a cell covers */
+      scope: { label: string; all: string; own: string; team: string };
+      teamField: { label: string; description: string };
+      userTeamField: { label: string; description: string };
+      /** Shown when a cell is scoped to team but no team column is set */
+      teamFieldMissing: string;
       noStates: string;
       loadFailed: string;
     };
@@ -724,6 +730,10 @@ export const formsDefaults: FormsTranslations = {
       none: '—',
       view: 'View',
       edit: 'Edit',
+      scope: { label: 'Records', all: 'All records', own: 'Own records only', team: 'My team' },
+      teamField: { label: 'Team column', description: 'Column of the collection naming the record\'s team (for "My team")' },
+      userTeamField: { label: 'User team column', description: 'Column of the users collection holding the user\'s team (default: same name)' },
+      teamFieldMissing: 'Set the team column, or the "My team" cells grant nothing.',
       noStates: 'The workflow has no states.',
       loadFailed: 'Could not load workflows or policies.',
     },
@@ -1118,6 +1128,10 @@ export const formsId: FormsTranslations = {
       none: '—',
       view: 'Lihat',
       edit: 'Ubah',
+      scope: { label: 'Data', all: 'Semua data', own: 'Hanya data sendiri', team: 'Tim saya' },
+      teamField: { label: 'Kolom tim', description: 'Kolom koleksi yang menyebut tim data (untuk "Tim saya")' },
+      userTeamField: { label: 'Kolom tim pengguna', description: 'Kolom koleksi pengguna yang menyimpan tim pengguna (bawaan: nama sama)' },
+      teamFieldMissing: 'Isi kolom tim, atau sel "Tim saya" tidak memberi akses apa pun.',
       noStates: 'Alur kerja tidak memiliki status.',
       loadFailed: 'Tidak dapat memuat alur kerja atau kebijakan.',
     },

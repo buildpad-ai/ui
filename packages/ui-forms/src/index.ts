@@ -26,7 +26,7 @@ export type { FormPrintViewProps } from './FormPrintView';
 export { FormVersionsPanel } from './FormVersionsPanel';
 export type { FormVersionsPanelProps } from './FormVersionsPanel';
 
-export { StatePermissionsEditor, setStateCell } from './StatePermissionsEditor';
+export { StatePermissionsEditor, setStateCell, setStateCellScope } from './StatePermissionsEditor';
 export type { StatePermissionsEditorProps } from './StatePermissionsEditor';
 
 // ---- Builder ----

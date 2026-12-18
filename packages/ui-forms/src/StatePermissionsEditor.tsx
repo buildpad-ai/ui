@@ -36,6 +36,7 @@ import {
 import type {
   FormStateAccess,
   FormStatePermission,
+  FormStateScope,
   FormWorkflowBinding,
   Policy,
   WorkflowDefinitionRecord,
@@ -68,8 +69,24 @@ export function setStateCell(
   state: string,
   access: CellValue,
 ): FormStatePermission[] {
+  const prev = cells.find((c) => c.policy === policy && c.state === state);
   const rest = cells.filter((c) => !(c.policy === policy && c.state === state));
-  return access === 'none' ? rest : [...rest, { policy, state, access }];
+  if (access === 'none') return rest;
+  return [...rest, { policy, state, access, ...(prev?.scope && prev.scope !== 'all' ? { scope: prev.scope } : {}) }];
+}
+
+/** Set which records one (existing) cell covers; `all` drops the key. */
+export function setStateCellScope(
+  cells: FormStatePermission[],
+  policy: string,
+  state: string,
+  scope: FormStateScope,
+): FormStatePermission[] {
+  return cells.map((c) => {
+    if (c.policy !== policy || c.state !== state) return c;
+    const { scope: _old, ...rest } = c;
+    return scope === 'all' ? rest : { ...rest, scope };
+  });
 }
 
 export function StatePermissionsEditor({
@@ -151,6 +168,9 @@ export function StatePermissionsEditor({
 
   const cellOf = (policy: string, state: string): CellValue =>
     value.find((c) => c.policy === policy && c.state === state)?.access ?? 'none';
+  const scopeOf = (policy: string, state: string): FormStateScope =>
+    value.find((c) => c.policy === policy && c.state === state)?.scope ?? 'all';
+  const usesTeam = value.some((c) => c.scope === 'team');
 
   return (
     <Stack gap="md" data-testid="state-permissions-editor">
@@ -208,6 +228,42 @@ export function StatePermissionsEditor({
           data-testid="state-permissions-policies"
         />
       </Group>
+      {workflow && (
+        <Group align="flex-end" gap="sm" wrap="wrap">
+          <TextInput
+            label={t.teamField.label}
+            description={t.teamField.description}
+            value={workflow.team_field ?? ''}
+            onChange={(e) => {
+              const v = e.currentTarget.value;
+              const { team_field: _t, ...rest } = workflow;
+              onWorkflowChange(v ? { ...rest, team_field: v } : rest);
+            }}
+            disabled={disabled}
+            style={{ width: 240 }}
+            data-testid="state-permissions-team-field"
+          />
+          <TextInput
+            label={t.userTeamField.label}
+            description={t.userTeamField.description}
+            value={workflow.user_team_field ?? ''}
+            placeholder={workflow.team_field ?? ''}
+            onChange={(e) => {
+              const v = e.currentTarget.value;
+              const { user_team_field: _u, ...rest } = workflow;
+              onWorkflowChange(v ? { ...rest, user_team_field: v } : rest);
+            }}
+            disabled={disabled}
+            style={{ width: 240 }}
+            data-testid="state-permissions-user-team-field"
+          />
+        </Group>
+      )}
+      {usesTeam && !workflow?.team_field?.trim() && (
+        <Alert icon={<IconAlertCircle size={16} />} color="yellow" data-testid="state-permissions-team-missing">
+          {t.teamFieldMissing}
+        </Alert>
+      )}
 
       {workflow && states.length === 0 && !loadError && (
         <Text size="sm" c="dimmed">
@@ -235,6 +291,7 @@ export function StatePermissionsEditor({
                 </Table.Td>
                 {columns.map((policy) => (
                   <Table.Td key={policy}>
+                    <Stack gap={4}>
                     <SegmentedControl
                       size="xs"
                       disabled={disabled}
@@ -249,6 +306,25 @@ export function StatePermissionsEditor({
                       ]}
                       data-testid={`state-cell-${state}-${policy}`}
                     />
+                    {cellOf(policy, state) !== 'none' && (
+                      <Select
+                        size="xs"
+                        aria-label={t.scope.label}
+                        disabled={disabled}
+                        allowDeselect={false}
+                        value={scopeOf(policy, state)}
+                        onChange={(v) =>
+                          v && onChange(setStateCellScope(value, policy, state, v as FormStateScope))
+                        }
+                        data={[
+                          { value: 'all', label: t.scope.all },
+                          { value: 'own', label: t.scope.own },
+                          { value: 'team', label: t.scope.team },
+                        ]}
+                        data-testid={`state-scope-${state}-${policy}`}
+                      />
+                    )}
+                    </Stack>
                   </Table.Td>
                 ))}
               </Table.Tr>

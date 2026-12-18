@@ -7,8 +7,7 @@
  */
 
 import React, { useMemo } from 'react';
-import { Stack, Text, Box } from '@mantine/core';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { Stack, Box } from '@mantine/core';
 import type { FormField as TFormField, ValidationError } from '../types';
 import { FormFieldInterface } from './FormFieldInterface';
 import { FormFieldLabel } from './FormFieldLabel';
@@ -234,18 +233,9 @@ export const FormField: React.FC<FormFieldProps> = ({
           translations={translations}
         />
 
-        {/* Validation Error */}
-        {validationError && errorMessage && (
-          <Text
-            size="sm"
-            c="red"
-            role="alert"
-            style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-          >
-            <IconAlertCircle size={14} />
-            {errorMessage}
-          </Text>
-        )}
+        {/* The interface renders the error under the input (every stock
+            interface shows its \`error\` prop), so FormField does not draw a
+            second copy: a refused field's message appears exactly once. */}
       </Stack>
     </Box>
   );

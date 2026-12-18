@@ -236,7 +236,22 @@ export interface FormWorkflowBinding {
   workflow: string;
   /** Column of the target collection holding the workflow state. Default `'status'`. */
   status_field?: string;
+  /**
+   * Column of the target collection naming the record's team, used by cells
+   * scoped to `team`. Compared with the same-named column of the signed-in
+   * user (`daas_users`) unless `user_team_field` names another.
+   */
+  team_field?: string;
+  /** Column of `daas_users` holding the user's team. Default: `team_field`. */
+  user_team_field?: string;
 }
+
+/**
+ * Which records of a state a cell covers: every record, only those the user
+ * created (`user_created = $CURRENT_USER`), or only those of the user's team
+ * (`<team_field> = $CURRENT_USER.<user_team_field>`).
+ */
+export type FormStateScope = 'all' | 'own' | 'team';
 
 /** Access one role (policy) has to the form's records in one workflow state. */
 export type FormStateAccess = 'view' | 'edit';
@@ -253,6 +268,8 @@ export interface FormStatePermission {
   state: string;
   /** View or edit. */
   access: FormStateAccess;
+  /** Records covered. Default `'all'`. */
+  scope?: FormStateScope;
 }
 
 /**

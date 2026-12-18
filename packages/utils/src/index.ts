@@ -130,6 +130,7 @@ export {
   toReadOnlyDefinition,
   statePermissionFields,
   planStatePermissions,
+  stateScopeFilter,
   type PublishProblem,
   type PermissionDraft,
   type StatePermissionPlan,

@@ -301,6 +301,38 @@ describe('useFormVersions.publish (atomic permission set)', () => {
     expect(out?.draft.managed_permissions?.map((m) => m.id)).toEqual(['r1', 'r2', 'r3']);
   });
 
+  it('publishes own-records and my-team cells as the Engine rule shape', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    engine();
+    const scoped: FormDefinition = {
+      ...WF_DRAFT,
+      workflow: { workflow: 'wf', status_field: 'status', team_field: 'team' },
+      state_permissions: [
+        { policy: 'applicant', state: 'Draft', access: 'edit', scope: 'own' },
+        { policy: 'officer', state: 'Submitted', access: 'view', scope: 'team' },
+      ],
+    };
+    await act(async () => {
+      await result.current.publish({ draft: scoped, schema: SCHEMA });
+    });
+    const body = JSON.parse(apiRequestMock.mock.calls.find(([p]) => String(p).endsWith('/apply'))![1].body);
+    expect(body.rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          policy: 'applicant',
+          action: 'update',
+          permissions: { _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }] },
+        }),
+        expect.objectContaining({
+          policy: 'officer',
+          action: 'read',
+          permissions: { _and: [{ status: { _in: ['Submitted'] } }, { team: { _eq: '$CURRENT_USER.team' } }] },
+        }),
+      ]),
+    );
+  });
+
   it('writes nothing else when the set call fails (the server rolled it back)', async () => {
     const { result } = renderHook(() => useFormVersions());
     stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });

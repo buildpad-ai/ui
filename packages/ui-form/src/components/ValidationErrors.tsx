@@ -34,6 +34,7 @@ interface ErrorDetail {
   fieldName: string;
   message: string;
   isHidden: boolean;
+  showMessage: boolean;
   groupName?: string;
 }
 
@@ -133,6 +134,9 @@ export const ValidationErrors: React.FC<ValidationErrorsProps> = ({
         fieldName: resolveFieldName(fieldKey, fields),
         message: getErrorMessage(error, field, t.validation),
         isHidden: hidden,
+        // The message is drawn under the input only when the field is on
+        // the form and visible; otherwise the banner is the only place it shows.
+        showMessage: hidden || !field,
         groupName,
       };
     });
@@ -177,17 +181,22 @@ export const ValidationErrors: React.FC<ValidationErrorsProps> = ({
                 {detail.fieldName}
               </Text>
             </UnstyledButton>
-            <Text size="sm" c="dimmed">
-              {interpolate(t.errors.messageFormat, { message: detail.message })}
-              {detail.isHidden && (
-                <Text component="span" size="xs" c="dimmed" fs="italic">
-                  {' '}
-                  {detail.groupName
-                    ? interpolate(t.errors.hiddenInGroup, { group: detail.groupName })
-                    : t.errors.hidden}
-                </Text>
-              )}
-            </Text>
+            {/* A visible field shows its message under the input, so the
+                summary lists only its name; the text is repeated here only
+                for a hidden field, whose own message nobody can see. */}
+            {detail.showMessage && (
+              <Text size="sm" c="dimmed">
+                {interpolate(t.errors.messageFormat, { message: detail.message })}
+                {detail.isHidden && (
+                  <Text component="span" size="xs" c="dimmed" fs="italic">
+                    {' '}
+                    {detail.groupName
+                      ? interpolate(t.errors.hiddenInGroup, { group: detail.groupName })
+                      : t.errors.hidden}
+                  </Text>
+                )}
+              </Text>
+            )}
           </Group>
         ))}
       </Stack>

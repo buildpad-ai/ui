@@ -136,6 +136,66 @@ describe('toReadOnlyDefinition', () => {
   });
 });
 
+describe('planStatePermissions (own records / my team, Engine ledger 298 shape)', () => {
+  const scoped = (cells: FormDefinition['state_permissions'], workflow: FormDefinition['workflow'] = { workflow: 'wf1', status_field: 'status' }): FormDefinition => ({
+    ...DEF,
+    workflow,
+    state_permissions: cells,
+  });
+  const rule = (def: FormDefinition, policy: string, action: string) =>
+    planStatePermissions({ collection: 'applications', definition: def, managed: [], existing: [] }).create.find(
+      (r) => r.policy === policy && r.action === action,
+    );
+
+  it('own records only wraps the state in _and with user_created = $CURRENT_USER', () => {
+    const def = scoped([{ policy: 'applicant', state: 'Draft', access: 'edit', scope: 'own' }]);
+    const expected = { _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }] };
+    expect(rule(def, 'applicant', 'read')?.permissions).toEqual(expected);
+    expect(rule(def, 'applicant', 'update')?.permissions).toEqual(expected);
+  });
+
+  it('my team compares the record team column with $CURRENT_USER.<user column>', () => {
+    const def = scoped(
+      [{ policy: 'officer', state: 'In Review', access: 'edit', scope: 'team' }],
+      { workflow: 'wf1', status_field: 'status', team_field: 'team', user_team_field: 'unit' },
+    );
+    expect(rule(def, 'officer', 'update')?.permissions).toEqual({
+      _and: [{ status: { _in: ['In Review'] } }, { team: { _eq: '$CURRENT_USER.unit' } }],
+    });
+  });
+
+  it('the user team column defaults to the record team column', () => {
+    const def = scoped(
+      [{ policy: 'officer', state: 'In Review', access: 'view', scope: 'team' }],
+      { workflow: 'wf1', status_field: 'status', team_field: 'team' },
+    );
+    expect(rule(def, 'officer', 'read')?.permissions).toEqual({
+      _and: [{ status: { _in: ['In Review'] } }, { team: { _eq: '$CURRENT_USER.team' } }],
+    });
+  });
+
+  it('mixed scopes of one role join with _or, one branch per scope', () => {
+    const def = scoped([
+      { policy: 'applicant', state: 'Draft', access: 'edit', scope: 'own' },
+      { policy: 'applicant', state: 'Approved', access: 'view' },
+    ]);
+    expect(rule(def, 'applicant', 'read')?.permissions).toEqual({
+      _or: [
+        { status: { _in: ['Approved'] } },
+        { _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }] },
+      ],
+    });
+    expect(rule(def, 'applicant', 'update')?.permissions).toEqual({
+      _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }],
+    });
+  });
+
+  it('a team cell with no team column grants nothing rather than every record', () => {
+    const def = scoped([{ policy: 'officer', state: 'In Review', access: 'view', scope: 'team' }]);
+    expect(rule(def, 'officer', 'read')?.permissions).toEqual({ status: { _in: [] } });
+  });
+});
+
 describe('planStatePermissions', () => {
   const withTable: FormDefinition = {
     ...DEF,
