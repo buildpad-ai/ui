@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T09:20:57.188Z",
+  "generatedAt": "2026-12-18T09:44:37.467Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -341,7 +341,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "b94c992ba2fca92a96102b3943afa85ce21679fd787758ef5ed6a6947e599e94"
+          "sourceSha256": "f594383c31e9ea73ba497c9629bd342fe8f44f28906855b1567df0c9f2a5cb57"
         },
         {
           "source": "utils/src/i18n/namespaces/forms-integrations.ts",
@@ -1614,7 +1614,7 @@
         {
           "source": "cli/templates/app/forms/[id]/submissions/page.tsx",
           "target": "app/[lang]/(authenticated)/forms/[id]/submissions/page.tsx",
-          "sourceSha256": "1ae737fb28ff29b53f9a94b8757f14ebf1b65f71fd444316913bcb5e7df3a5d2"
+          "sourceSha256": "6bf0a59eea05018a90e360430a9ed0d00dae4d986be4f13d6af5d4267b705597"
         },
         {
           "source": "cli/templates/app/forms/[id]/submissions/[itemId]/page.tsx",
@@ -1630,7 +1630,8 @@
         "form-builder",
         "collection-list",
         "collection-form",
-        "revision-history"
+        "revision-history",
+        "workflow-management"
       ],
       "navItems": [
         {
@@ -4043,7 +4044,7 @@
         {
           "source": "ui-collections/src/CollectionList.tsx",
           "target": "components/ui/collection-list.tsx",
-          "sourceSha256": "d5d378eaacbef998df9849235b04e28ce6ecdd491d6056ad84f3870c40d77990"
+          "sourceSha256": "851adcc1f8f2fe0cf6c42cb22cecc51147ccd14b99a582e5c2a8530cdfc3cec2"
         },
         {
           "source": "ui-collections/src/CollectionList.css",
@@ -4086,7 +4087,7 @@
       ],
       "sourcePackage": "@buildpad/ui-collections",
       "version": "3.12.0",
-      "lastChangedIn": "3.11.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "filter-panel",
@@ -4814,7 +4815,7 @@
         {
           "source": "ui-forms/src/form-submissions.ts",
           "target": "components/ui/form-builder/form-submissions.ts",
-          "sourceSha256": "39959121682ea7e0eaca84c8877f3ab006602b3a350a03f1fe0a3e9df8d33c2b"
+          "sourceSha256": "48d754acbaa98b0b0df8fa1540cea1ea4a4a4420d2d59061ab0b780ca7d00984"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",
@@ -4824,7 +4825,7 @@
         {
           "source": "ui-forms/src/index.ts",
           "target": "components/ui/form-builder/index.ts",
-          "sourceSha256": "38284e0a107bb96eff22e0b3b0cf01d03c350156742ba46fe4588aefbe6290c1"
+          "sourceSha256": "417e3556180356601725b14abcd8d41f9193d59cb54b877907d91f9451b9553a"
         }
       ],
       "dependencies": [

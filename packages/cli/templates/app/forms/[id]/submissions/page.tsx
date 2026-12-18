@@ -11,7 +11,7 @@
 
 'use client';
 
-import React, { use, useEffect, useState } from 'react';
+import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocaleHref, useLocaleRouter } from '@/lib/i18n/navigation';
 import { useI18n } from '@/lib/i18n/provider';
@@ -26,6 +26,7 @@ import {
 import { useFormDefinitions } from '@/lib/buildpad/hooks';
 import { FieldsService, useBuildpadTranslations } from '@/lib/buildpad/services';
 import { interpolate } from '@/lib/buildpad/utils';
+import { useUserNames } from '@/components/ui/workflow-management/use-user-names';
 
 export default function FormSubmissionsPage({
   params,
@@ -41,6 +42,40 @@ export default function FormSubmissionsPage({
   const [def, setDef] = useState<FormDefinition | null>(null);
   const [config, setConfig] = useState<SubmissionListConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Submitters seen in the rendered rows, named in one read per new set.
+  const [userIds, setUserIds] = useState<string[]>([]);
+  const nameOf = useUserNames(userIds);
+
+  const fieldLabels = useMemo(() => {
+    const labels: Record<string, string> = {};
+    if (config?.dateField) labels[config.dateField] = t.submittedAt;
+    if (config?.userField) labels[config.userField] = t.submittedBy;
+    return labels;
+  }, [config, t]);
+
+  const renderCell = useCallback(
+    (item: Record<string, unknown>, header: { value: string }) => {
+      if (!config) return undefined;
+      const v = item[header.value];
+      if (header.value === config.dateField) {
+        if (!v) return '—';
+        const d = new Date(String(v));
+        return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString();
+      }
+      if (header.value === config.userField) {
+        if (!v) return '—';
+        if (typeof v === 'object') {
+          const u = v as { first_name?: string; last_name?: string; email?: string; id?: string };
+          return [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email || u.id || '—';
+        }
+        const id = String(v);
+        if (!userIds.includes(id)) queueMicrotask(() => setUserIds((prev) => (prev.includes(id) ? prev : [...prev, id])));
+        return nameOf(id);
+      }
+      return undefined;
+    },
+    [config, nameOf, userIds],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -111,6 +146,8 @@ export default function FormSubmissionsPage({
         fields={config.fields}
         filter={config.filter}
         defaultSort={config.sort}
+        fieldLabels={fieldLabels}
+        renderCell={renderCell}
         enableSearch
         enableCreate={false}
         onItemClick={(item) => router.push(`/forms/${id}/submissions/${item.id}`)}

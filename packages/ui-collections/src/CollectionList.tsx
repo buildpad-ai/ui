@@ -156,6 +156,8 @@ export interface CollectionListProps {
   onDeleteSuccess?: (ids: (string | number)[]) => void;
   /** Callback when visible fields change */
   onFieldsChange?: (fields: string[]) => void;
+  /** Column heading overrides, by field key (e.g. `{ date_created: 'Submitted' }`). */
+  fieldLabels?: Record<string, string>;
   /** Sort the list starts with (e.g. `{ by: 'date_created', desc: true }` for newest first). */
   defaultSort?: Sort | null;
   /** Callback when sort changes */
@@ -250,6 +252,7 @@ export const CollectionList: React.FC<CollectionListProps> = ({
   onDeleteSuccess,
   onFieldsChange,
   defaultSort,
+  fieldLabels,
   onSortChange: onSortChangeProp,
   onFilterChange,
   onPermissionsLoaded,
@@ -760,6 +763,7 @@ export const CollectionList: React.FC<CollectionListProps> = ({
       // A field with meta.translations is named by them, for `locale`, as
       // its form label is (the headers ignored them).
       const label =
+        fieldLabels?.[key] ||
         (fieldMeta as Record<string, unknown> | undefined)?.name as string ||
         (fieldMeta?.meta?.translations?.length ? getFieldDisplayName(fieldMeta, locale) : "") ||
         key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
@@ -776,7 +780,7 @@ export const CollectionList: React.FC<CollectionListProps> = ({
         ...overrides,
       } as HeaderRaw;
     });
-  }, [visibleFieldKeys, permittedFields, headerOverrides, enableSort, locale]);
+  }, [visibleFieldKeys, permittedFields, headerOverrides, enableSort, locale, fieldLabels]);
 
   // =========================================================================
   // Derived / computed

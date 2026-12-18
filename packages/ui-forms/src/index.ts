@@ -129,6 +129,8 @@ export {
 export {
   buildSubmissionListConfig,
   SUBMISSION_FORM_FIELD_COLUMNS,
+  SUBMISSION_DATE_FIELDS,
+  SUBMISSION_USER_FIELDS,
   type SubmissionListConfig,
 } from './form-submissions';
 

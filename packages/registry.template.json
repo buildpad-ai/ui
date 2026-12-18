@@ -1276,7 +1276,8 @@
         "form-builder",
         "collection-list",
         "collection-form",
-        "revision-history"
+        "revision-history",
+        "workflow-management"
       ],
       "navItems": [
         {

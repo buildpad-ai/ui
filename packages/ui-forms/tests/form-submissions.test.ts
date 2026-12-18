@@ -28,7 +28,9 @@ describe('buildSubmissionListConfig', () => {
     expect(c.filter).toEqual({ fb_form_key: { _eq: 'grant' } });
     expect(c.sort).toEqual({ by: 'date_created', desc: true });
     expect(c.statusField).toBe('state');
-    expect(c.fields).toEqual(['id', 'state', 'date_created', 'user_created', 'company', 'amount', 'email', 'phone']);
+    expect(c.fields).toEqual(['company', 'state', 'date_created', 'user_created', 'amount', 'email', 'phone', 'id']);
+    expect(c.dateField).toBe('date_created');
+    expect(c.userField).toBe('user_created');
   });
 
   it('shows every row when the collection has no form-key column, and falls back to the id sort', () => {
@@ -36,7 +38,14 @@ describe('buildSubmissionListConfig', () => {
     expect(c.filter).toBeUndefined();
     expect(c.statusField).toBeNull();
     expect(c.sort).toEqual({ by: 'id', desc: true });
-    expect(c.fields).toEqual(['id', 'company']);
+    expect(c.fields).toEqual(['company', 'id']);
+    expect(c.dateField).toBeNull();
+  });
+
+  it('falls back to created_at / created_by columns for the date and the submitter', () => {
+    const c = buildSubmissionListConfig(def, ['id', 'state', 'created_at', 'created_by', 'company']);
+    expect(c.sort).toEqual({ by: 'created_at', desc: true });
+    expect(c.fields).toEqual(['company', 'state', 'created_at', 'created_by', 'id']);
   });
 
   it('uses the definition id as the key when the form has none, and a custom stamp column', () => {

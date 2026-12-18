@@ -376,6 +376,8 @@ export interface FormsTranslations {
     subtitle: string;
     button: string;
     record: string;
+    submittedAt: string;
+    submittedBy: string;
     /** {collection} */
     allRows: string;
     instances: string;
@@ -813,6 +815,8 @@ export const formsDefaults: FormsTranslations = {
     subtitle: 'Responses to {form}, newest first. Stored in {collection}.',
     button: 'Submissions',
     record: 'Submission',
+    submittedAt: 'Submitted',
+    submittedBy: 'Submitted by',
     allRows: 'This collection does not record which form a row came from, so every row of {collection} is listed.',
     instances: 'Instances of this workflow',
     collectionSubmissions: 'Submissions in {collection}',
@@ -1249,6 +1253,8 @@ export const formsId: FormsTranslations = {
     subtitle: 'Jawaban untuk {form}, terbaru di atas. Disimpan di {collection}.',
     button: 'Kiriman',
     record: 'Kiriman',
+    submittedAt: 'Dikirim',
+    submittedBy: 'Dikirim oleh',
     allRows: 'Koleksi ini tidak mencatat formulir asal setiap baris, jadi semua baris {collection} ditampilkan.',
     instances: 'Instans alur kerja ini',
     collectionSubmissions: 'Kiriman di {collection}',
