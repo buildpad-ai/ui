@@ -30,6 +30,10 @@ export async function forwardToEngine(
     // Optimistic locking: the Engine answers 409 when If-Match is stale.
     const ifMatch = request.headers.get('if-match');
     if (ifMatch) headers['If-Match'] = ifMatch;
+    // Which app (and version) made the call; server to server, so no CORS.
+    headers['X-Buildpad-Client'] =
+      request.headers.get('x-buildpad-client') ??
+      `${process.env.NEXT_PUBLIC_APP_NAME || 'buildpad-app'}/${process.env.NEXT_PUBLIC_APP_VERSION || 'unknown'}`;
 
     const method = request.method;
     let body: BodyInit | undefined;

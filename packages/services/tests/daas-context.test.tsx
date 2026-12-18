@@ -10,6 +10,8 @@ import {
   buildApiUrl,
   getApiHeaders,
   getApiHeadersAsync,
+  buildpadClientValue,
+  shouldSendClientHeader,
   getGlobalDaaSConfig,
   setGlobalDaaSConfig,
   useDaaSContext,
@@ -220,7 +222,7 @@ describe('DaaSProvider context value', () => {
     const { result } = renderHook(() => useDaaSContext(), { wrapper: wrapper({ config: { url: '' }, autoFetchUser: false }) });
 
     await act(() => result.current.refreshToken());
-    expect(result.current.getHeaders()).toEqual({ 'Content-Type': 'application/json' });
+    expect(result.current.getHeaders()).toEqual({ 'Content-Type': 'application/json', 'X-Buildpad-Client': expect.any(String) });
   });
 
   test('throws from buildUrl when no url is configured', () => {
@@ -265,19 +267,43 @@ describe('global DaaS helpers', () => {
   });
 
   test('getApiHeaders adds the static token only', () => {
-    expect(getApiHeaders()).toEqual({ 'Content-Type': 'application/json' });
+    expect(getApiHeaders()).toEqual({ 'Content-Type': 'application/json', 'X-Buildpad-Client': expect.any(String) });
     setGlobalDaaSConfig({ url: '', token: 'g' });
     expect(getApiHeaders().Authorization).toBe('Bearer g');
     expect(getApiHeaders({ url: '', getToken: async () => 'x' }).Authorization).toBeUndefined();
   });
 
   test('getApiHeadersAsync resolves the token and the extra headers', async () => {
-    expect(await getApiHeadersAsync()).toEqual({ 'Content-Type': 'application/json' });
+    expect(await getApiHeadersAsync()).toEqual({ 'Content-Type': 'application/json', 'X-Buildpad-Client': expect.any(String) });
     expect((await getApiHeadersAsync({ url: '', token: 's' })).Authorization).toBe('Bearer s');
     expect((await getApiHeadersAsync({ url: '', getToken: async () => 'd' })).Authorization).toBe('Bearer d');
     expect((await getApiHeadersAsync({ url: '', getToken: async () => null })).Authorization).toBeUndefined();
     expect(
       await getApiHeadersAsync({ url: '', getHeaders: async () => ({ 'X-Resource-Uri': 'tenant/a' }) }),
-    ).toEqual({ 'Content-Type': 'application/json', 'X-Resource-Uri': 'tenant/a' });
+    ).toEqual({ 'Content-Type': 'application/json', 'X-Resource-Uri': 'tenant/a', 'X-Buildpad-Client': expect.any(String) });
+  });
+});
+
+describe('X-Buildpad-Client header', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test('value is <app>/<version> from config, else NEXT_PUBLIC_ env', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_NAME', 'sg-enable');
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.4.0');
+    expect(buildpadClientValue({ url: '' })).toBe('sg-enable/1.4.0');
+    expect(buildpadClientValue({ url: '', clientName: 'x', clientVersion: '2' })).toBe('x/2');
+  });
+
+  test('sent on same-origin calls; cross-origin only when sendClientHeader is true', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '9.9.9');
+    const same = await getApiHeadersAsync({ url: '' });
+    expect(same['X-Buildpad-Client']).toBe('buildpad-app/9.9.9');
+    const cross = await getApiHeadersAsync({ url: 'https://engine.example.com' });
+    expect(cross['X-Buildpad-Client']).toBeUndefined();
+    const optedIn = getApiHeaders({ url: 'https://engine.example.com', sendClientHeader: true });
+    expect(optedIn['X-Buildpad-Client']).toBe('buildpad-app/9.9.9');
+    expect(shouldSendClientHeader({ url: '', sendClientHeader: false })).toBe(false);
   });
 });
