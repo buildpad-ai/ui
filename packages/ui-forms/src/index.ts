@@ -118,6 +118,8 @@ export {
   applyItemRights,
   dataFieldsOf,
   fetchItemRights,
+  fetchItemRightsShared,
+  sharedRequest,
   rightsFromEngine,
   isMissingRightsEndpoint,
   type EngineItemRights,

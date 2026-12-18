@@ -78,7 +78,7 @@ import {
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
-import { applyItemRights, dataFieldsOf, fetchItemRights, rightsFromAccess } from './item-rights';
+import { applyItemRights, dataFieldsOf, fetchItemRightsShared, rightsFromAccess, sharedRequest } from './item-rights';
 import { ApiIntegrationGroup } from './ApiIntegrationGroup';
 import type {
   FormDefinition,
@@ -246,14 +246,19 @@ export function DynamicForm({
     setError(null);
 
     const load = async (): Promise<Resolved> => {
-      const draftDef = await get(definitionId);
+      // Shared with the other cards of the page that show the same form.
+      const draftDef = await sharedRequest(`definition:${formsCollection ?? ''}:${String(definitionId)}`, () =>
+        get(definitionId),
+      );
       const formKey = formKeyOf(draftDef);
 
       // Published versions — optional: a missing versions collection (or no
       // rights on it) means "not versioned" and the draft renders as before.
       let all: FormVersion[] = [];
       try {
-        all = await versions.list(draftDef.id ?? definitionId);
+        all = await sharedRequest(`versions:${versionsCollection ?? ''}:${String(draftDef.id ?? definitionId)}`, () =>
+          versions.list(draftDef.id ?? definitionId),
+        );
       } catch {
         all = [];
       }
@@ -329,7 +334,7 @@ export function DynamicForm({
             });
           } else {
             // The Engine's per-item answer (FB-12) when the backend has it.
-            rights = await fetchItemRights(draftDef.target_collection, itemId as string | number);
+            rights = await fetchItemRightsShared(draftDef.target_collection, itemId as string | number);
           }
           if (!rights) {
             // No per-item endpoint: work it out from /permissions/me.

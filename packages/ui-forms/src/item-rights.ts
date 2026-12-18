@@ -74,6 +74,35 @@ export function isMissingRightsEndpoint(err: unknown): boolean {
  * `rightsFromAccess`). A row hidden from the user (Engine 404) or a
  * collection they may not read (403) is no access. Any other failure throws.
  */
+/**
+ * One request for every caller that asks the same thing at the same time:
+ * several DynamicForm cards mounting on one page share one definition read,
+ * one versions list and one rights call per record instead of each sending
+ * its own (which could reach the Engine's rate limit, 429). Only requests in
+ * flight are shared; once settled the next call asks again, so nothing goes
+ * stale.
+ */
+const shared = new Map<string, Promise<unknown>>();
+export function sharedRequest<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const hit = shared.get(key);
+  if (hit) return hit as Promise<T>;
+  const promise = run().finally(() => {
+    if (shared.get(key) === promise) shared.delete(key);
+  });
+  shared.set(key, promise);
+  return promise;
+}
+
+/** Test helper: forget every shared answer. */
+export function clearSharedRequests(): void {
+  shared.clear();
+}
+
+/** Rights of one record, shared between the cards that show it (see `sharedRequest`). */
+export function fetchItemRightsShared(collection: string, itemId: string | number): Promise<FormItemRights | null> {
+  return sharedRequest(`rights:${collection}:${String(itemId)}`, () => fetchItemRights(collection, itemId));
+}
+
 export async function fetchItemRights(
   collection: string,
   itemId: string | number,
