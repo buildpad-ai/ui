@@ -11,7 +11,7 @@
 
 'use client';
 
-import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { createContext, use, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocaleHref, useLocaleRouter } from '@/lib/i18n/navigation';
 import { useI18n } from '@/lib/i18n/provider';
@@ -27,6 +27,14 @@ import { useFormDefinitions } from '@/lib/buildpad/hooks';
 import { FieldsService, useBuildpadTranslations } from '@/lib/buildpad/services';
 import { interpolate } from '@/lib/buildpad/utils';
 import { useUserNames } from '@/components/ui/workflow-management/use-user-names';
+
+// The list does not redraw its cells when only the names arrive: the cell
+// reads them from context, so it redraws itself.
+const UserNamesContext = createContext<(id: string) => string>((id) => id);
+
+function SubmitterName({ id }: { id: string }) {
+  return <>{useContext(UserNamesContext)(id)}</>;
+}
 
 export default function FormSubmissionsPage({
   params,
@@ -70,11 +78,11 @@ export default function FormSubmissionsPage({
         }
         const id = String(v);
         if (!userIds.includes(id)) queueMicrotask(() => setUserIds((prev) => (prev.includes(id) ? prev : [...prev, id])));
-        return nameOf(id);
+        return <SubmitterName id={id} />;
       }
       return undefined;
     },
-    [config, nameOf, userIds],
+    [config, userIds],
   );
 
   useEffect(() => {
@@ -141,6 +149,7 @@ export default function FormSubmissionsPage({
           {interpolate(t.allRows, { collection })}
         </Alert>
       )}
+      <UserNamesContext.Provider value={nameOf}>
       <CollectionList
         collection={collection}
         fields={config.fields}
@@ -152,6 +161,7 @@ export default function FormSubmissionsPage({
         enableCreate={false}
         onItemClick={(item) => router.push(`/forms/${id}/submissions/${item.id}`)}
       />
+      </UserNamesContext.Provider>
     </Stack>
   );
 }
