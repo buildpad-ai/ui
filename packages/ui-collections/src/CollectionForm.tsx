@@ -322,7 +322,7 @@ export function filesJunctionFromRelations(
 
 function isFilesField(f: Field): boolean {
   const special = f.meta?.special;
-  return f.meta?.interface === "files" || (Array.isArray(special) && special.includes("files"));
+  return isSelfPersistingInterface(f.meta?.interface) || (Array.isArray(special) && special.includes("files"));
 }
 
 /** A file's id from a files value entry or a junction FK (an id, or an object with one). */

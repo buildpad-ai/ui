@@ -48,6 +48,9 @@ export {
   FORM_ELEMENT_KINDS,
   REPEATER_INTERFACE,
   PHONE_PATTERN,
+  E164_PHONE_PATTERN,
+  formatPatternOf,
+  formatValidationRule,
   isDisplayElement,
   isFormElementKind,
   phoneValidationRule,
@@ -56,6 +59,35 @@ export {
   type CreateFormElementOptions,
   type RepeaterRowProblem,
 } from '../form-elements';
+
+// File limits (FB-04): size / type / count checks before upload — lib/buildpad/file-limits.ts
+export {
+  fileLimitsToOptions,
+  matchesAccept,
+  checkFileLimits,
+  type FileLimitOptions,
+  type FileLike,
+  type FileRejection,
+  type FileLimitCheck,
+} from '../file-limits';
+
+// Server-side field validation errors (FB-02) — lib/buildpad/field-validation-errors.ts
+export {
+  FIELD_VALIDATION_FAILED,
+  fieldValidationFailures,
+  fieldValidationErrors,
+  type FieldValidationFailure,
+} from '../field-validation-errors';
+
+// Form builder collection specs — lib/buildpad/form-collections.ts
+export {
+  DEFAULT_SUBMISSIONS_COLLECTION,
+  SUBMISSION_STANDARD_FIELDS,
+  submissionCollectionSpec,
+  formVersionsCollectionSpec,
+  submissionDraftsCollectionSpec,
+  formVersionsUniqueIndexSql,
+} from '../form-collections';
 
 // Form integrations: searchable fields, structured search, parent link,
 // API integration groups, config collections (form builder, SG Enable batch 2)
@@ -241,7 +273,32 @@ export {
 
 // Engine-only workflow surfaces (versions, timers, owning team, remark, due
 // status, working calendars) — lib/buildpad/workflow-engine.ts
-export * from '../workflow-engine';
+export {
+  WORKFLOW_TIMER_MAX_DAYS,
+  findWorkflowPublishProblems,
+  workflowHasTimers,
+  EMPTY_TIMERS_FORM,
+  timersFormFromState,
+  findStateTimersProblem,
+  buildStateTimers,
+  ownerFormFromState,
+  buildStateOwner,
+  applyStateEngineFields,
+  parseDayList,
+  applyRemarkRequired,
+  workflowDueStatus,
+  ISO_WEEKDAYS,
+  WORKFLOW_CALENDAR_KEY_PATTERN,
+  findWorkflowCalendarProblem,
+  sortHolidays,
+  type WorkflowPublishProblemCode,
+  type WorkflowPublishProblem,
+  type WorkflowTimersForm,
+  type WorkflowTimersProblemCode,
+  type WorkflowOwnerForm,
+  type WorkflowDueStatus,
+  type WorkflowCalendarProblemCode,
+} from '../workflow-engine';
 
 // Page arithmetic for paged lists — shipped as lib/buildpad/list-page.ts
 export { clampPage, pageAfterRemoval } from '../list-page';

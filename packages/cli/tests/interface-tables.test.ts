@@ -1281,6 +1281,8 @@ describe('ui-collections and hooks interface checks', () => {
         // fetch only flat fields: drop the non-flat relational ones
         '!isNonFlatRelationalField(f)',
         'isRenderedPresentationInterface(f.meta?.interface)',
+        // a files field whose junction is read from /api/relations
+        'isSelfPersistingInterface(f.meta?.interface)',
         // edit and create save paths: leave self-persisting fields out
         'isSelfPersistingInterface(fieldDef?.meta?.interface)',
         'isSelfPersistingInterface(fieldDef?.meta?.interface)',
@@ -1613,8 +1615,8 @@ describe('pre-manifest snapshot: every derived table keeps its value', () => {
     expect(live.nonFlatRelationalSpecials).toEqual(PRE_MANIFEST.nonFlatRelationalSpecials);
   });
 
-  test("selfPersistingInterfaces: both of CollectionForm's save paths accept the same ids", () => {
-    expect(live.selfPersisting).toEqual([PRE_MANIFEST.selfPersisting, PRE_MANIFEST.selfPersisting]);
+  test("selfPersistingInterfaces: CollectionForm's junction lookup and both save paths accept the same ids", () => {
+    expect(live.selfPersisting).toEqual([PRE_MANIFEST.selfPersisting, PRE_MANIFEST.selfPersisting, PRE_MANIFEST.selfPersisting]);
   });
 
   test('the relation hooks accept the same interface ids', () => {

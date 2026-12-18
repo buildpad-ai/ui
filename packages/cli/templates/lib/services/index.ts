@@ -5,7 +5,27 @@
  * This file is copied to your project and can be customized.
  */
 
-export { apiRequest, type ApiRequestOptions } from "./api-request";
+export { apiRequest, ApiRequestError, NO_PROVIDER_HINT, type ApiRequestOptions } from "./api-request";
+export {
+  exportCollection,
+  downloadExport,
+  type ExportFormat,
+  type ExportRequest,
+  type ExportedFile,
+} from "./export";
+export {
+  configTransfer,
+  importRequestFromExport,
+  type ConfigTransferClient,
+  type ConfigRevision,
+  type ConfigRevisionSummary,
+  type ImportedConfigRevision,
+  type ConfigPlan,
+  type ConfigPlanEntry,
+  type ConfigImportRun,
+  type ConfigImportState,
+  type ConfigRunOptions,
+} from "./config-transfer";
 export {
   CollectionsService,
   createCollectionsService,
@@ -33,6 +53,9 @@ export {
   buildApiUrl,
   getApiHeaders,
   getApiHeadersAsync,
+  BUILDPAD_CLIENT_HEADER,
+  buildpadClientValue,
+  shouldSendClientHeader,
   getGlobalDaaSConfig,
   setGlobalDaaSConfig,
   useDaaSContext,

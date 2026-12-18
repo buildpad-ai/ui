@@ -12,6 +12,9 @@ Dynamic collection components for Buildpad projects. Includes CRUD forms, data t
 | `ContentNavigation` | Hierarchical sidebar navigation for collections |
 | `FilterPanel` | Field-type-aware filter builder for collection queries |
 | `SaveOptions` | Dropdown menu with save actions (save & stay, save & add new, etc.) |
+| `RevisionHistory` | Change history of one item from `/api/revisions` |
+| `ExportButton` | Permission-checked CSV / JSON export (`POST /api/utils/export/:collection`) and download |
+| `ConfigTransferPanel` | Project configuration export / import (revisions, import, dry run, apply, plan, import state) |
 | `CollectionsRelationalProvider` | Supplies CollectionForm / CollectionList / VForm to relational interfaces used outside a CollectionForm |
 
 ## Architecture
@@ -282,6 +285,26 @@ function FormActions() {
   );
 }
 ```
+
+### RevisionHistory, ExportButton, ConfigTransferPanel
+
+```tsx
+import { RevisionHistory, ExportButton, ConfigTransferPanel } from '@buildpad/ui-collections';
+
+// Item page: who changed what (reads /api/revisions; needs read on daas_revisions and daas_activity).
+<RevisionHistory collection="fb_submissions" itemId={id} />
+
+// List page: permission-checked export of the rows the user may read, as CSV or JSON.
+// The Engine writes an `export` activity entry; only the user and administrators can open the file.
+<ExportButton collection="fb_submissions" filter={currentFilter} fields={['title', 'status']} />
+
+// Admin page: configuration export / import (/api/config-transfer). Publishing needs a project
+// administrator or the `config:transfer` key; import, dry run and apply need a project administrator.
+<ConfigTransferPanel />
+```
+
+`CollectionForm` in edit mode also checks the record's ETag on window focus and every `staleCheckIntervalMs`
+(default 60000; 0 = focus only; negative = off) and says when someone else changed it, with "Reload and keep my edits".
 
 ## API Reference
 
