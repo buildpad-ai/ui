@@ -41,7 +41,7 @@ export type * from './namespaces/interfaces';
 export type { CollectionsTranslations } from './namespaces/collections';
 export type { FilesTranslations } from './namespaces/files';
 export type { UsersTranslations } from './namespaces/users';
-export type { WorkflowsTranslations } from './namespaces/workflows';
+export type { WorkflowsTranslations, WorkflowsEngineTranslations } from './namespaces/workflows';
 export type { CronTranslations } from './namespaces/cron';
 export type { ChatTranslations } from './namespaces/chat';
 export type { CommentsTranslations } from './namespaces/comments';

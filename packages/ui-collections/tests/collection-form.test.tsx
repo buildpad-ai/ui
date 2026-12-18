@@ -664,6 +664,42 @@ describe("CollectionForm", () => {
     });
   });
 
+  describe("files junction from the relation metadata", () => {
+    it("finds a junction with any name from /api/relations", async () => {
+      mockFieldsReadAll.mockResolvedValue([
+        { field: "title", type: "string", meta: { interface: "input", sort: 1 } },
+        { field: "documents", type: "alias", meta: { interface: "files", special: ["files"], sort: 2 } },
+      ]);
+      vi.mocked(apiRequest).mockImplementation(async (path: string) =>
+        path === "/api/relations"
+          ? {
+              data: [
+                { collection: "case_docs", field: "case_ref", related_collection: "posts", meta: { one_collection: "posts", one_field: "documents", junction_field: "doc" } },
+                { collection: "case_docs", field: "doc", related_collection: "daas_files", meta: { one_field: null, junction_field: "case_ref" } },
+              ],
+            }
+          : ({} as never),
+      );
+      mockItemsCreateOne.mockResolvedValueOnce({ id: 5 });
+      mockJunctionReadByQuery.mockResolvedValue({ data: [] });
+
+      renderForm({ mode: "create" });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toBeInTheDocument();
+      });
+      fireEvent.change(screen.getByTestId("json-documents"), { target: { value: '["f1"]' } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      await waitFor(() => {
+        expect(mockJunctionCreateOne).toHaveBeenCalledWith("case_docs", { case_ref: 5, doc: "f1" });
+      });
+      const { VForm } = await import("@buildpad/ui-form");
+      const fields = vi.mocked(VForm).mock.lastCall?.[0].fields as Array<{ field: string; meta?: { options?: Record<string, unknown> } }>;
+      expect(fields.find((f) => f.field === "documents")?.meta?.options).toMatchObject({ junction_collection: "case_docs" });
+      vi.mocked(apiRequest).mockReset();
+    });
+  });
+
   describe("a user field named sort", () => {
     it("renders it like any other field", async () => {
       mockFieldsReadAll.mockResolvedValue([
@@ -740,6 +776,53 @@ describe("CollectionForm", () => {
         expect(screen.getByTestId("form-field-errors")).toHaveTextContent("title: Must contain @");
       });
       expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
+    });
+
+    it("shows every field named by a server-side FIELD_VALIDATION_FAILED refusal", async () => {
+      mockItemsCreateOne.mockRejectedValueOnce(
+        new ApiRequestError(
+          400,
+          JSON.stringify({
+            errors: [
+              {
+                message: "2 fields failed validation",
+                extensions: {
+                  code: "FIELD_VALIDATION_FAILED",
+                  fields: [
+                    { field: "title", rule: "validation", message: "Enter a valid email" },
+                    { field: "body", rule: "required", message: "Body is required" },
+                  ],
+                },
+              },
+            ],
+          }),
+        ),
+      );
+
+      renderForm({ mode: "create" });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toBeInTheDocument();
+      });
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "bad" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      // Each refused field shows its message once: under the input when the
+      // field is on the form (the list below only names the others).
+      await waitFor(() => {
+        expect(screen.getByTestId("rule-error-title")).toHaveTextContent("Enter a valid email");
+      });
+      expect(screen.getByTestId("rule-error-body")).toHaveTextContent("Body is required");
+      expect(screen.queryByTestId("form-field-errors")).toBeNull();
+      expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
+    });
+  });
+
+  describe("externalFieldErrors", () => {
+    it("shows a message from outside the form under its field", async () => {
+      renderForm({ mode: "create", externalFieldErrors: { title: "UEN not found" } });
+      await waitFor(() => {
+        expect(screen.getByTestId("rule-error-title")).toHaveTextContent("UEN not found");
+      });
     });
   });
 
@@ -1114,7 +1197,7 @@ describe("CollectionForm", () => {
       renderForm({ mode: "edit", id: 1 });
 
       await waitFor(() => {
-        expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array));
+        expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array), expect.anything());
       });
 
       await waitFor(() => {
@@ -1144,6 +1227,104 @@ describe("CollectionForm", () => {
       await waitFor(() => {
         expect(mockItemsUpdateOne).toHaveBeenCalled();
       });
+    });
+  });
+
+  describe("optimistic locking (FB-08)", () => {
+    const withEtag = (etag: string, item: Record<string, unknown>) =>
+      async (_id: unknown, _fields: unknown, opts?: { onEtag?: (e: string | null) => void }) => {
+        opts?.onEtag?.(etag);
+        return item;
+      };
+
+    it("says the record changed elsewhere when the window regains focus, before any save", async () => {
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old", body: "Body" }));
+      renderForm({ mode: "edit", id: 1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+
+      // Unchanged: nothing shown.
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1 }));
+      fireEvent.focus(window);
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledTimes(2));
+      expect(screen.queryByTestId("form-stale-live")).toBeNull();
+
+      // Changed by someone else: the notice and the reload offer.
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v2"', { id: 1 }));
+      fireEvent.focus(window);
+      expect(await screen.findByTestId("form-stale-live")).toBeInTheDocument();
+      expect(screen.getByTestId("form-stale-reload")).toBeInTheDocument();
+      expect(mockItemsUpdateOne).not.toHaveBeenCalled();
+    });
+
+    it("does not check live with staleCheckIntervalMs < 0", async () => {
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old" }));
+      renderForm({ mode: "edit", id: 1, staleCheckIntervalMs: -1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+      fireEvent.focus(window);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(mockItemsReadOne).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends the loaded ETag as If-Match, and on 409 keeps the edits and reloads on request", async () => {
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old", body: "Body" }));
+      mockItemsUpdateOne.mockRejectedValueOnce(
+        Object.assign(new Error("API error: 409 - VERSION_CONFLICT"), { status: 409 }),
+      );
+      renderForm({ mode: "edit", id: 1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Mine" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      await waitFor(() => expect(screen.getByTestId("form-stale")).toBeInTheDocument());
+      expect(mockItemsUpdateOne.mock.calls[0][2]).toMatchObject({ ifMatch: '"v1"' });
+      expect(screen.getByTestId("field-title")).toHaveValue("Mine");
+
+      // Someone else changed the body; reload keeps my title over their row.
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v2"', { id: 1, title: "Old", body: "Theirs" }));
+      fireEvent.click(screen.getByTestId("form-stale-reload"));
+      await waitFor(() => expect(screen.queryByTestId("form-stale")).toBeNull());
+      expect(screen.getByTestId("field-title")).toHaveValue("Mine");
+      expect(screen.getByTestId("field-body")).toHaveValue("Theirs");
+
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalledTimes(2));
+      expect(mockItemsUpdateOne.mock.calls[1]).toEqual([1, { title: "Mine" }, expect.objectContaining({ ifMatch: '"v2"' })]);
+    });
+
+    it("sends no If-Match when the backend gave no ETag (as before)", async () => {
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Old", body: "Body" });
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      renderForm({ mode: "edit", id: 1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "X" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalledWith(1, { title: "X" }));
+    });
+  });
+
+  describe("transformChanges", () => {
+    const transformChanges = (c: Record<string, unknown>) => ({ ...c, token_kind: "mcp" });
+
+    it("shapes a create's fields before they are written", async () => {
+      mockItemsCreateOne.mockResolvedValueOnce({ id: 42 });
+      renderForm({ mode: "create", transformChanges });
+      await waitFor(() => expect(screen.getByTestId("vform-mock")).toBeInTheDocument());
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "New" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsCreateOne).toHaveBeenCalled());
+      expect(mockItemsCreateOne.mock.calls[0][0]).toMatchObject({ title: "New", token_kind: "mcp" });
+    });
+
+    it("shapes an edit's changed fields before they are written", async () => {
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Old", body: "Body" });
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      renderForm({ mode: "edit", id: 1, transformChanges });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toBeInTheDocument());
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Updated" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalled());
+      expect(mockItemsUpdateOne.mock.calls[0][1]).toEqual({ title: "Updated", token_kind: "mcp" });
     });
   });
 
@@ -1411,6 +1592,60 @@ describe("CollectionForm", () => {
         await screen.findByTestId("form-permissions-error");
         expect(screen.getByTestId("field-title")).toBeDisabled();
       });
+    });
+
+    // Read-only view of a filled item (ui-forms FormPrintView / DynamicForm readOnly).
+    it("readOnly disables every field and offers no action", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+
+      renderForm({ mode: "edit", id: 1, readOnly: true });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      expect(screen.getByTestId("field-title")).toBeDisabled();
+      expect(screen.queryByTestId("form-submit-btn")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("form-delete-btn")).not.toBeInTheDocument();
+    });
+
+    it("onValuesChange receives the complete values on each edit", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+      const onValuesChange = vi.fn();
+
+      renderForm({ mode: "edit", id: 1, onValuesChange });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Changed" } });
+      await waitFor(() => {
+        expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Changed" }));
+      });
+    });
+
+    it("valuesPatch writes values into the form once per seq", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+      const onValuesChange = vi.fn();
+      const { rerender } = renderForm({ mode: "edit", id: 1, onValuesChange });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      rerender(
+        <CollectionForm
+          collection="posts"
+          mode="edit"
+          id={1}
+          onValuesChange={onValuesChange}
+          valuesPatch={{ seq: 1, values: { title: "From service" } }}
+        />,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("From service");
+      });
+      expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "From service" }));
     });
 
     it("keeps full access for an administrator whose access map is empty", async () => {
@@ -1876,10 +2111,10 @@ describe("superseded loads", () => {
       mockItemsReadOne.mockImplementation((id: number) => (id === 1 ? first.promise : second.promise));
 
       const { rerender } = render(<CollectionForm collection="posts" mode="edit" id={1} />, { wrapper });
-      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array)));
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(1, expect.any(Array), expect.anything()));
 
       rerender(<CollectionForm collection="posts" mode="edit" id={2} />);
-      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array)));
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array), expect.anything()));
 
       second.resolve({ id: 2, title: "Second", body: "" });
       await waitFor(() => expect(title()).toBe("Second"));
@@ -1900,7 +2135,7 @@ describe("superseded loads", () => {
 
       // Item 2 is opened and, before it has loaded, item 1 again.
       rerender(<CollectionForm collection="posts" mode="edit" id={2} />);
-      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array)));
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledWith(2, expect.any(Array), expect.anything()));
       rerender(<CollectionForm collection="posts" mode="edit" id={1} />);
 
       second.resolve({ id: 2, title: "Second", body: "" });

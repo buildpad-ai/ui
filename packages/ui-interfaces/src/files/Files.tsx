@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Group, Stack, Text, Paper, Badge, Tooltip, Pagination, Menu, ActionIcon, Loader } from '@mantine/core';
 import { IconTrash, IconDownload, IconExternalLink, IconDotsVertical, IconUpload, IconFolderOpen } from '@tabler/icons-react';
-import { FileThumbnail, LibraryPickerModal, type FileUpload } from '../upload';
+import { describeFileRejections, FileThumbnail, LibraryPickerModal, type FileUpload } from '../upload';
+import { notifications } from '@mantine/notifications';
 import '../upload/Upload.css';
 import { daasAPI, type DaaSFile } from '@buildpad/hooks';
 import { useFiles, useFolders } from '@buildpad/hooks';
-import { isNewItem, type DeepPartial, type InterfacesTranslations } from '@buildpad/utils';
+import { checkFileLimits, isNewItem, type DeepPartial, type InterfacesTranslations } from '@buildpad/utils';
 import { useBuildpadTranslations } from '@buildpad/services';
 import { useSavedByItemHost } from '@buildpad/services/relational-ui-context';
 
@@ -30,6 +31,9 @@ function toFileUpload(file: DaaSFile): FileUpload {
   };
 }
 
+/** Most junction rows `libraryScope="related"` reads: their file ids go into one `_in` filter, which must stay a sane URL length. */
+export const RELATED_JUNCTION_LIMIT = 200;
+
 export interface FilesProps {
   value?: Array<string | FileUpload> | null;
   onChange?: (value: Array<string> | null) => void;
@@ -45,7 +49,23 @@ export interface FilesProps {
   enableCreate?: boolean;
   enableSelect?: boolean;
   folder?: string;
+  /** Files per page of the list (not a cap on the files held; see `maxFiles`). */
   limit?: number;
+  /** Allowed types (MIME types or extensions, comma-separated). Other files are refused before upload. */
+  accept?: string;
+  /** Largest file accepted, in bytes. Larger files are refused before upload. */
+  maxSize?: number;
+  /** Most files the field holds. Once reached, adding is turned off; extra files are refused before upload. */
+  maxFiles?: number;
+  /**
+   * What "Add Existing" offers. `'all'` (default): the file library.
+   * `'related'`: only files the user uploaded, plus files attached (through
+   * `junctionConfig`) to records the user can read — no library browse.
+   * This narrows the picker only (UX): it is not access control, the
+   * backend's daas_files permissions still decide what a user may read.
+   * At most RELATED_JUNCTION_LIMIT junction rows are looked at.
+   */
+  libraryScope?: 'all' | 'related';
   collection?: string;
   field?: string;
   /** Primary key of the parent item - used to fetch junction table data for M2M */
@@ -72,6 +92,10 @@ export const Files: React.FC<FilesProps> = ({
   enableSelect = true,
   folder,
   limit = 15,
+  accept,
+  maxSize,
+  maxFiles,
+  libraryScope = 'all',
   collection,
   field,
   primaryKey,
@@ -425,6 +449,26 @@ export const Files: React.FC<FilesProps> = ({
     emitChange(newFiles);
   }, [files, emitChange, readonly, disabled]);
 
+  // The field's limits (type, size, count), checked before anything is
+  // uploaded or linked. Returns the files that may be added.
+  const tUpload = useBuildpadTranslations((d) => d.interfaces.upload);
+  const fileLimits = useMemo(() => ({ accept, maxSize, maxFiles }), [accept, maxSize, maxFiles]);
+  const withinLimits = useCallback(
+    <F extends { name: string; type?: string; size: number }>(picked: F[]): F[] => {
+      const { accepted, rejected } = checkFileLimits(picked, fileLimits, files.length);
+      if (rejected.length > 0) {
+        notifications.show({
+          title: tUpload.notifications.rejected.title,
+          message: describeFileRejections(tUpload.notifications.rejected, rejected, fileLimits),
+          color: 'red',
+        });
+      }
+      return accepted;
+    },
+    [fileLimits, files.length, tUpload],
+  );
+  const atMaxFiles = maxFiles != null && maxFiles > 0 && files.length >= maxFiles;
+
   // Add files (from upload or library selection)
   const handleAddFiles = useCallback((newFiles: FileUpload[]) => {
     // Merge with existing, dedupe by id
@@ -438,16 +482,21 @@ export const Files: React.FC<FilesProps> = ({
   const handleFileInputChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
+    const allowed = withinLimits(Array.from(fileList));
+    if (allowed.length === 0) {
+      e.target.value = '';
+      return;
+    }
 
     try {
-      const uploaded = await uploadFiles(Array.from(fileList), { folder });
+      const uploaded = await uploadFiles(allowed, { folder });
       handleAddFiles(uploaded);
     } catch (err) {
       console.error('Upload failed:', err);
     } finally {
       e.target.value = '';
     }
-  }, [uploadFiles, folder, handleAddFiles]);
+  }, [uploadFiles, folder, handleAddFiles, withinLimits]);
 
   // Open library picker. The picker owns its own search/pagination state and
   // fetching, so this only flips it open.
@@ -455,16 +504,52 @@ export const Files: React.FC<FilesProps> = ({
     setLibraryOpen(true);
   }, []);
 
+  // `libraryScope="related"`: the files the user uploaded, or that are
+  // attached to records of this field the user can read (the junction rows
+  // they may read). Worked out once per opening of the picker; a failure is
+  // shown in the picker, never widened to the whole library.
+  const relatedFilterRef = useRef<Promise<Record<string, unknown>> | null>(null);
+  useEffect(() => {
+    if (libraryOpen) relatedFilterRef.current = null;
+  }, [libraryOpen]);
+  const relatedFilter = useCallback(() => {
+    relatedFilterRef.current ??= (async () => {
+      const me = await daasAPI.getMe({ fields: ['id'] });
+      const or: Record<string, unknown>[] = [{ uploaded_by: { _eq: me.id } }];
+      if (junctionConfig) {
+        const rows = await daasAPI.getItems<Record<string, unknown>>(junctionConfig.junctionCollection, {
+          fields: [junctionConfig.junctionFieldRelated],
+          filter: { [junctionConfig.junctionFieldRelated]: { _nnull: true } },
+          limit: RELATED_JUNCTION_LIMIT,
+        });
+        const ids = [
+          ...new Set(
+            rows.map((row) => extractFileId(row[junctionConfig.junctionFieldRelated])).filter((id): id is string => !!id),
+          ),
+        ];
+        if (ids.length > 0) or.push({ id: { _in: ids } });
+      }
+      return { _or: or };
+    })();
+    const pending = relatedFilterRef.current;
+    // A failed lookup is retried on the next page request.
+    pending.catch(() => {
+      if (relatedFilterRef.current === pending) relatedFilterRef.current = null;
+    });
+    return pending;
+  }, [junctionConfig, extractFileId]);
+
   // Page fetcher handed to the shared picker.
   const handleFetchLibraryFiles = useCallback(
-    (params: { page: number; limit: number; search: string; folder?: string }) =>
+    async (params: { page: number; limit: number; search: string; folder?: string }) =>
       fetchFiles({
         page: params.page,
         limit: params.limit,
         search: params.search,
         folder: params.folder,
+        ...(libraryScope === 'related' ? { filter: await relatedFilter() } : {}),
       }),
-    [fetchFiles]
+    [fetchFiles, libraryScope, relatedFilter]
   );
 
   // Folder browsing for the picker.
@@ -476,9 +561,10 @@ export const Files: React.FC<FilesProps> = ({
 
   // Select file from library
   const handleSelectFromLibrary = useCallback((file: FileUpload) => {
-    handleAddFiles([file]);
+    const ok = withinLimits([{ name: file.filename_download, type: file.type ?? undefined, size: file.filesize ?? 0 }]);
+    if (ok.length > 0) handleAddFiles([file]);
     setLibraryOpen(false);
-  }, [handleAddFiles]);
+  }, [handleAddFiles, withinLimits]);
 
   // Render file item
   const renderFileItem = (file: FileUpload) => (
@@ -599,7 +685,7 @@ export const Files: React.FC<FilesProps> = ({
       {/* Action buttons */}
       {!readonly && (
         <Group mt="xs">
-          {enableCreate && createAllowed && !disabled && (
+          {enableCreate && createAllowed && !disabled && !atMaxFiles && (
             <Button
               leftSection={<IconUpload size={16} />}
               onClick={() => fileInputRef.current?.click()}
@@ -607,7 +693,7 @@ export const Files: React.FC<FilesProps> = ({
               {t.uploadFile}
             </Button>
           )}
-          {enableSelect && selectAllowed && !disabled && (
+          {enableSelect && selectAllowed && !disabled && !atMaxFiles && (
             <Button
               variant="default"
               leftSection={<IconFolderOpen size={16} />}
@@ -623,7 +709,8 @@ export const Files: React.FC<FilesProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        multiple
+        multiple={maxFiles !== 1}
+        accept={accept}
         hidden
         onChange={handleFileInputChange}
       />
@@ -636,7 +723,8 @@ export const Files: React.FC<FilesProps> = ({
         onSelect={handleSelectFromLibrary}
         folder={folder}
         onFetchFiles={handleFetchLibraryFiles}
-        onFetchFolders={handleFetchLibraryFolders}
+        // No folder browsing over a scoped list.
+        onFetchFolders={libraryScope === 'related' ? undefined : handleFetchLibraryFolders}
       />
     </Stack>
   );

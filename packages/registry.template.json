@@ -124,6 +124,30 @@
           "target": "lib/buildpad/build-fields-from-definition.ts"
         },
         {
+          "source": "utils/src/form-versions.ts",
+          "target": "lib/buildpad/form-versions.ts"
+        },
+        {
+          "source": "utils/src/form-elements.ts",
+          "target": "lib/buildpad/form-elements.ts"
+        },
+        {
+          "source": "utils/src/file-limits.ts",
+          "target": "lib/buildpad/file-limits.ts"
+        },
+        {
+          "source": "utils/src/field-validation-errors.ts",
+          "target": "lib/buildpad/field-validation-errors.ts"
+        },
+        {
+          "source": "utils/src/form-collections.ts",
+          "target": "lib/buildpad/form-collections.ts"
+        },
+        {
+          "source": "utils/src/form-integrations.ts",
+          "target": "lib/buildpad/form-integrations.ts"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts"
         },
@@ -138,6 +162,10 @@
         {
           "source": "utils/src/workflow.ts",
           "target": "lib/buildpad/workflow.ts"
+        },
+        {
+          "source": "utils/src/workflow-engine.ts",
+          "target": "lib/buildpad/workflow-engine.ts"
         },
         {
           "source": "utils/src/list-page.ts",
@@ -184,6 +212,10 @@
           "target": "lib/buildpad/i18n/namespaces/workflows.ts"
         },
         {
+          "source": "utils/src/i18n/namespaces/workflows-engine.ts",
+          "target": "lib/buildpad/i18n/namespaces/workflows-engine.ts"
+        },
+        {
           "source": "utils/src/i18n/namespaces/cron.ts",
           "target": "lib/buildpad/i18n/namespaces/cron.ts"
         },
@@ -202,6 +234,10 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/forms-integrations.ts",
+          "target": "lib/buildpad/i18n/namespaces/forms-integrations.ts"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -340,6 +376,10 @@
           "target": "lib/buildpad/i18n/namespaces/interfaces/tags.ts"
         },
         {
+          "source": "utils/src/i18n/namespaces/interfaces/repeater.ts",
+          "target": "lib/buildpad/i18n/namespaces/interfaces/repeater.ts"
+        },
+        {
           "source": "utils/src/i18n/namespaces/interfaces/textarea.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/textarea.ts"
         },
@@ -429,6 +469,10 @@
           "target": "lib/buildpad/types/form-definition.ts"
         },
         {
+          "source": "types/src/form-integrations.ts",
+          "target": "lib/buildpad/types/form-integrations.ts"
+        },
+        {
           "source": "types/src/field-spec.ts",
           "target": "lib/buildpad/types/field-spec.ts"
         },
@@ -471,8 +515,20 @@
           "target": "lib/buildpad/services/collections.ts"
         },
         {
+          "source": "services/src/form-collections.ts",
+          "target": "lib/buildpad/services/form-collections.ts"
+        },
+        {
           "source": "services/src/items.ts",
           "target": "lib/buildpad/services/items.ts"
+        },
+        {
+          "source": "services/src/export.ts",
+          "target": "lib/buildpad/services/export.ts"
+        },
+        {
+          "source": "services/src/config-transfer.ts",
+          "target": "lib/buildpad/services/config-transfer.ts"
         },
         {
           "source": "services/src/module-access-keys.ts",
@@ -645,6 +701,42 @@
           "target": "lib/buildpad/hooks/useFormDefinitions.ts"
         },
         {
+          "source": "hooks/src/useFormVersions.ts",
+          "target": "lib/buildpad/hooks/useFormVersions.ts"
+        },
+        {
+          "source": "hooks/src/useFormSubmissionDrafts.ts",
+          "target": "lib/buildpad/hooks/useFormSubmissionDrafts.ts"
+        },
+        {
+          "source": "hooks/src/useSearchableFields.ts",
+          "target": "lib/buildpad/hooks/useSearchableFields.ts"
+        },
+        {
+          "source": "hooks/src/useSubmissionSearch.ts",
+          "target": "lib/buildpad/hooks/useSubmissionSearch.ts"
+        },
+        {
+          "source": "hooks/src/useFormAction.ts",
+          "target": "lib/buildpad/hooks/useFormAction.ts"
+        },
+        {
+          "source": "hooks/src/useExport.ts",
+          "target": "lib/buildpad/hooks/useExport.ts"
+        },
+        {
+          "source": "hooks/src/useConfigTransfer.ts",
+          "target": "lib/buildpad/hooks/useConfigTransfer.ts"
+        },
+        {
+          "source": "hooks/src/useRelatedForms.ts",
+          "target": "lib/buildpad/hooks/useRelatedForms.ts"
+        },
+        {
+          "source": "hooks/src/configCollections.ts",
+          "target": "lib/buildpad/hooks/configCollections.ts"
+        },
+        {
           "source": "hooks/src/parseDaaSError.ts",
           "target": "lib/buildpad/hooks/parseDaaSError.ts"
         },
@@ -679,6 +771,10 @@
         {
           "source": "hooks/src/useWorkflowInstances.ts",
           "target": "lib/buildpad/hooks/useWorkflowInstances.ts"
+        },
+        {
+          "source": "hooks/src/useWorkflowCalendars.ts",
+          "target": "lib/buildpad/hooks/useWorkflowCalendars.ts"
         },
         {
           "source": "hooks/src/useCronJobs.ts",
@@ -1145,7 +1241,7 @@
     },
     "forms-routes": {
       "name": "forms-routes",
-      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), and /forms/[id]/fill (render the definition with DynamicForm to create a real item). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
+      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), /forms/[id]/fill (render the definition with DynamicForm to create a real item), and /forms/[id]/submissions[/itemId] (the form's responses, newest first, and one response with its revision history). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
       "files": [
         {
           "source": "cli/templates/app/forms/page.tsx",
@@ -1162,6 +1258,14 @@
         {
           "source": "cli/templates/app/forms/[id]/fill/page.tsx",
           "target": "app/[lang]/(authenticated)/forms/[id]/fill/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/forms/[id]/submissions/page.tsx",
+          "target": "app/[lang]/(authenticated)/forms/[id]/submissions/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/forms/[id]/submissions/[itemId]/page.tsx",
+          "target": "app/[lang]/(authenticated)/forms/[id]/submissions/[itemId]/page.tsx"
         }
       ],
       "internalDependencies": [
@@ -1169,7 +1273,11 @@
         "hooks"
       ],
       "registryDependencies": [
-        "form-builder"
+        "form-builder",
+        "collection-list",
+        "collection-form",
+        "revision-history",
+        "workflow-management"
       ],
       "navItems": [
         {
@@ -1182,7 +1290,7 @@
     },
     "workflows-routes": {
       "name": "workflows-routes",
-      "description": "Workflow administration module pages \u2014 /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id] (definitions list + editor, assignments list + form, read-only instances list + detail). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
+      "description": "Workflow administration module pages \u2014 /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id], /workflow-inbox, /workflow-inbox/[id] (definitions list + editor, assignments list + form, read-only instances list + detail, and the inbox with filters and bulk reassign; claim/release on the instance page use the session user). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
       "files": [
         {
           "source": "cli/templates/app/workflows/page.tsx",
@@ -1207,6 +1315,14 @@
         {
           "source": "cli/templates/app/workflow-instances/[id]/page.tsx",
           "target": "app/[lang]/(authenticated)/workflow-instances/[id]/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/[id]/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/[id]/page.tsx"
         }
       ],
       "internalDependencies": [
@@ -1728,6 +1844,10 @@
         {
           "source": "ui-interfaces/src/system-token/SystemToken.tsx",
           "target": "components/ui/system-token.tsx"
+        },
+        {
+          "source": "ui-interfaces/src/system-token/systemTokenKind.ts",
+          "target": "components/ui/system-token-kind.ts"
         },
         {
           "source": "ui-interfaces/src/system-token/SystemToken.css",
@@ -2738,6 +2858,38 @@
       }
     },
     {
+      "name": "repeater",
+      "title": "Repeater",
+      "description": "Repeating group: rows of child fields (text, long text, number, yes/no, date) saved as a JSON list; read-only mode shows a table. Rendered for the `repeater` interface (the form builder's repeating group).",
+      "category": "input",
+      "files": [
+        {
+          "source": "ui-interfaces/src/repeater/Repeater.tsx",
+          "target": "components/ui/repeater.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [],
+      "interface": {
+        "id": "repeater",
+        "name": "Repeater",
+        "icon": "IconRepeat",
+        "types": [
+          "json"
+        ],
+        "localTypes": [
+          "standard"
+        ],
+        "group": "standard",
+        "order": 40,
+        "supported": true,
+        "hasOptions": true
+      }
+    },
+    {
       "name": "notice",
       "title": "Notice",
       "description": "Alert/notice component (info, success, warning, danger)",
@@ -3133,6 +3285,7 @@
         "list-m2a",
         "divider",
         "notice",
+        "repeater",
         "group-detail",
         "group-accordion",
         "group-raw",
@@ -3327,6 +3480,66 @@
       "internalDependencies": [],
       "registryDependencies": [
         "content-navigation"
+      ]
+    },
+    {
+      "name": "revision-history",
+      "title": "RevisionHistory",
+      "description": "The change history of one item (who, when, action, changed fields) from /api/revisions with its activity; place it on an item page next to CollectionForm. Needs read on daas_revisions and daas_activity.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/RevisionHistory.tsx",
+          "target": "components/ui/revision-history.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
+      "name": "export-button",
+      "title": "ExportButton",
+      "description": "Permission-checked export of a collection (POST /api/utils/export/:collection) as CSV or JSON, then download of the stored file. The Engine exports only rows the user may read, writes an export activity entry, and lets only the user and administrators open the file.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ExportButton.tsx",
+          "target": "components/ui/export-button.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
+      "name": "config-transfer",
+      "title": "ConfigTransferPanel",
+      "description": "Project configuration export / import screen (/api/config-transfer): published revisions with publish and download, import of a revision file, dry run and apply with the plan (changes, removals, drift, conflicts), and the import state. Publishing needs a project administrator or the config:transfer key; import, dry run and apply need a project administrator.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ConfigTransferPanel.tsx",
+          "target": "components/ui/config-transfer-panel.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
       ]
     },
     {
@@ -3755,6 +3968,66 @@
           "target": "components/ui/form-builder/dynamic-form.tsx"
         },
         {
+          "source": "ui-forms/src/FormPrintView.tsx",
+          "target": "components/ui/form-builder/form-print-view.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormPrintView.css",
+          "target": "components/ui/form-builder/form-print-view.css"
+        },
+        {
+          "source": "ui-forms/src/FormVersionsPanel.tsx",
+          "target": "components/ui/form-builder/form-versions-panel.tsx"
+        },
+        {
+          "source": "ui-forms/src/StatePermissionsEditor.tsx",
+          "target": "components/ui/form-builder/state-permissions-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsPaletteGroup.tsx",
+          "target": "components/ui/form-builder/searchable-fields-palette-group.tsx"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsManager.tsx",
+          "target": "components/ui/form-builder/searchable-fields-manager.tsx"
+        },
+        {
+          "source": "ui-forms/src/SubmissionSearch.tsx",
+          "target": "components/ui/form-builder/submission-search.tsx"
+        },
+        {
+          "source": "ui-forms/src/RelatedForms.tsx",
+          "target": "components/ui/form-builder/related-forms.tsx"
+        },
+        {
+          "source": "ui-forms/src/ParentLinkSettings.tsx",
+          "target": "components/ui/form-builder/parent-link-settings.tsx"
+        },
+        {
+          "source": "ui-forms/src/ApiGroupsEditor.tsx",
+          "target": "components/ui/form-builder/api-groups-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/ApiIntegrationGroup.tsx",
+          "target": "components/ui/form-builder/api-integration-group.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormIntegrationsPanel.tsx",
+          "target": "components/ui/form-builder/form-integrations-panel.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormElementSettings.tsx",
+          "target": "components/ui/form-builder/form-element-settings.tsx"
+        },
+        {
+          "source": "ui-forms/src/item-rights.ts",
+          "target": "components/ui/form-builder/item-rights.ts"
+        },
+        {
+          "source": "ui-forms/src/form-submissions.ts",
+          "target": "components/ui/form-builder/form-submissions.ts"
+        },
+        {
           "source": "ui-forms/src/FormsEmptyState.tsx",
           "target": "components/ui/form-builder/forms-empty-state.tsx"
         },
@@ -3839,6 +4112,34 @@
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx"
         },
         {
+          "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
+          "target": "components/ui/workflow-management/workflow-versions-card.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInstanceEnginePanels.tsx",
+          "target": "components/ui/workflow-management/workflow-instance-engine-panels.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowStateEngineFields.tsx",
+          "target": "components/ui/workflow-management/workflow-state-engine-fields.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInbox.tsx",
+          "target": "components/ui/workflow-management/workflow-inbox.tsx"
+        },
+        {
+          "source": "ui-workflows/src/useSessionUserId.ts",
+          "target": "components/ui/workflow-management/use-session-user-id.ts"
+        },
+        {
+          "source": "ui-workflows/src/useUserNames.ts",
+          "target": "components/ui/workflow-management/use-user-names.ts"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",
+          "target": "components/ui/workflow-management/workflow-calendars-manager.tsx"
+        },
+        {
           "source": "ui-workflows/src/WorkflowManagerTable.css",
           "target": "components/ui/workflow-management/workflow-manager-table.css"
         },
@@ -3910,6 +4211,10 @@
         {
           "source": "ui-cron/src/CronJobDetail.tsx",
           "target": "components/ui/cron-management/cron-job-detail.tsx"
+        },
+        {
+          "source": "ui-cron/src/CronManagedBadge.tsx",
+          "target": "components/ui/cron-management/cron-managed-badge.tsx"
         },
         {
           "source": "ui-cron/src/CronCodeEditor.tsx",

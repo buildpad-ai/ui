@@ -7,6 +7,9 @@
  * PATCH  /api/items/[collection]/[id]  → DaaS PATCH  /api/items/{collection}/{id}
  * DELETE /api/items/[collection]/[id]  → DaaS DELETE /api/items/{collection}/{id}
  *
+ * If-Match is passed on and the backend's ETag is passed back, so a stale
+ * update gets the backend's 409 (optimistic locking).
+ *
  * This file is copied to your project by the Buildpad CLI.
  * Location: app/api/items/[collection]/[id]/route.ts
  */
@@ -26,6 +29,10 @@ async function proxyRequest(
   const headers = await getAuthHeaders();
   const searchParams = request.nextUrl.searchParams.toString();
   const url = `${daasUrl}/api/items/${collection}/${id}${searchParams ? `?${searchParams}` : ''}`;
+
+  // Optimistic locking: pass If-Match on; the backend answers 409 when stale.
+  const ifMatch = request.headers.get('if-match');
+  if (ifMatch) headers['If-Match'] = ifMatch;
 
   const fetchOptions: RequestInit = { method, headers, cache: 'no-store' };
 
@@ -50,7 +57,11 @@ async function proxyRequest(
   }
 
   const data = await response.json();
-  return NextResponse.json(data, { status: response.status });
+  const etag = response.headers.get('etag');
+  return NextResponse.json(data, {
+    status: response.status,
+    headers: etag ? { ETag: etag } : undefined,
+  });
 }
 
 export async function GET(request: NextRequest, { params }: Params) {

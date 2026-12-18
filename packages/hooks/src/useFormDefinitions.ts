@@ -79,6 +79,19 @@ function rowToDefinition(row: AnyItem): FormDefinition {
       (row.target_collection as string) ?? body.target_collection ?? '',
     key: (row.key as string | null | undefined) ?? body.key ?? null,
     sections: body.sections ?? [],
+    // Optional versioning / permission-by-state properties: carried through
+    // only when present, so an older definition reads back exactly as before.
+    ...(body.workflow !== undefined ? { workflow: body.workflow } : {}),
+    ...(body.state_permissions !== undefined
+      ? { state_permissions: body.state_permissions }
+      : {}),
+    ...(body.managed_permissions !== undefined
+      ? { managed_permissions: body.managed_permissions }
+      : {}),
+    // Integrations (FB-03 API groups, FB-10 parent link): a publish freezes
+    // what this returns, so dropping them here dropped them from every version.
+    ...(body.api_groups !== undefined ? { api_groups: body.api_groups } : {}),
+    ...(body.parent_link !== undefined ? { parent_link: body.parent_link } : {}),
   };
 }
 

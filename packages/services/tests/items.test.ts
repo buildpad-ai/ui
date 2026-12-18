@@ -288,3 +288,26 @@ describe('createItemsService', () => {
     expect(apiRequestMock).toHaveBeenCalledWith('/api/items/articles');
   });
 });
+
+describe('ItemsService optimistic locking (FB-08)', () => {
+  beforeEach(() => apiRequestMock.mockReset());
+
+  it('sends If-Match on updateOne and reports the ETag of readOne and updateOne', async () => {
+    apiRequestMock.mockImplementation(async (_p: string, opts?: { onResponse?: (r: Response) => void }) => {
+      opts?.onResponse?.(new Response(null, { headers: { ETag: '"v2"' } }));
+      return { data: { id: 1 } };
+    });
+    const seen: Array<string | null> = [];
+    const service = new ItemsService('posts');
+    await service.readOne(1, ['id'], { onEtag: (e) => seen.push(e) });
+    await service.updateOne(1, { title: 'x' }, { ifMatch: '"v1"', onEtag: (e) => seen.push(e) });
+    expect(seen).toEqual(['"v2"', '"v2"']);
+    expect(apiRequestMock.mock.calls[1][1].headers['If-Match']).toBe('"v1"');
+  });
+
+  it('sends no If-Match without one (as before)', async () => {
+    apiRequestMock.mockResolvedValue({ data: { id: 1 } });
+    await new ItemsService('posts').updateOne(1, { title: 'x' });
+    expect(apiRequestMock.mock.calls[0][1].headers['If-Match']).toBeUndefined();
+  });
+});

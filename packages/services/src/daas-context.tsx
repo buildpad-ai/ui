@@ -44,6 +44,54 @@ export interface DaaSConfig {
    * ```
    */
   getHeaders?: () => Promise<Record<string, string>>;
+  /**
+   * The app name in `X-Buildpad-Client: <app>/<version>`. Defaults to
+   * `NEXT_PUBLIC_APP_NAME`, else `buildpad-app`. The version is
+   * `clientVersion`, else `NEXT_PUBLIC_APP_VERSION`, else `unknown`.
+   */
+  clientName?: string;
+  clientVersion?: string;
+  /**
+   * When to send `X-Buildpad-Client`. Default `'auto'`: on a same-origin
+   * request (the app's own proxy, server-side calls) always, and on a
+   * cross-origin call to the DaaS only when it is set to `true`, because a
+   * browser drops a cross-origin request at preflight when the backend's CORS
+   * allow-list does not name the header. `false` never sends it.
+   */
+  sendClientHeader?: boolean | 'auto';
+}
+
+/** The request header that names the calling app and its version. */
+export const BUILDPAD_CLIENT_HEADER = 'X-Buildpad-Client';
+
+/** `<app>/<version>` for X-Buildpad-Client, from the config or the NEXT_PUBLIC_ env. */
+export function buildpadClientValue(config?: DaaSConfig | null): string {
+  const env = typeof process !== 'undefined' ? process.env : ({} as Record<string, string | undefined>);
+  const name = config?.clientName || env.NEXT_PUBLIC_APP_NAME || 'buildpad-app';
+  const version = config?.clientVersion || env.NEXT_PUBLIC_APP_VERSION || 'unknown';
+  return `${name}/${version}`;
+}
+
+function sameOriginAsPage(url: string | undefined): boolean {
+  if (typeof window === 'undefined' || !window.location) return true; // server side: no CORS
+  if (!url) return true; // relative paths go to the page's own origin
+  try {
+    return new URL(url, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether X-Buildpad-Client goes on a request for this config (see `sendClientHeader`). */
+export function shouldSendClientHeader(config?: DaaSConfig | null): boolean {
+  const mode = config?.sendClientHeader ?? 'auto';
+  if (mode === false) return false;
+  if (mode === true) return true;
+  return sameOriginAsPage(config?.url);
+}
+
+function addClientHeader(headers: Record<string, string>, config?: DaaSConfig | null) {
+  if (shouldSendClientHeader(config)) headers[BUILDPAD_CLIENT_HEADER] = buildpadClientValue(config);
 }
 
 /**
@@ -208,8 +256,9 @@ export function DaaSProvider({
   const getHeaders = useCallback((): Record<string, string> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (effectiveToken) headers['Authorization'] = `Bearer ${effectiveToken}`;
+    addClientHeader(headers, config ? { ...config, url: resolvedUrl ?? config.url } : config);
     return headers;
-  }, [effectiveToken]);
+  }, [effectiveToken, config, resolvedUrl]);
 
   /** Fetch current user */
   const refreshUser = useCallback(async (): Promise<void> => {
@@ -362,6 +411,7 @@ export function getApiHeaders(config?: DaaSConfig | null): Record<string, string
   if (effectiveConfig?.token) {
     headers['Authorization'] = `Bearer ${effectiveConfig.token}`;
   }
+  addClientHeader(headers, effectiveConfig);
   return headers;
 }
 
@@ -372,6 +422,7 @@ export function getApiHeaders(config?: DaaSConfig | null): Record<string, string
 export async function getApiHeadersAsync(config?: DaaSConfig | null): Promise<Record<string, string>> {
   const effectiveConfig = config ?? globalDaaSConfig;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  addClientHeader(headers, effectiveConfig);
 
   if (effectiveConfig?.token) {
     headers['Authorization'] = `Bearer ${effectiveConfig.token}`;

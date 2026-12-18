@@ -25,6 +25,8 @@ export interface WorkflowInstancesManagerProps {
   pageSize?: number;
   /** Choices offered by the footer page-size selector. Default: [10, 25, 50, 100]. */
   pageSizeOptions?: number[];
+  /** Only the instances of this workflow definition. */
+  workflowId?: string;
   /** Hide the built-in heading + subtitle for embedded surfaces. Default: false. */
   hideHeader?: boolean;
   /**
@@ -86,8 +88,13 @@ const WorkflowInstancesManagerBody: React.FC<WorkflowInstancesManagerProps> = ({
   urlParams = true,
   urlParamPrefix = '',
   translations,
+  workflowId,
 }) => {
-  const { fetchInstances } = useWorkflowInstances();
+  const { fetchInstances: fetchAll } = useWorkflowInstances();
+  const fetchInstances = useCallback(
+    (params: Parameters<typeof fetchAll>[0]) => fetchAll({ ...params, workflowId }),
+    [fetchAll, workflowId],
+  );
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const { formatCount, formatDate } = useBuildpadI18n();
 

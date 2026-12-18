@@ -39,12 +39,18 @@ import {
   IconCheckbox,
   IconCircleDot,
   IconCode,
+  IconDecimal,
+  IconInfoSquare,
+  IconPhone,
+  IconRepeat,
+  IconSeparatorHorizontal,
   IconForms,
   IconHash,
   IconLayoutList,
   IconLetterCase,
   IconListCheck,
   IconListTree,
+  IconMail,
   IconMapPin,
   IconMarkdown,
   IconMoodSmile,
@@ -61,13 +67,15 @@ import {
 import { useDraggable } from '@dnd-kit/core';
 import { useBuildpadTranslations } from '@buildpad/services';
 import {
+  FORM_ELEMENT_KINDS,
   PROVISIONABLE_INTERFACES,
   type DeepPartial,
   type FormsTranslations,
   type ProvisionableInterface,
   type ProvisionableInterfaceGroup,
 } from '@buildpad/utils';
-import type { Field } from '@buildpad/types';
+import type { Field, FormElementKind, SearchableField } from '@buildpad/types';
+import { SearchableFieldsPaletteGroup } from './SearchableFieldsPaletteGroup';
 
 /** Prefix for a palette item's draggable id (distinguishes palette drags from
  *  placed-field/section drags in the shared DndContext). */
@@ -79,6 +87,16 @@ export const PALETTE_ID_PREFIX = 'palette:';
 export const NEWFIELD_ID_PREFIX = 'newfield:';
 
 type TablerIcon = React.ComponentType<IconProps>;
+
+/** Icon per form element kind. */
+const ELEMENT_ICONS: Record<FormElementKind, TablerIcon> = {
+  decimal: IconDecimal,
+  email: IconMail,
+  phone: IconPhone,
+  repeater: IconRepeat,
+  instruction: IconInfoSquare,
+  divider: IconSeparatorHorizontal,
+};
 
 /** Icon per provisionable interface, keyed by its renderer-recognized value.
  *  Falls back to a generic "form field" glyph for anything unmapped. */
@@ -182,6 +200,23 @@ export interface FieldPaletteProps {
    * @default false
    */
   canProvisionSchema?: boolean;
+  /**
+   * Add a form element (decimal, email, phone, repeating group, instruction text,
+   * divider). When provided, the palette shows the "Form elements" group;
+   * elements are stored in the extras JSON (or store nothing), so no schema
+   * rights are needed.
+   */
+  onAddElement?: (kind: FormElementKind) => void;
+  /**
+   * Searchable fields of the shared submission collection (SG Enable FB-05).
+   * With `onAddSearchableField`, the palette shows the "Searchable fields"
+   * group (active fields not placed yet).
+   */
+  searchableFields?: SearchableField[];
+  /** Keys already placed (hidden from the "Searchable fields" group). */
+  placedFields?: Iterable<string>;
+  /** Place a searchable field, bound to its column. */
+  onAddSearchableField?: (field: SearchableField) => void;
   /** Per-instance overrides of the dictionary strings (`forms` namespace). */
   translations?: DeepPartial<FormsTranslations>;
 }
@@ -283,6 +318,10 @@ export function FieldPalette({
   onAddNewField,
   onAddFieldType,
   canProvisionSchema = false,
+  onAddElement,
+  searchableFields,
+  placedFields,
+  onAddSearchableField,
   translations,
 }: FieldPaletteProps) {
   const t = useBuildpadTranslations((d) => d.forms, translations);
@@ -411,6 +450,48 @@ export function FieldPalette({
                   ))}
                 </Accordion>
               )}
+            </Stack>
+          )}
+
+          {onAddSearchableField && searchableFields && (
+            <SearchableFieldsPaletteGroup
+              fields={searchableFields}
+              placed={placedFields}
+              query={q}
+              onAdd={onAddSearchableField}
+              translations={translations}
+            />
+          )}
+
+          {onAddElement && (
+            <Stack gap={4} data-testid="palette-elements">
+              <Text size="xs" c="dimmed" fw={500}>
+                {t.formElements.title}
+              </Text>
+              {FORM_ELEMENT_KINDS.filter(
+                (k) => !q || t.formElements.kinds[k].toLowerCase().includes(q) || k.includes(q),
+              ).map((kind) => {
+                const Icon = ELEMENT_ICONS[kind];
+                return (
+                  <UnstyledButton
+                    key={kind}
+                    onClick={() => onAddElement(kind)}
+                    data-testid={`palette-element-${kind}`}
+                    p={6}
+                    style={{
+                      borderRadius: 6,
+                      border: '1px dashed var(--mantine-color-gray-4)',
+                    }}
+                  >
+                    <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+                      <Icon size={14} color="var(--mantine-primary-color-filled)" />
+                      <Text size="xs" truncate>
+                        {t.formElements.kinds[kind]}
+                      </Text>
+                    </Group>
+                  </UnstyledButton>
+                );
+              })}
             </Stack>
           )}
 

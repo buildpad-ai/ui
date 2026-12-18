@@ -14,6 +14,7 @@ import {
   Paper,
   Select,
   Stack,
+  Switch,
   Tabs,
   Text,
   Textarea,
@@ -23,6 +24,7 @@ import { IconBolt, IconPlus, IconSettings, IconShield, IconTrash } from '@tabler
 import { useBuildpadTranslations } from '@buildpad/services';
 import type { WorkflowJson, WorkflowJsonAction, WorkflowJsonCommand } from '@buildpad/types';
 import {
+  applyRemarkRequired,
   buildWorkflowCommand,
   findWorkflowCommandProblem,
   interpolate,
@@ -67,6 +69,11 @@ export interface WorkflowCommandModalProps {
    * disabled; when it rejects the picker says so and keeps the stored ids.
    */
   loadPolicies?: () => Promise<WorkflowPolicyOption[]>;
+  /**
+   * Offer the Engine-only "Remark required" switch. Off (the default) on a
+   * backend without remarks; a stored `remark_required` is then kept as is.
+   */
+  engineFeatures?: boolean;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
 }
@@ -112,6 +119,7 @@ export const WorkflowCommandModal: React.FC<WorkflowCommandModalProps> = ({
   onSave,
   policies,
   loadPolicies,
+  engineFeatures = false,
   translations,
 }) => {
   const t = useBuildpadTranslations((d) => d.workflows, translations);
@@ -122,6 +130,7 @@ export const WorkflowCommandModal: React.FC<WorkflowCommandModalProps> = ({
   const [nextState, setNextState] = useState('');
   const [actions, setActions] = useState<WorkflowJsonAction[]>([]);
   const [selectedPolicies, setSelectedPolicies] = useState<string[]>([]);
+  const [remarkRequired, setRemarkRequired] = useState(false);
   const [loadedPolicies, setLoadedPolicies] = useState<WorkflowPolicyOption[]>([]);
   const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [policiesFailed, setPoliciesFailed] = useState(false);
@@ -176,6 +185,7 @@ export const WorkflowCommandModal: React.FC<WorkflowCommandModalProps> = ({
         setNextState(command.next_state);
         setActions(storedActions);
         setSelectedPolicies(Array.isArray(command.policies) ? command.policies : []);
+        setRemarkRequired(command.remark_required === true);
         // Initialize JSON text values from command
         const initialJsonValues: Record<number, string> = {};
         storedActions.forEach((action, index) => {
@@ -187,6 +197,7 @@ export const WorkflowCommandModal: React.FC<WorkflowCommandModalProps> = ({
         setNextState(targetState || '');
         setActions([]);
         setSelectedPolicies([]);
+        setRemarkRequired(false);
         setJsonTextValues({});
       }
       setFieldError(null);
@@ -276,17 +287,15 @@ export const WorkflowCommandModal: React.FC<WorkflowCommandModalProps> = ({
 
     // Built on the stored command, so keys this form has no field for
     // (module_access_keys) and the stored key order are kept
-    onSave(
-      buildWorkflowCommand(command, {
-        name,
-        nextState,
-        actions,
-        policies: selectedPolicies,
-        sourceHandle,
-        targetHandle,
-      }),
-      isNew,
-    );
+    const built = buildWorkflowCommand(command, {
+      name,
+      nextState,
+      actions,
+      policies: selectedPolicies,
+      sourceHandle,
+      targetHandle,
+    });
+    onSave(engineFeatures ? applyRemarkRequired(command, built, remarkRequired) : built, isNew);
     onClose();
   };
 
@@ -393,6 +402,16 @@ export const WorkflowCommandModal: React.FC<WorkflowCommandModalProps> = ({
                 }}
               />
             </Box>
+
+            {engineFeatures && (
+              <Switch
+                label={t.engine.commandModal.remarkRequired}
+                description={t.engine.commandModal.remarkRequiredDescription}
+                checked={remarkRequired}
+                onChange={(e) => setRemarkRequired(e.currentTarget.checked)}
+                data-testid="workflow-command-remark-required"
+              />
+            )}
           </Stack>
         </Tabs.Panel>
 

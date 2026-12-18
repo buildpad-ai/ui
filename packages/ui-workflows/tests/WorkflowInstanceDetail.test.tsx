@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getInstance: vi.fn(),
   fetchInstanceHistory: vi.fn(),
   usePermissions: vi.fn(),
+  fetchUsers: vi.fn(),
 }));
 
 vi.mock('@buildpad/hooks', async () => {
@@ -29,6 +30,7 @@ vi.mock('@buildpad/hooks', async () => {
       fetchInstanceHistory: mocks.fetchInstanceHistory,
     }),
     usePermissions: mocks.usePermissions,
+    useUsers: () => ({ fetchUsers: mocks.fetchUsers }),
   };
 });
 
@@ -51,6 +53,7 @@ let historyBack: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   mocks.getInstance.mockReset().mockResolvedValue(mockInstance);
   mocks.fetchInstanceHistory.mockReset().mockResolvedValue(mockHistory);
+  mocks.fetchUsers.mockReset().mockResolvedValue({ users: [] });
   mocks.usePermissions.mockReset().mockReturnValue({ canPerform: () => false, isAdmin: false, loading: false });
   show = vi.spyOn(notifications, 'show').mockImplementation(() => '');
   historyBack = vi.spyOn(window.history, 'back').mockImplementation(() => {});
@@ -177,6 +180,26 @@ describe('WorkflowInstanceDetail', () => {
       expect(rows[1]).toHaveTextContent('Reject');
       expect(screen.getByTestId('workflow-instance-detail-history-count')).toHaveTextContent('2 transitions');
       expect(within(screen.getByTestId('workflow-instance-detail-history-table')).getByText('Transitioned By')).toBeInTheDocument();
+    });
+
+    it('shows who transitioned and the assignee change as user names, falling back to the id', async () => {
+      mocks.fetchUsers.mockResolvedValue({
+        users: [
+          { id: 'u-officer', first_name: 'Olive', last_name: 'Officer', email: 'o@x' },
+          { id: 'u-b', first_name: null, last_name: null, email: 'b@x' },
+        ],
+      });
+      mocks.fetchInstanceHistory.mockResolvedValue([
+        { ...mockHistory[0], transitioned_by: 'u-officer' },
+        { ...mockHistory[1], transitioned_by: 'u-unknown' },
+      ]);
+      renderDetail();
+      await loaded();
+      await waitFor(() => expect(screen.getAllByTestId('workflow-instance-detail-history-by')[0]).toHaveTextContent('Olive Officer'));
+      expect(screen.getAllByTestId('workflow-instance-detail-history-by')[1]).toHaveTextContent('u-unknown');
+      expect(mocks.fetchUsers).toHaveBeenCalledWith(
+        expect.objectContaining({ filter: { id: { _in: ['u-officer', 'u-unknown'] } } }),
+      );
     });
 
     it('counts one transition in the singular, and draws a row whose id and user are withheld', async () => {

@@ -18,7 +18,14 @@ import {
   Title,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { DaaSRequestError, usePermissions, usePolicies, useWorkflowDefinitions } from '@buildpad/hooks';
+import {
+  DaaSRequestError,
+  usePermissions,
+  usePolicies,
+  useRoles,
+  useWorkflowCalendars,
+  useWorkflowDefinitions,
+} from '@buildpad/hooks';
 import { useBuildpadTranslations } from '@buildpad/services';
 import {
   WORKFLOW_DEFINITION_COLLECTION,
@@ -27,6 +34,7 @@ import {
   type WorkflowJson,
   type WorkflowJsonCommand,
   type WorkflowJsonState,
+  type WorkflowVersionRecord,
 } from '@buildpad/types';
 import {
   applyWorkflowCommandSave,
@@ -42,18 +50,23 @@ import { WorkflowDiagram } from './WorkflowDiagram';
 import { WorkflowPageState } from './WorkflowPageState';
 import { WorkflowStateModal } from './WorkflowStateModal';
 import { loadAllWorkflowPolicyOptions, type WorkflowPolicyOption } from './workflowPolicies';
+import type { WorkflowRoleOption } from './WorkflowStateEngineFields';
+import { WorkflowTimingCard, WorkflowVersionsCard } from './WorkflowVersionsCard';
 
 /** What the editor edits: the three writable keys of a definition. */
 interface WorkflowForm {
   name: string;
   description: string;
   workflow_json: WorkflowJson;
+  /** Opt-in versioning (Engine only); false on a backend without it */
+  versioned: boolean;
 }
 
 const EMPTY_FORM: WorkflowForm = {
   name: '',
   description: '',
   workflow_json: { initial_state: '', states: [] },
+  versioned: false,
 };
 
 /** Why there is no definition to edit. */
@@ -120,6 +133,14 @@ export interface WorkflowDetailProps {
   diagramHeight?: number | string;
   /** Hide React Flow's attribution on the diagram; see `WorkflowDiagram`. Default: false. */
   hideAttribution?: boolean;
+  /**
+   * Offer the Engine-only controls: the Versioned switch, the Versions card
+   * with Publish, day counting and the working calendar, a state's owning
+   * team and timers, and a command's "Remark required". Off (the default) on
+   * a backend that does not serve them; the editor then behaves as before and
+   * keeps whatever those keys hold in the stored document.
+   */
+  engineFeatures?: boolean;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
 }
@@ -172,6 +193,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
   loadPolicies,
   diagramHeight,
   hideAttribution = false,
+  engineFeatures = false,
   translations,
 }) => {
   const newRoute = id === 'new' || id === '+';
@@ -183,6 +205,12 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
   const definitionId = newRoute && created ? created.id : id;
   const { getDefinition, createDefinition, updateDefinition } = useWorkflowDefinitions();
   const { fetchPolicies } = usePolicies();
+  const { fetchRoles } = useRoles();
+  const { fetchCalendars } = useWorkflowCalendars();
+  // Engine only: the roles the Owning role picker offers and the calendar
+  // keys; null when they cannot be read (the pickers fall back to text)
+  const [roleOptions, setRoleOptions] = useState<WorkflowRoleOption[] | null>(null);
+  const [calendarKeys, setCalendarKeys] = useState<string[] | null>(null);
   const { canPerform, isAdmin, loading: permsLoading } = usePermissions({
     collections: [workflowsCollection],
   });
@@ -253,6 +281,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
         // Every state gets its commands array and every command its actions
         // and policies arrays, whatever wrote the document
         workflow_json: normalizeWorkflowJson(fetched.workflow_json),
+        versioned: fetched.versioned === true,
       };
       setRecord(fetched);
       setInitial(loaded);
@@ -282,6 +311,29 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!engineFeatures) return undefined;
+    let cancelled = false;
+    fetchRoles({ limit: 100 })
+      .then((result) => {
+        if (!cancelled) setRoleOptions(result.roles.map((role) => ({ id: role.id, name: role.name })));
+      })
+      .catch(() => {
+        if (!cancelled) setRoleOptions(null);
+      });
+    // Calendar CRUD is for administrators; anyone else types the key
+    fetchCalendars()
+      .then((list) => {
+        if (!cancelled) setCalendarKeys(list.map((calendar) => calendar.key));
+      })
+      .catch(() => {
+        if (!cancelled) setCalendarKeys(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [engineFeatures, fetchRoles, fetchCalendars]);
 
   // Every policy, read once per editor and only when the Command dialog asks
   const policyOptionsRef = useRef<Promise<WorkflowPolicyOption[]> | null>(null);
@@ -327,6 +379,8 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
           name: form.name,
           description,
           workflow_json: form.workflow_json,
+          // Only when switched on: a backend without versioning never sees the key
+          ...(engineFeatures && form.versioned ? { versioned: true } : {}),
         });
       } else {
         // Only the keys that changed: a grant that withholds a field refuses a
@@ -341,6 +395,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
         ) {
           edits.workflow_json = form.workflow_json;
         }
+        if (engineFeatures && form.versioned !== initial.versioned) edits.versioned = form.versioned;
         await updateDefinition(definitionId, edits);
       }
 
@@ -356,6 +411,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
         name: form.name,
         description,
         ...(documentWithheld ? {} : { workflow_json: form.workflow_json }),
+        ...(engineFeatures ? { versioned: form.versioned } : {}),
       };
       if (stillShown()) {
         // What was sent is what is stored now. `form` is the form as it was
@@ -386,12 +442,17 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
     isNew,
     record,
     documentWithheld,
+    engineFeatures,
     createDefinition,
     updateDefinition,
     onSaved,
     t,
     common,
   ]);
+
+  const handlePublished = useCallback((version: WorkflowVersionRecord) => {
+    setRecord((prev) => (prev ? { ...prev, current_version: version.version } : prev));
+  }, []);
 
   const handleWorkflowJsonChange = useCallback((workflowJson: WorkflowJson) => {
     setForm((prev) => ({ ...prev, workflow_json: workflowJson }));
@@ -650,6 +711,43 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
                 )}
               </Stack>
             </Paper>
+            {engineFeatures && !isNew && !documentWithheld && (
+              <Stack gap="md" mt="md">
+                <WorkflowVersionsCard
+                  definitionId={definitionId}
+                  versioned={form.versioned}
+                  storedVersioned={initial.versioned}
+                  onVersionedChange={(versioned) => setForm((prev) => ({ ...prev, versioned }))}
+                  currentVersion={record?.current_version ?? null}
+                  savedWorkflowJson={initial.workflow_json}
+                  hasEdits={hasEdits}
+                  canEdit={!viewOnly}
+                  onPublished={handlePublished}
+                  t={t.engine}
+                  cancelLabel={common.cancel}
+                  emptyValue={t.emptyValue}
+                />
+                <WorkflowTimingCard
+                  dayCounting={form.workflow_json.day_counting === 'working' ? 'working' : 'calendar'}
+                  calendar={form.workflow_json.calendar ?? ''}
+                  calendars={calendarKeys}
+                  onChange={({ dayCounting, calendar }) =>
+                    setForm((prev) => {
+                      const next: WorkflowJson = { ...prev.workflow_json };
+                      // Absent is 'calendar': a workflow left on it is stored as before
+                      if (dayCounting === 'working') next.day_counting = 'working';
+                      else if (prev.workflow_json.day_counting === 'calendar') next.day_counting = 'calendar';
+                      else delete next.day_counting;
+                      if (dayCounting === 'working' && calendar.trim()) next.calendar = calendar.trim();
+                      else delete next.calendar;
+                      return { ...prev, workflow_json: next };
+                    })
+                  }
+                  readOnly={viewOnly}
+                  t={t.engine}
+                />
+              </Stack>
+            )}
           </Grid.Col>
 
           <Grid.Col span={{ base: 12, md: 8 }}>
@@ -695,6 +793,9 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
         state={editingState}
         workflowJson={workflowJson}
         onSave={handleSaveState}
+        engineFeatures={engineFeatures}
+        roles={roleOptions}
+        calendars={calendarKeys}
         translations={translations}
       />
 
@@ -710,6 +811,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
         onSave={handleSaveCommand}
         policies={policies}
         loadPolicies={loadPolicyOptions}
+        engineFeatures={engineFeatures}
         translations={translations}
       />
     </Box>

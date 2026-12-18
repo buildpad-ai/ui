@@ -333,3 +333,12 @@ describe('WorkflowInstancesManager', () => {
     });
   });
 });
+
+describe('WorkflowInstancesManager workflowId', () => {
+  it('asks only for the instances of the given workflow', async () => {
+    fetchInstancesMock.mockResolvedValue(pageOf(mockInstances.slice(0, 1)));
+    renderManager({ workflowId: 'wf-42' });
+    await waitFor(() => expect(fetchInstancesMock).toHaveBeenCalled());
+    expect(fetchInstancesMock.mock.calls[0][0]).toMatchObject({ workflowId: 'wf-42' });
+  });
+});

@@ -69,14 +69,18 @@ export function makeInterfacesMock() {
             hasOnChange: typeof onChange === 'function',
             onChange,
         });
+        // Like every stock interface, the probe draws its own `error` text.
         return (
-            <input
-                data-testid="probe"
-                disabled={disabled}
-                readOnly={readOnly}
-                required={required}
-                onChange={(e) => onChange?.(e.currentTarget.value)}
-            />
+            <>
+                <input
+                    data-testid="probe"
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    onChange={(e) => onChange?.(e.currentTarget.value)}
+                />
+                {typeof rest.error === 'string' && rest.error && <span>{rest.error}</span>}
+            </>
         );
     };
 

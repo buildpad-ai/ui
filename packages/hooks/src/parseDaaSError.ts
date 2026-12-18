@@ -53,6 +53,10 @@ export function parseDaaSError(err: unknown): string {
 
 /** Normalize any thrown value into a string message. */
 function extractRawMessage(err: unknown): string {
+  // An ApiRequestError's message is the backend's sentence; its `raw` keeps
+  // the `API error: <status> - <body>` text the status and code are read from.
+  const rawText = (err as { raw?: unknown } | null)?.raw;
+  if (err instanceof Error && typeof rawText === 'string' && rawText) return rawText;
   if (err instanceof Error) return err.message;
   if (typeof err === 'string') return err;
   if (err && typeof err === 'object') {

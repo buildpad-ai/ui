@@ -156,6 +156,84 @@ export {
   type UseFormDefinitionsReturn,
 } from './useFormDefinitions';
 
+// Published form versions + submission drafts (Dynamic Form Builder)
+export {
+  useFormVersions,
+  FormPublishRefusedError,
+  applyStatePermissionPlan,
+  syncFileLimits,
+  rowToFormVersion,
+  type PublishFormParams,
+  type PublishFormResult,
+  type UseFormVersionsOptions,
+  type UseFormVersionsReturn,
+} from './useFormVersions';
+export {
+  useFormSubmissionDrafts,
+  type UseFormSubmissionDraftsReturn,
+} from './useFormSubmissionDrafts';
+
+// Form integrations: searchable fields, structured search, form actions,
+// related forms, config collections (Dynamic Form Builder, SG Enable batch 2)
+export {
+  useSearchableFields,
+  listSearchableFields,
+  createSearchableField,
+  retireSearchableField,
+  rowToSearchableField,
+  SearchableFieldRefusedError,
+  type SearchableFieldsOptions,
+  type UseSearchableFieldsOptions,
+  type UseSearchableFieldsReturn,
+} from './useSearchableFields';
+export {
+  useSubmissionSearch,
+  searchItems,
+  type UseSubmissionSearchReturn,
+} from './useSubmissionSearch';
+export {
+  useFormAction,
+  callFormAction,
+  FormActionError,
+  fetchFormActionServices,
+  fetchFormActionServiceOptions,
+  toFormActionServiceOption,
+  type FormActionServiceOption,
+  useFormActionServices,
+  type UseFormActionReturn,
+} from './useFormAction';
+export {
+  useExport,
+  exportCollection,
+  downloadExport,
+  type ExportFormat,
+  type ExportRequest,
+  type ExportedFile,
+  type UseExportReturn,
+} from './useExport';
+export {
+  useConfigTransfer,
+  importRequestFromExport,
+  type ConfigRevision,
+  type ConfigRevisionSummary,
+  type ImportedConfigRevision,
+  type ConfigPlan,
+  type ConfigPlanEntry,
+  type ConfigImportRun,
+  type ConfigImportState,
+  type ConfigRunOptions,
+  type UseConfigTransferReturn,
+} from './useConfigTransfer';
+export {
+  useRelatedForms,
+  type UseRelatedFormsOptions,
+  type UseRelatedFormsReturn,
+} from './useRelatedForms';
+export {
+  markConfigCollections,
+  type MarkConfigCollectionResult,
+} from './configCollections';
+
 // Collection navigation hooks
 export {
   useCollections,
@@ -205,6 +283,7 @@ export {
 export { useWorkflowDefinitions } from './useWorkflowDefinitions';
 export { useWorkflowAssignments } from './useWorkflowAssignments';
 export { useWorkflowInstances } from './useWorkflowInstances';
+export { useWorkflowCalendars, DEFAULT_WORKFLOW_CALENDAR_KEY } from './useWorkflowCalendars';
 
 // Cron administration hooks (jobs + their runs). Their row types live in
 // @/lib/buildpad/types (`CronJobRecord`, `CronRunRecord`).

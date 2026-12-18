@@ -172,6 +172,22 @@ const Select = React.forwardRef<HTMLSelectElement, Record<string, unknown>>(
 );
 Select.displayName = "Select";
 
+// SegmentedControl: one button per option.
+const SegmentedControl = ({ value, onChange, data, ...props }: Record<string, unknown>) => (
+  <div role="radiogroup" data-testid={props["data-testid"] as string | undefined}>
+    {(data as Array<{ label: string; value: string }> | undefined)?.map((d) => (
+      <button
+        key={d.value}
+        type="button"
+        aria-pressed={d.value === value}
+        onClick={() => (onChange as (v: string) => void)?.(d.value)}
+      >
+        {d.label}
+      </button>
+    ))}
+  </div>
+);
+
 // Modal with opened/onClose support
 const Modal = ({ opened, onClose, children, title, ...props }: Record<string, unknown>) => {
   if (!opened) return null;
@@ -300,8 +316,51 @@ const Skeleton = makeComponent("Skeleton");
 const StackComp = makeComponent("Stack");
 const TextComp = makeComponent("Text");
 
+const Loader = makeComponent("Loader");
+const Title = makeComponent("Title");
+const TableComp = Object.assign(makeComponent("Table"), {
+  Thead: makeComponent("Table.Thead"),
+  Tbody: makeComponent("Table.Tbody"),
+  Tr: makeComponent("Table.Tr"),
+  Th: makeComponent("Table.Th"),
+  Td: makeComponent("Table.Td"),
+});
+
+// Tabs — every panel renders (tests reach a tab's content by its testids).
+const TabsComp = Object.assign(makeComponent("Tabs"), {
+  List: makeComponent("Tabs.List"),
+  Tab: ({ children, ...props }: Record<string, unknown>) => {
+    const testProps: Record<string, unknown> = {};
+    for (const key of Object.keys(props)) if (key.startsWith("data-")) testProps[key] = props[key];
+    return (
+      <button type="button" {...testProps}>
+        {children as React.ReactNode}
+      </button>
+    );
+  },
+  Panel: makeComponent("Tabs.Panel"),
+});
+
+// FileInput — a file input that hands the first file to onChange.
+const FileInput = ({ onChange, ...props }: Record<string, unknown>) => {
+  const testProps: Record<string, unknown> = {};
+  for (const key of Object.keys(props)) if (key.startsWith("data-")) testProps[key] = props[key];
+  return (
+    <input
+      type="file"
+      {...testProps}
+      onChange={(e) => (onChange as ((f: File | null) => void) | undefined)?.(e.currentTarget.files?.[0] ?? null)}
+    />
+  );
+};
+
 export {
   ActionIcon,
+  FileInput,
+  TabsComp as Tabs,
+  Loader,
+  TableComp as Table,
+  Title,
   Alert,
   Badge,
   Button,
@@ -316,6 +375,7 @@ export {
   PaginationComp as Pagination,
   Paper,
   Radio,
+  SegmentedControl,
   Select,
   Skeleton,
   StackComp as Stack,

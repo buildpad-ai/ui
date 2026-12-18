@@ -19,6 +19,16 @@ export type { DynamicFormProps } from './DynamicForm';
 export { FormPreview } from './FormPreview';
 export type { FormPreviewProps } from './FormPreview';
 
+export { FormPrintView } from './FormPrintView';
+export type { FormPrintViewProps } from './FormPrintView';
+
+// ---- Published versions + permission by workflow state ----
+export { FormVersionsPanel } from './FormVersionsPanel';
+export type { FormVersionsPanelProps } from './FormVersionsPanel';
+
+export { StatePermissionsEditor, setStateCell, setStateCellScope } from './StatePermissionsEditor';
+export type { StatePermissionsEditorProps } from './StatePermissionsEditor';
+
 // ---- Builder ----
 export { FormBuilder } from './FormBuilder';
 export type { FormBuilderProps } from './FormBuilder';
@@ -74,6 +84,114 @@ export {
   type UseFormDefinitionsReturn,
 } from '@buildpad/hooks';
 
+// Versions / drafts data hooks + pure helpers
+export {
+  useFormVersions,
+  useFormSubmissionDrafts,
+  FormPublishRefusedError,
+  type PublishFormParams,
+  type PublishFormResult,
+  type UseFormVersionsOptions,
+  type UseFormVersionsReturn,
+  type UseFormSubmissionDraftsReturn,
+} from '@buildpad/hooks';
+export {
+  checkPublishable,
+  pickCurrentVersion,
+  planStatePermissions,
+  buildSubmissionStamp,
+  DEFAULT_FORM_VERSIONS_COLLECTION,
+  DEFAULT_FORM_DRAFTS_COLLECTION,
+  DEFAULT_FORM_STAMP_FIELDS,
+  type PublishProblem,
+  type StatePermissionPlan,
+  createFormElement,
+  isDisplayElement,
+  validateRepeaterRows,
+  FORM_ELEMENT_KINDS,
+} from '@buildpad/utils';
+
+// Form elements settings + per-item rights (submission view)
+export { FormElementSettings, type FormElementSettingsProps } from './FormElementSettings';
+export {
+  rightsFromAccess,
+  applyItemRights,
+  dataFieldsOf,
+  fetchItemRights,
+  fetchItemRightsShared,
+  sharedRequest,
+  rightsFromEngine,
+  isMissingRightsEndpoint,
+  type EngineItemRights,
+} from './item-rights';
+
+// Form submissions list (/forms/[id]/submissions)
+export {
+  buildSubmissionListConfig,
+  SUBMISSION_FORM_FIELD_COLUMNS,
+  SUBMISSION_DATE_FIELDS,
+  SUBMISSION_USER_FIELDS,
+  type SubmissionListConfig,
+} from './form-submissions';
+
+// ---- Integrations (SG Enable batch 2): searchable fields, submission search,
+// parent link / related forms, API integration groups ----
+export { SearchableFieldsPaletteGroup } from './SearchableFieldsPaletteGroup';
+export type { SearchableFieldsPaletteGroupProps } from './SearchableFieldsPaletteGroup';
+export { SearchableFieldsManager } from './SearchableFieldsManager';
+export type { SearchableFieldsManagerProps } from './SearchableFieldsManager';
+export { SubmissionSearch } from './SubmissionSearch';
+export type { SubmissionSearchProps } from './SubmissionSearch';
+export { RelatedForms } from './RelatedForms';
+export type { RelatedFormsProps } from './RelatedForms';
+export { ParentLinkSettings } from './ParentLinkSettings';
+export type { ParentLinkSettingsProps } from './ParentLinkSettings';
+export { ApiGroupsEditor } from './ApiGroupsEditor';
+export type { ApiGroupsEditorProps } from './ApiGroupsEditor';
+export { ApiIntegrationGroup } from './ApiIntegrationGroup';
+export type { ApiIntegrationGroupProps } from './ApiIntegrationGroup';
+export { FormIntegrationsPanel } from './FormIntegrationsPanel';
+export type { FormIntegrationsPanelProps } from './FormIntegrationsPanel';
+export {
+  useSearchableFields,
+  createSearchableField,
+  retireSearchableField,
+  listSearchableFields,
+  SearchableFieldRefusedError,
+  useSubmissionSearch,
+  searchItems,
+  useFormAction,
+  callFormAction,
+  FormActionError,
+  useRelatedForms,
+  markConfigCollections,
+  type UseSearchableFieldsOptions,
+  type UseSearchableFieldsReturn,
+  type UseSubmissionSearchReturn,
+  type UseFormActionReturn,
+  type UseRelatedFormsOptions,
+  type UseRelatedFormsReturn,
+  type MarkConfigCollectionResult,
+} from '@buildpad/hooks';
+export {
+  DEFAULT_SEARCHABLE_FIELDS_COLLECTION,
+  SEARCHABLE_FIELD_TYPES,
+  checkSearchableField,
+  createSearchableFieldConfig,
+  activeSearchableFields,
+  buildSearchFilter,
+  buildSearchRequest,
+  operatorsForType,
+  withParentField,
+  parentDefaults,
+  mergeFormActionResult,
+  checkApiGroup,
+  FB_CONFIG_COLLECTIONS,
+  configCollectionMeta,
+  type SearchCondition,
+  type SearchOperator,
+} from '@buildpad/utils';
+
 // Shared types
 // NOTE: `FieldCondition` is intentionally NOT re-exported here — the form runtime
 // (`vform`, via `apply-conditions`) is its canonical component-layer re-export.
@@ -84,4 +202,25 @@ export type {
   FormDefinition,
   FormSection,
   FormFieldConfig,
+  FormVersion,
+  FormWorkflowBinding,
+  FormStatePermission,
+  FormStateAccess,
+  FormStampFields,
+  FormSubmissionDraft,
+  FormElementKind,
+  FormItemRights,
+  RepeaterChildField,
+  RepeaterChildType,
+  SearchableField,
+  SearchableFieldType,
+  SearchableFieldStatus,
+  SearchItemsRequest,
+  SearchItemsResponse,
+  SearchItemsRow,
+  FormParentLink,
+  FormApiGroup,
+  FormActionRequest,
+  FormActionResponse,
+  ConfigCollectionMeta,
 } from '@buildpad/types';

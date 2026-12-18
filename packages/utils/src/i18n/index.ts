@@ -14,6 +14,7 @@ export type {
   FilesTranslations,
   UsersTranslations,
   WorkflowsTranslations,
+  WorkflowsEngineTranslations,
   CronTranslations,
   ChatTranslations,
   CommentsTranslations,

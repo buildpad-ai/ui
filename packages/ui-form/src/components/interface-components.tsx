@@ -40,6 +40,7 @@ import { Input } from '@buildpad/ui-interfaces/input';
 import { InputCode } from '@buildpad/ui-interfaces/input-code';
 import { InputHash } from '@buildpad/ui-interfaces/input-hash';
 import { Notice } from '@buildpad/ui-interfaces/notice';
+import { Repeater } from '@buildpad/ui-interfaces/repeater';
 import { SelectDropdown } from '@buildpad/ui-interfaces/select-dropdown';
 import { SelectDropdownM2O } from '@buildpad/ui-interfaces/select-dropdown-m2o';
 import { SelectMultipleCheckbox } from '@buildpad/ui-interfaces/select-multiple-checkbox';
@@ -69,6 +70,7 @@ export const EAGER_INTERFACE_COMPONENTS: Record<string, InterfaceComponent> = {
   InputCode,
   InputHash,
   Notice,
+  Repeater,
   SelectDropdown,
   SelectDropdownM2O,
   SelectMultipleCheckbox,
