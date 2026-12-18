@@ -81,6 +81,7 @@ function fakeClient(over: Partial<ConfigTransferClient> = {}): ConfigTransferCli
         conflicts: [{ kind: 'roles', name: 'Officer', reason: 'changed here' }],
       },
     }),
+    adoptIdMap: vi.fn().mockResolvedValue({}),
     importState: vi.fn().mockResolvedValue({ source: { deployment: 'dev', tenant_id: 't' }, record: null, last_outcome: 'applied', last_outcome_at: null, last_run_id: null, id_map: {} }),
     ...over,
   } as ConfigTransferClient;
@@ -146,6 +147,55 @@ describe('ConfigTransferPanel', () => {
     wrap(<ConfigTransferPanel client={client} />);
     fireEvent.click(screen.getByTestId('config-transfer-tab-import'));
     expect((await screen.findByTestId('config-transfer-error')).textContent).toContain('Forbidden');
+  });
+
+  it('resolves local_object conflicts through the id map (adopt existing / create new), then dry-runs again', async () => {
+    const run = {
+      id: 'r1',
+      state: 'done',
+      number: 5,
+      kind: 'dry_run',
+      outcome: 'skipped_conflict',
+      error: null,
+      plan: {
+        from_revision: null,
+        to_revision: 5,
+        baseline: false,
+        changes: {},
+        destructive: [],
+        drift: {},
+        conflicts: [
+          { kind: 'policy', name: 'Officer', reason: 'local_object' },
+          { kind: 'role', name: 'Applicant', reason: 'local_object' },
+          { kind: 'field', name: 'cases.uen', reason: 'local_object' },
+          { kind: 'workflow', name: 'Review', reason: 'local_object' },
+        ],
+      },
+      id_map_proposals: [
+        { kind: 'policy', name: 'Officer', source_id: 'src-pol', target_id: 'here-pol' },
+        { kind: 'role', name: 'Applicant', source_id: 'src-role', target_id: 'here-role' },
+      ],
+    };
+    const client = fakeClient({ waitForRun: vi.fn().mockResolvedValue(run) });
+    wrap(<ConfigTransferPanel client={client} />);
+    fireEvent.click(screen.getByTestId('config-transfer-tab-import'));
+    fireEvent.click(await screen.findByTestId('config-transfer-dry-run-5'));
+    const resolver = await screen.findByTestId('config-transfer-resolve');
+    // A structure conflict (field) is not an Id_Map kind; a workflow with no proposal says so.
+    expect(resolver.textContent).not.toContain('cases.uen');
+    expect(screen.getByTestId('config-transfer-resolve-workflow:Review').textContent).toContain('No matching object');
+    expect((screen.getByTestId('config-transfer-resolve-save') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getAllByText('Adopt existing')[0]);
+    fireEvent.click(screen.getAllByText('Create new')[1]);
+    fireEvent.click(screen.getByTestId('config-transfer-resolve-save'));
+    await waitFor(() => expect(client.adoptIdMap).toHaveBeenCalledTimes(1));
+    const [entries, revision] = (client.adoptIdMap as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(revision).toBe(5);
+    expect(entries[0]).toEqual({ kind: 'policy', source_id: 'src-pol', target_id: 'here-pol' });
+    expect(entries[1].kind).toBe('role');
+    expect(entries[1].source_id).toBe('src-role');
+    expect(entries[1].target_id).not.toBe('here-role');
+    await waitFor(() => expect(client.dryRun).toHaveBeenCalledTimes(2));
   });
 
   it('summaryText lists only the kinds present', () => {

@@ -17,6 +17,11 @@ export {
 export {
   configTransfer,
   importRequestFromExport,
+  localObjectConflicts,
+  idMapEntryFor,
+  type ConfigIdMapEntry,
+  type ConfigIdMapProposal,
+  type LocalObjectConflict,
   type ConfigTransferClient,
   type ConfigRevision,
   type ConfigRevisionSummary,

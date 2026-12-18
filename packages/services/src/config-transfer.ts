@@ -81,6 +81,26 @@ export interface ConfigImportRun {
   started_at: string;
   finished_at: string | null;
   created_by: string | null;
+  /**
+   * A dry run's Id_Map proposals: a source object matched by its natural key
+   * (name, key, ...) to an object this project holds under another id.
+   */
+  id_map_proposals?: ConfigIdMapProposal[] | null;
+}
+
+/** One proposal of a dry run: source `source_id` looks like this project's `target_id`. */
+export interface ConfigIdMapProposal {
+  kind: string;
+  name: string;
+  source_id: string;
+  target_id: string;
+}
+
+/** One Id_Map entry a project administrator adopts. */
+export interface ConfigIdMapEntry {
+  kind: string;
+  source_id: string;
+  target_id: string;
 }
 
 /** The import side of this project: where it imports from and the last outcome. */
@@ -133,6 +153,12 @@ export interface ConfigTransferClient {
   /** Poll a run until it is done (every `intervalMs`, at most `timeoutMs`). */
   waitForRun: (id: string, intervalMs?: number, timeoutMs?: number) => Promise<ConfigImportRun>;
   importState: () => Promise<ConfigImportState>;
+  /**
+   * Adopt Id_Map entries for this project (`POST /api/config-transfer/id-map`,
+   * administrators): resolves a dry run's `local_object` conflicts. Answers
+   * the merged map. 409 when an entry contradicts one already stored.
+   */
+  adoptIdMap: (entries: ConfigIdMapEntry[], revision?: number) => Promise<Record<string, Record<string, string>>>;
 }
 
 function runBody(options: ConfigRunOptions = {}): string {
@@ -177,4 +203,51 @@ export const configTransfer: ConfigTransferClient = {
     }
   },
   importState: async () => (await apiRequest<Data<ConfigImportState>>(`${BASE}/import-state`)).data,
+  adoptIdMap: async (entries: ConfigIdMapEntry[], revision?: number) =>
+    (
+      await apiRequest<Data<Record<string, Record<string, string>>>>(
+        `${BASE}/id-map`,
+        post(JSON.stringify({ ...(revision != null ? { revision } : {}), entries })),
+      )
+    ).data,
 };
+
+/** Plan conflict kinds the Id_Map covers (collections, fields and relations are matched by name). */
+const ID_MAP_KINDS = new Set([
+  'module_access_key', 'policy', 'role', 'permission', 'grant', 'workflow',
+  'workflow_binding', 'extension', 'custom_service', 'cron_job',
+]);
+
+/** A `local_object` conflict with the proposal that resolves it, when the dry run made one. */
+export interface LocalObjectConflict {
+  kind: string;
+  name: string;
+  proposal: ConfigIdMapProposal | null;
+}
+
+/** The `local_object` conflicts of a run that the Id_Map can resolve, each with its proposal. */
+export function localObjectConflicts(run: Pick<ConfigImportRun, 'plan' | 'id_map_proposals'>): LocalObjectConflict[] {
+  const proposals = run.id_map_proposals ?? [];
+  return (run.plan?.conflicts ?? [])
+    .filter((c) => c.reason === 'local_object' && ID_MAP_KINDS.has(c.kind))
+    .map((c) => ({
+      kind: c.kind,
+      name: c.name,
+      proposal: proposals.find((p) => p.kind === c.kind && p.name === c.name) ?? null,
+    }));
+}
+
+/**
+ * The Id_Map entry for a choice: `adopt` maps the source object onto the
+ * project's existing one; `new` maps it onto a fresh id, so the apply adds a
+ * separate object.
+ */
+export function idMapEntryFor(
+  conflict: LocalObjectConflict,
+  choice: 'adopt' | 'new',
+  newId: () => string = () => globalThis.crypto.randomUUID(),
+): ConfigIdMapEntry | null {
+  const p = conflict.proposal;
+  if (!p) return null;
+  return { kind: p.kind, source_id: p.source_id, target_id: choice === 'adopt' ? p.target_id : newId() };
+}

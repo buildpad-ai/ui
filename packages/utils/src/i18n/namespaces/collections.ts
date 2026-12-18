@@ -311,6 +311,20 @@ export interface ConfigTransferTranslations {
     drift: string;
     conflicts: string;
     error: string;
+    /** Resolving local_object conflicts through the project Id_Map */
+    resolve: {
+      title: string;
+      help: string;
+      adopt: string;
+      createNew: string;
+      skip: string;
+      noMatch: string;
+      /** {target} */
+      adoptTarget: string;
+      save: string;
+      /** {count} */
+      saved: string;
+    };
   };
   state: {
     title: string;
@@ -594,6 +608,17 @@ export const collectionsDefaults: CollectionsTranslations = {
       drift: 'Changed in this project since the last import',
       conflicts: 'Conflicts',
       error: 'Failed: {detail}',
+      resolve: {
+        title: 'Resolve objects this project already has',
+        help: 'Adopt existing: the imported object is this project\'s object, and the apply updates it. Create new: the apply adds a separate object.',
+        adopt: 'Adopt existing',
+        createNew: 'Create new',
+        skip: 'Decide later',
+        noMatch: 'No matching object found by name; overwrite it or resolve it in the source project.',
+        adoptTarget: 'Matches {target}',
+        save: 'Save choices and dry-run again',
+        saved: '{count} choice(s) saved to the id map.',
+      },
     },
     state: {
       title: 'Import state',
@@ -856,6 +881,17 @@ export const collectionsId: CollectionsTranslations = {
       drift: 'Diubah di proyek ini sejak impor terakhir',
       conflicts: 'Konflik',
       error: 'Gagal: {detail}',
+      resolve: {
+        title: 'Selesaikan objek yang sudah dimiliki proyek ini',
+        help: 'Adopsi yang ada: objek impor adalah objek proyek ini, dan penerapan memperbaruinya. Buat baru: penerapan menambah objek terpisah.',
+        adopt: 'Adopsi yang ada',
+        createNew: 'Buat baru',
+        skip: 'Putuskan nanti',
+        noMatch: 'Tidak ada objek yang cocok menurut nama; timpa atau selesaikan di proyek sumber.',
+        adoptTarget: 'Cocok dengan {target}',
+        save: 'Simpan pilihan dan uji coba lagi',
+        saved: '{count} pilihan disimpan ke peta id.',
+      },
     },
     state: {
       title: 'Status impor',

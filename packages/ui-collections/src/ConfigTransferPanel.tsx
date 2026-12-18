@@ -25,7 +25,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   Badge,
@@ -35,6 +35,7 @@ import {
   Group,
   Loader,
   Paper,
+  SegmentedControl,
   Stack,
   Table,
   Tabs,
@@ -45,7 +46,10 @@ import {
 import { IconAlertCircle, IconDownload, IconUpload } from '@tabler/icons-react';
 import {
   configTransfer as defaultClient,
+  idMapEntryFor,
+  localObjectConflicts,
   useBuildpadTranslations,
+  type ConfigIdMapEntry,
   type ConfigImportRun,
   type ConfigImportState,
   type ConfigPlan,
@@ -460,7 +464,22 @@ function ImportTab({ client, t }: { client: ConfigTransferClient; t: T }) {
         </Table>
       ) : null}
 
-      {run && <RunView run={run} t={t} />}
+      {run && (
+        <RunView
+          run={run}
+          t={t}
+          resolver={
+            run.kind === 'dry_run' ? (
+              <ConflictResolver
+                run={run}
+                client={client}
+                t={t}
+                onSaved={() => void start(run.number, 'dry_run')}
+              />
+            ) : null
+          }
+        />
+      )}
       <ImportStateView state={state} t={t} />
     </Stack>
   );
@@ -518,7 +537,112 @@ export function ConfigPlanView({ plan, t }: { plan: ConfigPlan; t: T }) {
   );
 }
 
-function RunView({ run, t }: { run: ConfigImportRun; t: T }) {
+/**
+ * The `local_object` conflicts of a dry run, each with a choice: adopt the
+ * project's existing object (Id_Map source -> its id) or create a new one
+ * (source -> a fresh id). Saved through `POST /api/config-transfer/id-map`,
+ * then the dry run is repeated.
+ */
+export function ConflictResolver({
+  run,
+  client,
+  t,
+  onSaved,
+}: {
+  run: ConfigImportRun;
+  client: ConfigTransferClient;
+  t: T;
+  onSaved?: () => void;
+}) {
+  const r = t.plan.resolve;
+  const conflicts = localObjectConflicts(run);
+  const [choices, setChoices] = useState<Record<string, 'adopt' | 'new' | 'skip'>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  if (conflicts.length === 0) return null;
+  const keyOf = (c: { kind: string; name: string }) => `${c.kind}:${c.name}`;
+
+  const save = async () => {
+    const entries: ConfigIdMapEntry[] = [];
+    for (const c of conflicts) {
+      const choice = choices[keyOf(c)];
+      if (choice !== 'adopt' && choice !== 'new') continue;
+      const entry = idMapEntryFor(c, choice);
+      if (entry) entries.push(entry);
+    }
+    if (entries.length === 0) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await client.adoptIdMap(entries, run.number);
+      setMessage(interpolate(r.saved, { count: entries.length }));
+      onSaved?.();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const chosen = conflicts.some((c) => c.proposal && (choices[keyOf(c)] === 'adopt' || choices[keyOf(c)] === 'new'));
+  return (
+    <Stack gap={6} data-testid="config-transfer-resolve">
+      <Text size="sm" fw={500}>
+        {r.title}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {r.help}
+      </Text>
+      {conflicts.map((c) => (
+        <Group key={keyOf(c)} gap="xs" wrap="wrap" data-testid={`config-transfer-resolve-${keyOf(c)}`}>
+          <Text size="xs" style={{ minWidth: 200 }}>
+            {c.kind}: {c.name}
+          </Text>
+          {c.proposal ? (
+            <>
+              <SegmentedControl
+                size="xs"
+                value={choices[keyOf(c)] ?? 'skip'}
+                onChange={(v) => setChoices((prev) => ({ ...prev, [keyOf(c)]: v as 'adopt' | 'new' | 'skip' }))}
+                data={[
+                  { value: 'skip', label: r.skip },
+                  { value: 'adopt', label: r.adopt },
+                  { value: 'new', label: r.createNew },
+                ]}
+                data-testid={`config-transfer-choice-${keyOf(c)}`}
+              />
+              <Text size="xs" c="dimmed">
+                {interpolate(r.adoptTarget, { target: c.proposal.target_id })}
+              </Text>
+            </>
+          ) : (
+            <Text size="xs" c="dimmed">
+              {r.noMatch}
+            </Text>
+          )}
+        </Group>
+      ))}
+      {error && (
+        <Text size="xs" c="red">
+          {error}
+        </Text>
+      )}
+      {message && (
+        <Text size="xs" c="green">
+          {message}
+        </Text>
+      )}
+      <Group>
+        <Button size="xs" loading={saving} disabled={!chosen} onClick={() => void save()} data-testid="config-transfer-resolve-save">
+          {r.save}
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
+function RunView({ run, t, resolver }: { run: ConfigImportRun; t: T; resolver?: ReactNode }) {
   return (
     <Paper withBorder p="sm" data-testid="config-transfer-run">
       <Stack gap={6}>
@@ -540,6 +664,7 @@ function RunView({ run, t }: { run: ConfigImportRun; t: T }) {
           </Text>
         )}
         {run.plan && <ConfigPlanView plan={run.plan} t={t} />}
+        {resolver}
       </Stack>
     </Paper>
   );

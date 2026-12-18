@@ -172,6 +172,22 @@ const Select = React.forwardRef<HTMLSelectElement, Record<string, unknown>>(
 );
 Select.displayName = "Select";
 
+// SegmentedControl: one button per option.
+const SegmentedControl = ({ value, onChange, data, ...props }: Record<string, unknown>) => (
+  <div role="radiogroup" data-testid={props["data-testid"] as string | undefined}>
+    {(data as Array<{ label: string; value: string }> | undefined)?.map((d) => (
+      <button
+        key={d.value}
+        type="button"
+        aria-pressed={d.value === value}
+        onClick={() => (onChange as (v: string) => void)?.(d.value)}
+      >
+        {d.label}
+      </button>
+    ))}
+  </div>
+);
+
 // Modal with opened/onClose support
 const Modal = ({ opened, onClose, children, title, ...props }: Record<string, unknown>) => {
   if (!opened) return null;
@@ -359,6 +375,7 @@ export {
   PaginationComp as Pagination,
   Paper,
   Radio,
+  SegmentedControl,
   Select,
   Skeleton,
   StackComp as Stack,
