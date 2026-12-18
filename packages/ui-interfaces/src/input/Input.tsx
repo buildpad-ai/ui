@@ -242,12 +242,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   
   // Render numeric input for numeric types
   if (isNumeric) {
-    const decimalScale = type === 'decimal' || type === 'float' ? 2 : 0;
-    const allowDecimal = type === 'decimal' || type === 'float';
-    
+    const fractional = type === 'decimal' || type === 'float';
+    // An integer field still accepts a typed "2.5" and says it is not a whole
+    // number. It used to cut the fraction off as it was typed (2.5 became 2,
+    // or 25 with the dot blocked) and saved a number nobody entered. The 2.5
+    // is sent as typed, so the server refuses it too.
+    const fraction =
+      !fractional && numericValue !== '' && !Number.isInteger(Number(numericValue));
+
     return (
       <NumberInput
         {...commonProps}
+        error={error || (fraction ? t.wholeNumber : undefined)}
         ref={ref as any}
         value={numericValue}
         onChange={handleNumericChange}
@@ -261,8 +267,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
         min={min}
         max={max}
         step={step}
-        decimalScale={decimalScale}
-        allowDecimal={allowDecimal}
+        decimalScale={fractional ? 2 : undefined}
+        allowDecimal
         allowNegative
         thousandSeparator=","
         hideControls={false}

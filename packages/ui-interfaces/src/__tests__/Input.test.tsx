@@ -140,6 +140,24 @@ describe('Input numeric handling', () => {
     expect(screen.getByLabelText('N')).toHaveValue('');
   });
 
+  it('keeps 2.5 in an integer field and says it is not a whole number', () => {
+    const Harness = () => {
+      const [v, setV] = React.useState<string | number | null>(null);
+      return (
+        <MantineProvider>
+          <Input label="Household" type="integer" value={v} onChange={setV} />
+          <span data-testid="model">{String(v)}</span>
+        </MantineProvider>
+      );
+    };
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText('Household'), { target: { value: '2.5' } });
+    expect(screen.getByTestId('model')).toHaveTextContent('2.5');
+    expect(screen.getByText('Enter a whole number.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Household'), { target: { value: '3' } });
+    expect(screen.queryByText('Enter a whole number.')).toBeNull();
+  });
+
   it('emits null, not an empty string, when a number field is cleared', () => {
     const onChange = jest.fn();
     renderWithProvider(<Input label="Q" type="integer" value={42} onChange={onChange} />);
