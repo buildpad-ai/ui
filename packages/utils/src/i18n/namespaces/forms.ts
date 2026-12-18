@@ -337,6 +337,26 @@ export interface FormsTranslations {
       userTeamField: { label: string; description: string };
       /** Shown when a cell is scoped to team but no team column is set */
       teamFieldMissing: string;
+      /** {field} {collection}: the chosen state column is not a column of the collection */
+      statusFieldMissing: string;
+      /** Disclosure that shows the two team pickers */
+      setUpTeam: string;
+      /** What the records choice means (not the assignee). */
+      scopeHelp: string;
+      assignment: {
+        /** {collection} {workflow} */
+        conflict: string;
+        /** {workflow} */
+        useAssigned: string;
+        /** {collection} */
+        missing: string;
+        create: string;
+        /** {collection} {workflow} */
+        created: string;
+        /** {collection} */
+        adminOnly: string;
+        createFailed: string;
+      };
       noStates: string;
       loadFailed: string;
     };
@@ -348,6 +368,20 @@ export interface FormsTranslations {
       draftDefinition: string;
       print: string;
     };
+  };
+  /** Submissions list of a form (`/forms/[id]/submissions`) and links to it. */
+  submissions: {
+    title: string;
+    /** {form} {collection} */
+    subtitle: string;
+    button: string;
+    record: string;
+    /** {collection} */
+    allRows: string;
+    instances: string;
+    /** {collection} */
+    collectionSubmissions: string;
+    loadFailed: string;
   };
   formElements: {
     /** Palette group heading */
@@ -730,16 +764,40 @@ export const formsDefaults: FormsTranslations = {
     permissionsEditor: {
       intro: 'Rules are generated on publish and filter on the status column. They never grant more than this table, and hand-written rules are left alone.',
       workflow: { label: 'Workflow', placeholder: 'Pick a workflow', none: 'No workflow' },
-      statusField: { label: 'Status column', description: 'Column of the collection holding the workflow state' },
+      statusField: {
+        label: 'Column that stores the state',
+        description: 'The field in {collection} where the workflow writes the current state (for example status). Not a state name.',
+      },
       policies: { label: 'Roles', placeholder: 'Pick the roles (policies) to grant' },
       stateColumn: 'State',
       none: '—',
       view: 'View',
       edit: 'Edit',
       scope: { label: 'Records', all: 'All records', own: 'Own records only', team: 'My team' },
-      teamField: { label: 'Team column', description: 'Column of the collection naming the record\'s team (for "My team")' },
-      userTeamField: { label: 'User team column', description: 'Column of the users collection holding the user\'s team (default: same name)' },
+      teamField: {
+        label: 'Team column on the record (optional)',
+        description: 'Only needed for "My team". The field in {collection} that says which team the record belongs to.',
+      },
+      userTeamField: {
+        label: 'Team column on users (optional)',
+        description: 'The field on each user that says their team. Leave empty if it has the same name as above.',
+      },
       teamFieldMissing: 'Set the team column, or the "My team" cells grant nothing.',
+      statusFieldMissing:
+        '"{field}" is not a field of {collection}. Pick the field that stores the state (for example status), not a state name.',
+      setUpTeam: 'Set up "My team"',
+      scopeHelp:
+        'Records: All records / Own records: rows this user created / My team: rows whose team column matches the user\'s team. This is not the assignee: the assignee is who must act next in the workflow inbox.',
+      assignment: {
+        conflict: 'Records in {collection} follow {workflow}. Rules for other states will match no records.',
+        useAssigned: 'Use {workflow}',
+        missing:
+          'No workflow runs on {collection} yet: choosing a workflow here only sets up these permission rules, it does not start the workflow on new records.',
+        create: 'Create workflow assignment',
+        created: 'Records in {collection} now follow {workflow}.',
+        adminOnly: 'Ask an administrator to create a workflow assignment for {collection} (Workflow assignments).',
+        createFailed: 'Could not create the workflow assignment.',
+      },
       noStates: 'The workflow has no states.',
       loadFailed: 'Could not load workflows or policies.',
     },
@@ -749,6 +807,16 @@ export const formsDefaults: FormsTranslations = {
       draftDefinition: 'Shown with the form draft. Read-only.',
       print: 'Print',
     },
+  },
+  submissions: {
+    title: 'Submissions',
+    subtitle: 'Responses to {form}, newest first. Stored in {collection}.',
+    button: 'Submissions',
+    record: 'Submission',
+    allRows: 'This collection does not record which form a row came from, so every row of {collection} is listed.',
+    instances: 'Instances of this workflow',
+    collectionSubmissions: 'Submissions in {collection}',
+    loadFailed: 'Could not load the form.',
   },
   formElements: {
     title: 'Form elements',
@@ -1132,16 +1200,40 @@ export const formsId: FormsTranslations = {
     permissionsEditor: {
       intro: 'Aturan dibuat saat diterbitkan dan menyaring kolom status. Aturan tidak pernah memberi lebih dari tabel ini, dan aturan buatan tangan dibiarkan.',
       workflow: { label: 'Alur kerja', placeholder: 'Pilih alur kerja', none: 'Tanpa alur kerja' },
-      statusField: { label: 'Kolom status', description: 'Kolom koleksi yang menyimpan status alur kerja' },
+      statusField: {
+        label: 'Kolom yang menyimpan status',
+        description: 'Field di {collection} tempat alur kerja menulis status saat ini (misalnya status). Bukan nama status.',
+      },
       policies: { label: 'Peran', placeholder: 'Pilih peran (kebijakan) yang diberi akses' },
       stateColumn: 'Status',
       none: '—',
       view: 'Lihat',
       edit: 'Ubah',
       scope: { label: 'Data', all: 'Semua data', own: 'Hanya data sendiri', team: 'Tim saya' },
-      teamField: { label: 'Kolom tim', description: 'Kolom koleksi yang menyebut tim data (untuk "Tim saya")' },
-      userTeamField: { label: 'Kolom tim pengguna', description: 'Kolom koleksi pengguna yang menyimpan tim pengguna (bawaan: nama sama)' },
+      teamField: {
+        label: 'Kolom tim pada data (opsional)',
+        description: 'Hanya untuk "Tim saya". Field di {collection} yang menyebut tim pemilik data.',
+      },
+      userTeamField: {
+        label: 'Kolom tim pada pengguna (opsional)',
+        description: 'Field pada setiap pengguna yang menyebut timnya. Kosongkan jika namanya sama dengan di atas.',
+      },
       teamFieldMissing: 'Isi kolom tim, atau sel "Tim saya" tidak memberi akses apa pun.',
+      statusFieldMissing:
+        '"{field}" bukan field di {collection}. Pilih field yang menyimpan status (misalnya status), bukan nama status.',
+      setUpTeam: 'Atur "Tim saya"',
+      scopeHelp:
+        'Data: Semua data / Hanya data sendiri: baris yang dibuat pengguna ini / Tim saya: baris yang kolom timnya sama dengan tim pengguna. Ini bukan penanggung jawab (assignee): penanggung jawab adalah orang yang harus bertindak berikutnya di kotak masuk alur kerja.',
+      assignment: {
+        conflict: 'Data di {collection} mengikuti {workflow}. Aturan untuk status lain tidak akan cocok dengan data apa pun.',
+        useAssigned: 'Gunakan {workflow}',
+        missing:
+          'Belum ada alur kerja yang berjalan di {collection}: memilih alur kerja di sini hanya menyiapkan aturan izin ini, tidak menjalankan alur kerja pada data baru.',
+        create: 'Buat penetapan alur kerja',
+        created: 'Data di {collection} sekarang mengikuti {workflow}.',
+        adminOnly: 'Minta administrator membuat penetapan alur kerja untuk {collection} (Penetapan alur kerja).',
+        createFailed: 'Tidak dapat membuat penetapan alur kerja.',
+      },
       noStates: 'Alur kerja tidak memiliki status.',
       loadFailed: 'Tidak dapat memuat alur kerja atau kebijakan.',
     },
@@ -1151,6 +1243,16 @@ export const formsId: FormsTranslations = {
       draftDefinition: 'Ditampilkan dengan draf formulir. Hanya baca.',
       print: 'Cetak',
     },
+  },
+  submissions: {
+    title: 'Kiriman',
+    subtitle: 'Jawaban untuk {form}, terbaru di atas. Disimpan di {collection}.',
+    button: 'Kiriman',
+    record: 'Kiriman',
+    allRows: 'Koleksi ini tidak mencatat formulir asal setiap baris, jadi semua baris {collection} ditampilkan.',
+    instances: 'Instans alur kerja ini',
+    collectionSubmissions: 'Kiriman di {collection}',
+    loadFailed: 'Tidak dapat memuat formulir.',
   },
   formElements: {
     title: 'Elemen formulir',

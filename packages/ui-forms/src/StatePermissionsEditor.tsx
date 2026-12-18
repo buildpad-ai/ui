@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Button,
   Group,
   MultiSelect,
   SegmentedControl,
@@ -26,10 +27,11 @@ import {
   TextInput,
 } from '@mantine/core';
 import { IconAlertCircle, IconInfoCircle } from '@tabler/icons-react';
-import { usePolicies, useWorkflowDefinitions } from '@buildpad/hooks';
-import { useBuildpadTranslations } from '@buildpad/services';
+import { usePolicies, useWorkflowAssignments, useWorkflowDefinitions } from '@buildpad/hooks';
+import { FieldsService, useBuildpadTranslations } from '@buildpad/services';
 import {
   DEFAULT_FORM_STATUS_FIELD,
+  interpolate,
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
@@ -57,10 +59,77 @@ export interface StatePermissionsEditorProps {
   policies?: Pick<Policy, 'id' | 'name'>[];
   /** Read-only. */
   disabled?: boolean;
+  /**
+   * Target collection of the form. When given, the editor reads the
+   * collection's workflow assignment (what actually runs the workflow) and
+   * pre-selects / checks the form's workflow against it.
+   */
+  collection?: string;
+  /**
+   * Static assignment instead of fetching (stories/tests): `null` = the
+   * collection has none.
+   */
+  assignment?: { workflow: string } | null;
+  /**
+   * Columns of the target collection for the state / team pickers. Default:
+   * read with the fields service when `collection` is given.
+   */
+  collectionFields?: ColumnOption[];
+  /** Columns of `daas_users` for the user-team picker. Default: read. */
+  userFields?: ColumnOption[];
+  /** Hide the "Create workflow assignment" button (the user may not create one). */
+  canCreateAssignment?: boolean;
   translations?: DeepPartial<FormsTranslations>;
 }
 
 type CellValue = 'none' | FormStateAccess;
+
+/** A column offered by the pickers: key and optional display label. */
+export interface ColumnOption {
+  field: string;
+  label?: string | null;
+}
+
+/** Picker data: "Label (key)" when the column has a label, else the key; a stored value not in the list is kept. */
+export function columnSelectData(columns: ColumnOption[], current?: string | null): { value: string; label: string }[] {
+  const data = columns
+    .filter((c) => !c.field.startsWith('$'))
+    .map((c) => ({ value: c.field, label: c.label && c.label !== c.field ? `${c.label} (${c.field})` : c.field }));
+  if (current && !data.some((d) => d.value === current)) data.unshift({ value: current, label: current });
+  return data;
+}
+
+/**
+ * The state column problem of a binding: `missing` when the columns are
+ * known and the state column is not one of them (e.g. a state name typed in).
+ */
+export function statusFieldProblem(
+  workflow: FormWorkflowBinding | null | undefined,
+  columns: Iterable<string> | null | undefined,
+): 'missing' | null {
+  if (!workflow || !columns) return null;
+  const names = new Set(columns);
+  if (names.size === 0) return null;
+  return names.has(workflow.status_field || DEFAULT_FORM_STATUS_FIELD) ? null : 'missing';
+}
+
+const toOptions = (fields: { field: string; meta?: { name?: string | null; note?: string | null } | null }[]): ColumnOption[] =>
+  fields.map((f) => ({ field: f.field, label: f.meta?.name ?? null }));
+
+/**
+ * How the form's workflow relates to the collection's workflow assignment:
+ * `unknown` while not loaded, `missing` when the collection has none,
+ * `conflict` when the form names another workflow, else `match`.
+ */
+export function assignmentStatus(
+  formWorkflow: string | null | undefined,
+  assignment: { workflow: string } | null | undefined,
+): 'unknown' | 'missing' | 'match' | 'conflict' {
+  if (assignment === undefined) return 'unknown';
+  if (assignment === null) return 'missing';
+  if (formWorkflow && formWorkflow !== assignment.workflow) return 'conflict';
+  return 'match';
+}
 
 /** Set one cell of the table (`none` removes it). */
 export function setStateCell(
@@ -97,6 +166,11 @@ export function StatePermissionsEditor({
   workflows: staticWorkflows,
   policies: staticPolicies,
   disabled,
+  collection,
+  assignment: staticAssignment,
+  canCreateAssignment = true,
+  collectionFields: staticCollectionFields,
+  userFields: staticUserFields,
   translations,
 }: StatePermissionsEditorProps) {
   const t = useBuildpadTranslations((d) => d.forms, translations).formVersions.permissionsEditor;
@@ -106,6 +180,76 @@ export function StatePermissionsEditor({
   const [policies, setPolicies] = useState(staticPolicies ?? []);
   const [states, setStates] = useState<string[]>([]);
   const [loadError, setLoadError] = useState(false);
+  const { fetchAssignments, createAssignment } = useWorkflowAssignments();
+  // undefined = not known (no collection, not loaded, or unreadable)
+  const [assignment, setAssignment] = useState<{ workflow: string } | null | undefined>(staticAssignment);
+  const [creating, setCreating] = useState(false);
+  const [targetColumns, setTargetColumns] = useState<ColumnOption[] | null>(staticCollectionFields ?? null);
+  const [userColumns, setUserColumns] = useState<ColumnOption[] | null>(staticUserFields ?? null);
+  const [teamOpen, setTeamOpen] = useState(false);
+
+  useEffect(() => {
+    if (staticCollectionFields) {
+      setTargetColumns(staticCollectionFields);
+      return;
+    }
+    if (!collection) return;
+    let cancelled = false;
+    new FieldsService()
+      .readAll(collection)
+      .then((f) => !cancelled && setTargetColumns(toOptions(f)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [collection, staticCollectionFields]);
+
+  useEffect(() => {
+    if (staticUserFields) {
+      setUserColumns(staticUserFields);
+      return;
+    }
+    let cancelled = false;
+    new FieldsService()
+      .readAll('daas_users')
+      .then((f) => !cancelled && setUserColumns(toOptions(f)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [staticUserFields]);
+  const [createResult, setCreateResult] = useState<'created' | 'forbidden' | 'failed' | null>(null);
+
+  useEffect(() => {
+    if (staticAssignment !== undefined) {
+      setAssignment(staticAssignment);
+      return;
+    }
+    if (!collection) return;
+    let cancelled = false;
+    fetchAssignments({ search: collection, limit: 100 })
+      .then((r) => {
+        if (cancelled) return;
+        const found = r.items.find((a) => a.collection === collection);
+        setAssignment(found ? { workflow: found.workflow } : null);
+      })
+      .catch(() => {
+        // Unreadable: say nothing rather than guess.
+        if (!cancelled) setAssignment(undefined);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collection, staticAssignment]);
+
+  // Pre-select the assigned workflow when the form has none.
+  useEffect(() => {
+    if (assignment && !workflow && !disabled) {
+      onWorkflowChange({ workflow: assignment.workflow, status_field: DEFAULT_FORM_STATUS_FIELD });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignment]);
 
   // Policies picked as columns: those already in the table, plus any added.
   const [columns, setColumns] = useState<string[]>(() => [
@@ -171,6 +315,28 @@ export function StatePermissionsEditor({
   const scopeOf = (policy: string, state: string): FormStateScope =>
     value.find((c) => c.policy === policy && c.state === state)?.scope ?? 'all';
   const usesTeam = value.some((c) => c.scope === 'team');
+  const showTeam = usesTeam || teamOpen || !!workflow?.team_field || !!workflow?.user_team_field;
+  const coll = collection || '—';
+  const statusProblem = statusFieldProblem(workflow, targetColumns?.map((c) => c.field));
+  const status = assignmentStatus(workflow?.workflow, assignment);
+  const nameOf = (id: string) => workflows.find((w) => w.id === id)?.name ?? id;
+  const a = t.assignment;
+
+  const create = async () => {
+    if (!collection || !workflow?.workflow) return;
+    setCreating(true);
+    setCreateResult(null);
+    try {
+      await createAssignment({ collection, workflow: workflow.workflow });
+      setAssignment({ workflow: workflow.workflow });
+      setCreateResult('created');
+    } catch (err) {
+      const kind = (err as { kind?: string } | null)?.kind;
+      setCreateResult(kind === 'forbidden' ? 'forbidden' : 'failed');
+    } finally {
+      setCreating(false);
+    }
+  };
 
   return (
     <Stack gap="md" data-testid="state-permissions-editor">
@@ -180,6 +346,64 @@ export function StatePermissionsEditor({
       {loadError && (
         <Alert icon={<IconAlertCircle size={16} />} color="red">
           {t.loadFailed}
+        </Alert>
+      )}
+      {collection && status === 'conflict' && assignment && (
+        <Alert icon={<IconAlertCircle size={16} />} color="yellow" data-testid="state-permissions-assignment-conflict">
+          <Stack gap={6} align="flex-start">
+            <Text size="sm">
+              {interpolate(a.conflict, { collection, workflow: nameOf(assignment.workflow) })}
+            </Text>
+            {!disabled && (
+              <Button
+                size="xs"
+                variant="light"
+                onClick={() =>
+                  onWorkflowChange({
+                    ...(workflow ?? {}),
+                    workflow: assignment.workflow,
+                    status_field: workflow?.status_field ?? DEFAULT_FORM_STATUS_FIELD,
+                  })
+                }
+                data-testid="state-permissions-use-assigned"
+              >
+                {interpolate(a.useAssigned, { workflow: nameOf(assignment.workflow) })}
+              </Button>
+            )}
+          </Stack>
+        </Alert>
+      )}
+      {collection && status === 'missing' && (
+        <Alert icon={<IconInfoCircle size={16} />} color="gray" variant="light" data-testid="state-permissions-assignment-missing">
+          <Stack gap={6} align="flex-start">
+            <Text size="sm">{interpolate(a.missing, { collection })}</Text>
+            {canCreateAssignment && !disabled && workflow?.workflow && createResult !== 'forbidden' && (
+              <Button
+                size="xs"
+                variant="light"
+                loading={creating}
+                onClick={create}
+                data-testid="state-permissions-create-assignment"
+              >
+                {a.create}
+              </Button>
+            )}
+            {(!canCreateAssignment || createResult === 'forbidden') && (
+              <Text size="xs" c="dimmed">
+                {interpolate(a.adminOnly, { collection })}
+              </Text>
+            )}
+            {createResult === 'failed' && (
+              <Text size="xs" c="red">
+                {a.createFailed}
+              </Text>
+            )}
+          </Stack>
+        </Alert>
+      )}
+      {collection && createResult === 'created' && workflow?.workflow && (
+        <Alert color="green" variant="light" data-testid="state-permissions-assignment-created">
+          {interpolate(a.created, { collection, workflow: nameOf(workflow.workflow) })}
         </Alert>
       )}
       <Group align="flex-end" gap="sm" wrap="wrap">
@@ -201,17 +425,38 @@ export function StatePermissionsEditor({
           style={{ minWidth: 240 }}
           data-testid="state-permissions-workflow"
         />
-        <TextInput
-          label={t.statusField.label}
-          description={t.statusField.description}
-          value={workflow?.status_field ?? DEFAULT_FORM_STATUS_FIELD}
-          onChange={(e) =>
-            workflow &&
-            onWorkflowChange({ ...workflow, status_field: e.currentTarget.value })
-          }
-          disabled={disabled || !workflow}
-          style={{ width: 200 }}
-        />
+        {targetColumns ? (
+          <Select
+            label={t.statusField.label}
+            description={interpolate(t.statusField.description, { collection: coll })}
+            data={columnSelectData(targetColumns, workflow?.status_field ?? DEFAULT_FORM_STATUS_FIELD)}
+            value={workflow?.status_field ?? DEFAULT_FORM_STATUS_FIELD}
+            onChange={(v) => workflow && onWorkflowChange({ ...workflow, status_field: v || DEFAULT_FORM_STATUS_FIELD })}
+            error={
+              statusProblem
+                ? interpolate(t.statusFieldMissing, { field: workflow?.status_field ?? '', collection: coll })
+                : undefined
+            }
+            searchable
+            allowDeselect={false}
+            disabled={disabled || !workflow}
+            style={{ width: 260 }}
+            data-testid="state-permissions-status-field"
+          />
+        ) : (
+          <TextInput
+            label={t.statusField.label}
+            description={interpolate(t.statusField.description, { collection: coll })}
+            value={workflow?.status_field ?? DEFAULT_FORM_STATUS_FIELD}
+            onChange={(e) =>
+              workflow &&
+              onWorkflowChange({ ...workflow, status_field: e.currentTarget.value })
+            }
+            disabled={disabled || !workflow}
+            style={{ width: 260 }}
+            data-testid="state-permissions-status-field"
+          />
+        )}
         <MultiSelect
           label={t.policies.label}
           placeholder={t.policies.placeholder}
@@ -228,33 +473,48 @@ export function StatePermissionsEditor({
           data-testid="state-permissions-policies"
         />
       </Group>
-      {workflow && (
+      {workflow && !showTeam && !disabled && (
+        <Button
+          size="xs"
+          variant="subtle"
+          style={{ alignSelf: 'flex-start' }}
+          onClick={() => setTeamOpen(true)}
+          data-testid="state-permissions-setup-team"
+        >
+          {t.setUpTeam}
+        </Button>
+      )}
+      {workflow && showTeam && (
         <Group align="flex-end" gap="sm" wrap="wrap">
-          <TextInput
+          <Select
             label={t.teamField.label}
-            description={t.teamField.description}
-            value={workflow.team_field ?? ''}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
+            description={interpolate(t.teamField.description, { collection: coll })}
+            data={columnSelectData(targetColumns ?? [], workflow.team_field)}
+            value={workflow.team_field ?? null}
+            onChange={(v) => {
               const { team_field: _t, ...rest } = workflow;
               onWorkflowChange(v ? { ...rest, team_field: v } : rest);
             }}
+            searchable
+            clearable
             disabled={disabled}
-            style={{ width: 240 }}
+            style={{ width: 280 }}
             data-testid="state-permissions-team-field"
           />
-          <TextInput
+          <Select
             label={t.userTeamField.label}
             description={t.userTeamField.description}
-            value={workflow.user_team_field ?? ''}
+            data={columnSelectData(userColumns ?? [], workflow.user_team_field)}
+            value={workflow.user_team_field ?? null}
             placeholder={workflow.team_field ?? ''}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
+            onChange={(v) => {
               const { user_team_field: _u, ...rest } = workflow;
               onWorkflowChange(v ? { ...rest, user_team_field: v } : rest);
             }}
+            searchable
+            clearable
             disabled={disabled}
-            style={{ width: 240 }}
+            style={{ width: 280 }}
             data-testid="state-permissions-user-team-field"
           />
         </Group>
@@ -331,6 +591,11 @@ export function StatePermissionsEditor({
             ))}
           </Table.Tbody>
         </Table>
+      )}
+      {workflow && states.length > 0 && columns.length > 0 && (
+        <Text size="xs" c="dimmed" data-testid="state-permissions-scope-help">
+          {t.scopeHelp}
+        </Text>
       )}
     </Stack>
   );

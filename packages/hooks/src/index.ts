@@ -206,6 +206,9 @@ export {
     callFormAction,
     FormActionError,
     fetchFormActionServices,
+    fetchFormActionServiceOptions,
+    toFormActionServiceOption,
+    type FormActionServiceOption,
     useFormActionServices,
     type UseFormActionReturn,
 } from './useFormAction';

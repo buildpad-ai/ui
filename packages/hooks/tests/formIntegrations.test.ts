@@ -51,7 +51,7 @@ import {
   SearchableFieldRefusedError,
 } from '../src/useSearchableFields';
 import { searchItems } from '../src/useSubmissionSearch';
-import { callFormAction, FormActionError } from '../src/useFormAction';
+import { callFormAction, FormActionError, fetchFormActionServiceOptions, toFormActionServiceOption } from '../src/useFormAction';
 import { useRelatedForms } from '../src/useRelatedForms';
 import { markConfigCollections } from '../src/configCollections';
 
@@ -197,6 +197,35 @@ describe('markConfigCollections', () => {
     expect(res).toEqual([
       { collection: 'fb_form_versions', ok: true },
       { collection: 'fb_searchable_fields', ok: false, error: '403' },
+    ]);
+  });
+});
+
+describe('form action service options', () => {
+  beforeEach(() => apiRequestMock.mockReset());
+
+  it('uses the readable name and description, falling back to the key', () => {
+    expect(toFormActionServiceOption({ name: 'uen_lookup', meta: { label: 'Company registry check', description: 'Looks up a UEN' } })).toEqual({
+      name: 'uen_lookup',
+      label: 'Company registry check',
+      description: 'Looks up a UEN',
+    });
+    expect(toFormActionServiceOption({ name: 'plain' })).toEqual({ name: 'plain', label: 'plain', description: null });
+  });
+
+  it('lists only active form-action services, sorted by label', async () => {
+    apiRequestMock.mockResolvedValue({
+      data: [
+        { name: 'b_svc', status: 'active', form_action: true, description: 'Zeta' , title: 'Zeta lookup' },
+        { name: 'a_svc', status: 'active', meta: { form_action: true, title: 'Alpha lookup' } },
+        { name: 'off', status: 'inactive', form_action: true },
+        { name: 'other', status: 'active' },
+      ],
+    });
+    const list = await fetchFormActionServiceOptions();
+    expect(list.map((o) => [o.name, o.label])).toEqual([
+      ['a_svc', 'Alpha lookup'],
+      ['b_svc', 'Zeta lookup'],
     ]);
   });
 });

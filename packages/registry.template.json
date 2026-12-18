@@ -1241,7 +1241,7 @@
     },
     "forms-routes": {
       "name": "forms-routes",
-      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), and /forms/[id]/fill (render the definition with DynamicForm to create a real item). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
+      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), /forms/[id]/fill (render the definition with DynamicForm to create a real item), and /forms/[id]/submissions[/itemId] (the form's responses, newest first, and one response with its revision history). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
       "files": [
         {
           "source": "cli/templates/app/forms/page.tsx",
@@ -1258,6 +1258,14 @@
         {
           "source": "cli/templates/app/forms/[id]/fill/page.tsx",
           "target": "app/[lang]/(authenticated)/forms/[id]/fill/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/forms/[id]/submissions/page.tsx",
+          "target": "app/[lang]/(authenticated)/forms/[id]/submissions/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/forms/[id]/submissions/[itemId]/page.tsx",
+          "target": "app/[lang]/(authenticated)/forms/[id]/submissions/[itemId]/page.tsx"
         }
       ],
       "internalDependencies": [
@@ -1265,7 +1273,10 @@
         "hooks"
       ],
       "registryDependencies": [
-        "form-builder"
+        "form-builder",
+        "collection-list",
+        "collection-form",
+        "revision-history"
       ],
       "navItems": [
         {
@@ -4010,6 +4021,10 @@
         {
           "source": "ui-forms/src/item-rights.ts",
           "target": "components/ui/form-builder/item-rights.ts"
+        },
+        {
+          "source": "ui-forms/src/form-submissions.ts",
+          "target": "components/ui/form-builder/form-submissions.ts"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",

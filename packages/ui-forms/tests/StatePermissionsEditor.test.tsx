@@ -9,13 +9,20 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@buildpad/hooks', () => ({
   useWorkflowDefinitions: () => ({ fetchAllDefinitions: vi.fn(), getDefinition: vi.fn() }),
   usePolicies: () => ({ fetchPolicies: vi.fn() }),
+  useWorkflowAssignments: () => ({ fetchAssignments: vi.fn(), createAssignment: h.create }),
 }));
+const h = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock('@buildpad/services', async () => {
   const utils = await import('@buildpad/utils');
-  return { useBuildpadTranslations: (pick: (d: unknown) => unknown) => pick(utils.defaultTranslations) };
+  return {
+    FieldsService: class {
+      readAll = async () => [];
+    },
+    useBuildpadTranslations: (pick: (d: unknown) => unknown) => pick(utils.defaultTranslations) };
 });
 
-import { StatePermissionsEditor, setStateCell, setStateCellScope } from '../src/StatePermissionsEditor';
+import { fireEvent, waitFor } from '@testing-library/react';
+import { StatePermissionsEditor, assignmentStatus, columnSelectData, statusFieldProblem, setStateCell, setStateCellScope } from '../src/StatePermissionsEditor';
 
 const WORKFLOWS = [
   {
@@ -115,5 +122,94 @@ describe('StatePermissionsEditor', () => {
       </MantineProvider>,
     );
     expect(screen.queryByTestId('state-permissions-table')).toBeNull();
+  });
+});
+
+describe('workflow assignment of the target collection', () => {
+  const base = { value: [], onChange: () => {}, workflows: [...WORKFLOWS, { id: 'other', name: 'Other', workflow_json: { initial_state: 'A', states: [{ name: 'A', commands: [] }] } }] as never, policies: POLICIES, collection: 'grants' };
+  const wrap = (ui: React.ReactElement) => render(<MantineProvider>{ui}</MantineProvider>);
+
+  it('classifies the form workflow against the assignment', () => {
+    expect(assignmentStatus('wf', undefined)).toBe('unknown');
+    expect(assignmentStatus('wf', null)).toBe('missing');
+    expect(assignmentStatus('wf', { workflow: 'wf' })).toBe('match');
+    expect(assignmentStatus(null, { workflow: 'wf' })).toBe('match');
+    expect(assignmentStatus('other', { workflow: 'wf' })).toBe('conflict');
+  });
+
+  it('pre-selects the assigned workflow when the form has none', () => {
+    const onWorkflowChange = vi.fn();
+    wrap(<StatePermissionsEditor {...base} workflow={null} onWorkflowChange={onWorkflowChange} assignment={{ workflow: 'wf' }} />);
+    expect(onWorkflowChange).toHaveBeenCalledWith({ workflow: 'wf', status_field: 'status' });
+  });
+
+  it('warns on a conflict and offers the assigned workflow', () => {
+    const onWorkflowChange = vi.fn();
+    wrap(
+      <StatePermissionsEditor
+        {...base}
+        workflow={{ workflow: 'other', status_field: 'state' }}
+        onWorkflowChange={onWorkflowChange}
+        assignment={{ workflow: 'wf' }}
+      />,
+    );
+    expect(screen.getByTestId('state-permissions-assignment-conflict').textContent).toContain('Records in grants follow Review');
+    fireEvent.click(screen.getByTestId('state-permissions-use-assigned'));
+    expect(onWorkflowChange).toHaveBeenCalledWith({ workflow: 'wf', status_field: 'state' });
+  });
+
+  it('offers to create the missing assignment, and says to ask an admin when refused', async () => {
+    h.create.mockRejectedValueOnce(Object.assign(new Error('no'), { kind: 'forbidden' }));
+    wrap(<StatePermissionsEditor {...base} workflow={{ workflow: 'wf' }} onWorkflowChange={() => {}} assignment={null} />);
+    fireEvent.click(screen.getByTestId('state-permissions-create-assignment'));
+    expect(h.create).toHaveBeenCalledWith({ collection: 'grants', workflow: 'wf' });
+    await waitFor(() => expect(screen.getByText(/Ask an administrator/)).toBeTruthy());
+  });
+
+  it('creates the assignment on click', async () => {
+    h.create.mockResolvedValueOnce({ id: 'a1', workflow: 'wf', collection: 'grants' });
+    wrap(<StatePermissionsEditor {...base} workflow={{ workflow: 'wf' }} onWorkflowChange={() => {}} assignment={null} />);
+    fireEvent.click(screen.getByTestId('state-permissions-create-assignment'));
+    await waitFor(() => expect(screen.getByTestId('state-permissions-assignment-created')).toBeTruthy());
+  });
+});
+
+describe('state and team column pickers', () => {
+  it('lists columns as "Label (key)" and keeps a stored value missing from the list', () => {
+    expect(columnSelectData([{ field: 'status', label: 'Status' }, { field: 'team' }], 'triage')).toEqual([
+      { value: 'triage', label: 'triage' },
+      { value: 'status', label: 'Status (status)' },
+      { value: 'team', label: 'team' },
+    ]);
+  });
+
+  it('flags a state column that is not a column of the collection', () => {
+    expect(statusFieldProblem({ workflow: 'wf', status_field: 'triage' }, ['id', 'status'])).toBe('missing');
+    expect(statusFieldProblem({ workflow: 'wf' }, ['id', 'status'])).toBeNull();
+    expect(statusFieldProblem({ workflow: 'wf', status_field: 'triage' }, [])).toBeNull();
+    expect(statusFieldProblem(null, ['id'])).toBeNull();
+  });
+
+  it('shows the error on the picker and hides the team pickers until asked for', () => {
+    render(
+      <MantineProvider>
+        <StatePermissionsEditor
+          workflow={{ workflow: 'wf', status_field: 'triage' }}
+          value={[]}
+          onWorkflowChange={() => {}}
+          onChange={() => {}}
+          workflows={WORKFLOWS}
+          policies={POLICIES}
+          collection="grants"
+          assignment={{ workflow: 'wf' }}
+          collectionFields={[{ field: 'id' }, { field: 'status' }]}
+          userFields={[{ field: 'team' }]}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByText(/"triage" is not a field of grants/)).toBeTruthy();
+    expect(screen.queryByTestId('state-permissions-team-field')).toBeNull();
+    fireEvent.click(screen.getByTestId('state-permissions-setup-team'));
+    expect(screen.getByTestId('state-permissions-team-field')).toBeTruthy();
   });
 });

@@ -110,7 +110,7 @@ import type {
 } from '@buildpad/types';
 import { FormVersionsPanel } from './FormVersionsPanel';
 import { FormIntegrationsPanel } from './FormIntegrationsPanel';
-import { StatePermissionsEditor } from './StatePermissionsEditor';
+import { StatePermissionsEditor, statusFieldProblem } from './StatePermissionsEditor';
 import {
   FieldPalette,
   PALETTE_ID_PREFIX,
@@ -364,6 +364,10 @@ export function FormBuilder({
   const { formatCount } = useBuildpadI18n();
 
   const [schemaFields, setSchemaFields] = useState<Field[]>([]);
+  const stateColumnOptions = useMemo(
+    () => (schemaFields.length ? schemaFields.map((f) => ({ field: f.field, label: f.meta?.name ?? null })) : undefined),
+    [schemaFields],
+  );
   // Effective target collection: the prop for new screens, or the loaded
   // definition's `target_collection` when editing.
   const [collection, setCollection] = useState(targetCollection ?? '');
@@ -1100,6 +1104,25 @@ export function FormBuilder({
   );
 
   const handleSave = useCallback(async () => {
+    // A state column that is not a column of the collection (e.g. a state
+    // name typed in) would make every state rule match nothing.
+    if (
+      schemaFields.length > 0 &&
+      statusFieldProblem(workflow, [
+        ...schemaFields.map((f) => f.field),
+        ...sections.flatMap((sec) => sec.fields.map((f) => f.field)),
+      ])
+    ) {
+      notifications.show({
+        color: 'red',
+        title: t.formVersions.permissionsEditor.statusField.label,
+        message: interpolate(t.formVersions.permissionsEditor.statusFieldMissing, {
+          field: workflow?.status_field ?? '',
+          collection,
+        }),
+      });
+      return null;
+    }
     setSaving(true);
     // Distinguishes a target-provisioning failure (keep the builder) from a
     // definitions-store failure (show the create-collection empty state).
@@ -1263,6 +1286,8 @@ export function FormBuilder({
     onSaved,
     t,
     formatCount,
+    workflow,
+    schemaFields,
   ]);
 
   // ---- Published versions ----
@@ -1713,6 +1738,8 @@ export function FormBuilder({
               value={statePermissions}
               onWorkflowChange={setWorkflow}
               onChange={setStatePermissions}
+              collection={collection || undefined}
+              collectionFields={stateColumnOptions}
               translations={translations}
             />
           </Tabs.Panel>

@@ -30,10 +30,12 @@ import {
 import { IconEdit, IconForms, IconPlus } from '@tabler/icons-react';
 import { FormsEmptyState, type FormDefinition } from '@/components/ui/form-builder';
 import { useFormDefinitions } from '@/lib/buildpad/hooks';
+import { useBuildpadTranslations } from '@/lib/buildpad/services';
 
 export default function FormsListPage() {
   const router = useLocaleRouter();
   const { t } = useI18n();
+  const ts = useBuildpadTranslations((d) => d.forms).submissions;
   const { list } = useFormDefinitions();
   const [definitions, setDefinitions] = useState<FormDefinition[]>([]);
   const [loading, setLoading] = useState(true);
@@ -132,6 +134,14 @@ export default function FormsListPage() {
                     onClick={() => router.push(`/forms/${def.id}/fill`)}
                   >
                     {t('app.forms.fillOut')}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    onClick={() => router.push(`/forms/${def.id}/submissions`)}
+                    data-testid={`form-submissions-${def.id}`}
+                  >
+                    {ts.button}
                   </Button>
                   <Tooltip label={t('app.forms.editForm')}>
                     <ActionIcon

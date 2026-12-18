@@ -156,6 +156,8 @@ export interface CollectionListProps {
   onDeleteSuccess?: (ids: (string | number)[]) => void;
   /** Callback when visible fields change */
   onFieldsChange?: (fields: string[]) => void;
+  /** Sort the list starts with (e.g. `{ by: 'date_created', desc: true }` for newest first). */
+  defaultSort?: Sort | null;
   /** Callback when sort changes */
   onSortChange?: (sort: Sort | null) => void;
   /** Callback when filter changes from the integrated FilterPanel */
@@ -247,6 +249,7 @@ export const CollectionList: React.FC<CollectionListProps> = ({
   enableDelete = false,
   onDeleteSuccess,
   onFieldsChange,
+  defaultSort,
   onSortChange: onSortChangeProp,
   onFilterChange,
   onPermissionsLoaded,
@@ -279,7 +282,7 @@ export const CollectionList: React.FC<CollectionListProps> = ({
   const [search, setSearch] = useState("");
 
   // ----- Sort state -----
-  const [sort, setSort] = useState<Sort>({ by: null, desc: false });
+  const [sort, setSort] = useState<Sort>(defaultSort ?? { by: null, desc: false });
 
   // ----- Archive filter state -----
   const [archiveFilterMode, setArchiveFilterMode] = useState<ArchiveFilter>("all");

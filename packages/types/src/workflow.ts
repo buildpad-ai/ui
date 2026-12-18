@@ -438,6 +438,9 @@ export interface WorkflowListParams {
 
   /** Free-text search; the searched columns differ per resource. */
   search?: string;
+
+  /** Only rows of this workflow definition (instances list: Engine `workflow_id`). */
+  workflowId?: string;
 }
 
 /** One page of a workflow list. */

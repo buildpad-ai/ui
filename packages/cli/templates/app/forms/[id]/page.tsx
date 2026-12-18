@@ -14,7 +14,8 @@ import Link from 'next/link';
 import { useLocaleHref, useLocaleRouter } from '@/lib/i18n/navigation';
 import { useI18n } from '@/lib/i18n/provider';
 import { Anchor, Breadcrumbs, Button, Group, Stack, Text } from '@mantine/core';
-import { IconPlayerPlay } from '@tabler/icons-react';
+import { IconList, IconPlayerPlay } from '@tabler/icons-react';
+import { useBuildpadTranslations } from '@/lib/buildpad/services';
 import { FormBuilder } from '@/components/ui/form-builder';
 
 export default function EditFormPage({
@@ -26,6 +27,7 @@ export default function EditFormPage({
   const router = useLocaleRouter();
   const href = useLocaleHref();
   const { t } = useI18n();
+  const ts = useBuildpadTranslations((d) => d.forms).submissions;
 
   return (
     <Stack gap="md">
@@ -36,13 +38,23 @@ export default function EditFormPage({
           </Anchor>
           <Text size="sm">{t('app.forms.editForm')}</Text>
         </Breadcrumbs>
-        <Button
-          variant="light"
-          leftSection={<IconPlayerPlay size={16} />}
-          onClick={() => router.push(`/forms/${id}/fill`)}
-        >
-          {t('app.forms.fillOut')}
-        </Button>
+        <Group gap="xs">
+          <Button
+            variant="default"
+            leftSection={<IconList size={16} />}
+            onClick={() => router.push(`/forms/${id}/submissions`)}
+            data-testid="form-submissions"
+          >
+            {ts.button}
+          </Button>
+          <Button
+            variant="light"
+            leftSection={<IconPlayerPlay size={16} />}
+            onClick={() => router.push(`/forms/${id}/fill`)}
+          >
+            {t('app.forms.fillOut')}
+          </Button>
+        </Group>
       </Group>
       <FormBuilder definitionId={id} />
     </Stack>

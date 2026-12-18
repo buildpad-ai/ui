@@ -125,6 +125,13 @@ export {
   type EngineItemRights,
 } from './item-rights';
 
+// Form submissions list (/forms/[id]/submissions)
+export {
+  buildSubmissionListConfig,
+  SUBMISSION_FORM_FIELD_COLUMNS,
+  type SubmissionListConfig,
+} from './form-submissions';
+
 // ---- Integrations (SG Enable batch 2): searchable fields, submission search,
 // parent link / related forms, API integration groups ----
 export { SearchableFieldsPaletteGroup } from './SearchableFieldsPaletteGroup';
