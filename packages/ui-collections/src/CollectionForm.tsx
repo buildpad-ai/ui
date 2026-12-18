@@ -170,6 +170,12 @@ export interface CollectionFormProps {
    * user still saves them as usual.
    */
   valuesPatch?: { seq: number; values: Record<string, unknown> } | null;
+  /**
+   * Messages to show under fields, set from outside the form (e.g. a form
+   * action's `$error.field`). Keyed by field name; shown with the form's own
+   * validation errors.
+   */
+  externalFieldErrors?: Record<string, string>;
 }
 
 /** Permission state exposed to parent components */
@@ -368,6 +374,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   readOnly = false,
   onValuesChange,
   valuesPatch,
+  externalFieldErrors,
 }) => {
   // Strings: component prop > provider dictionary > English defaults.
   const t = useBuildpadTranslations((d) => d.collections, translations);
@@ -1341,7 +1348,14 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         setStale(true);
         setError(null);
       } else if (Object.keys(perFieldErrors).length > 0) {
-        setFieldErrors(perFieldErrors);
+        // A field the server named in FIELD_VALIDATION_FAILED already shows
+        // its message under the input; listing it again below the form
+        // showed the same error twice.
+        const shown = new Set(fields.map((f) => f.field));
+        const inline = new Set(serverFailures.map((f) => f.field).filter((f) => shown.has(f)));
+        setFieldErrors(
+          Object.fromEntries(Object.entries(perFieldErrors).filter(([field]) => !inline.has(field))),
+        );
         setError(t.form.errors.validationFailed);
       } else if (typeof detail === "string" && detail.trim()) {
         setError(detail);
@@ -1593,7 +1607,22 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
                     onUpdate={handleFormUpdate}
                     primaryKey={primaryKey}
                     locale={locale}
-                    validationErrors={ruleErrors}
+                    validationErrors={
+                      externalFieldErrors && Object.keys(externalFieldErrors).length > 0
+                        ? [
+                            ...ruleErrors,
+                            ...Object.entries(externalFieldErrors)
+                              .filter(([field]) => !ruleErrors.some((e) => e.field === field))
+                              .map(([field, message]) => ({
+                                collection,
+                                field,
+                                type: "validation",
+                                code: FIELD_VALIDATION_FAILED,
+                                message,
+                              })),
+                          ]
+                        : ruleErrors
+                    }
                     disabled={readOnly || saving || !saveAllowed}
                     // NOT `loading={saving}`: VForm renders a skeleton while
                     // loading, which unmounts every field and remounts them when

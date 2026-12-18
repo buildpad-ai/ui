@@ -404,8 +404,18 @@ export function DynamicForm({
     return readOnly ? toReadOnlyDefinition(linked) : linked;
   }, [resolved, readOnly, auto]);
 
+  const [apiFieldErrors, setApiFieldErrors] = useState<Record<string, string>>({});
   const handleValuesChange = useCallback((values: Record<string, unknown>) => {
+    const before = valuesRef.current;
     valuesRef.current = values;
+    // An edited field drops the form action's message under it.
+    setApiFieldErrors((prev) => {
+      const changed = Object.keys(prev).filter((f) => before?.[f] !== values[f]);
+      if (changed.length === 0) return prev;
+      const next = { ...prev };
+      for (const f of changed) delete next[f];
+      return next;
+    });
   }, []);
 
   // API integration groups: values returned by a form action are written
@@ -416,9 +426,15 @@ export function DynamicForm({
     () => ({ ...(defaultValues ?? {}), ...valuesRef.current }),
     [defaultValues],
   );
+  // A service's `$error.field` refusal shows under that field until the
+  // group runs again (or succeeds).
   const applyApiValues = useCallback((values: Record<string, unknown>) => {
     valuesRef.current = { ...valuesRef.current, ...values };
     setValuesPatch((prev) => ({ seq: (prev?.seq ?? 0) + 1, values }));
+    setApiFieldErrors({});
+  }, []);
+  const showApiFieldError = useCallback((field: string, message: string) => {
+    setApiFieldErrors({ [field]: message });
   }, []);
 
   const handleSaveDraft = useCallback(async () => {
@@ -559,6 +575,8 @@ export function DynamicForm({
             group={group}
             collection={renderedDefinition.target_collection}
             itemId={itemId}
+            formKey={formKeyOf(renderedDefinition) || undefined}
+            onFieldError={showApiFieldError}
             getValues={getValues}
             onApply={applyApiValues}
             translations={translations}
@@ -576,6 +594,7 @@ export function DynamicForm({
         showDelete={viewOnly || auto ? false : undefined}
         onValuesChange={enableDrafts || apiGroups.length > 0 ? handleValuesChange : undefined}
         valuesPatch={valuesPatch}
+        externalFieldErrors={apiFieldErrors}
       />
       {enableDrafts && isCreate && !readOnly && (
         <Group justify="flex-start">

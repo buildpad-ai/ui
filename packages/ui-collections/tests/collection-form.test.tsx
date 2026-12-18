@@ -770,11 +770,23 @@ describe("CollectionForm", () => {
       fireEvent.change(screen.getByTestId("field-title"), { target: { value: "bad" } });
       fireEvent.click(screen.getByTestId("form-submit-btn"));
 
+      // Each refused field shows its message once: under the input when the
+      // field is on the form (the list below only names the others).
       await waitFor(() => {
-        expect(screen.getByTestId("form-field-errors")).toHaveTextContent("title: Enter a valid email");
+        expect(screen.getByTestId("rule-error-title")).toHaveTextContent("Enter a valid email");
       });
-      expect(screen.getByTestId("form-field-errors")).toHaveTextContent("body: Body is required");
+      expect(screen.getByTestId("rule-error-body")).toHaveTextContent("Body is required");
+      expect(screen.queryByTestId("form-field-errors")).toBeNull();
       expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
+    });
+  });
+
+  describe("externalFieldErrors", () => {
+    it("shows a message from outside the form under its field", async () => {
+      renderForm({ mode: "create", externalFieldErrors: { title: "UEN not found" } });
+      await waitFor(() => {
+        expect(screen.getByTestId("rule-error-title")).toHaveTextContent("UEN not found");
+      });
     });
   });
 

@@ -30,6 +30,17 @@ export interface ApiIntegrationGroupProps {
   collection: string;
   /** Item being edited, if any. */
   itemId?: string | number;
+  /**
+   * Key of the form this group is on. Sent as `form`, so the Engine binds
+   * the service to this form only (two forms on one collection cannot call
+   * each other's services).
+   */
+  formKey?: string;
+  /**
+   * Called when the service refused with `$error.field`: the message belongs
+   * under that field. Without it the message shows under the group.
+   */
+  onFieldError?: (field: string, message: string) => void;
   /** Current form values (read when the button is clicked). */
   getValues: () => Record<string, unknown>;
   /** Write the returned values of the group's fields. */
@@ -42,6 +53,8 @@ export function ApiIntegrationGroup({
   group,
   collection,
   itemId,
+  formKey,
+  onFieldError,
   getValues,
   onApply,
   disabled,
@@ -63,6 +76,7 @@ export function ApiIntegrationGroup({
         collection,
         values: current,
         ...(itemId != null ? { item_id: itemId } : {}),
+        ...(formKey ? { form: formKey } : {}),
       });
       const { values, applied } = mergeFormActionResult(current, returned, group);
       if (applied.length === 0) {
@@ -74,7 +88,13 @@ export function ApiIntegrationGroup({
       onApply(patch, applied);
       setMessage(interpolate(t.filled, { count: applied.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const message = err instanceof Error ? err.message : String(err);
+      const field = (err as { field?: unknown } | null)?.field;
+      if (onFieldError && typeof field === 'string' && field) {
+        onFieldError(field, message);
+        return;
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }

@@ -148,6 +148,18 @@ describe('callFormAction', () => {
     expect(err).toBeInstanceOf(FormActionError);
     expect(err).toMatchObject({ status: 502, code: 'FORM_ACTION_FAILED', message: 'Lookup failed' });
   });
+
+  it("keeps the service's $error.field", async () => {
+    apiRequestMock.mockRejectedValue(
+      new ApiRequestErrorMock(
+        422,
+        JSON.stringify({ errors: [{ message: 'Unknown UEN', extensions: { code: 'FORM_ACTION_REJECTED', field: 'uen' } }] }),
+      ),
+    );
+    const err = await callFormAction('x', { collection: 'c', values: {}, form: 'grant' }).catch((e) => e);
+    expect(err).toMatchObject({ status: 422, field: 'uen', message: 'Unknown UEN' });
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1].body).form).toBe('grant');
+  });
 });
 
 describe('useRelatedForms', () => {

@@ -17,11 +17,14 @@ import type { FormActionRequest, FormActionResponse } from '@buildpad/types';
 export class FormActionError extends Error {
   readonly status: number | null;
   readonly code: string | null;
-  constructor(message: string, status: number | null, code: string | null) {
+  /** The field the service named in `$error.field` (extensions.field), when it named one. */
+  readonly field: string | null;
+  constructor(message: string, status: number | null, code: string | null, field: string | null = null) {
     super(message);
     this.name = 'FormActionError';
     this.status = status;
     this.code = code;
+    this.field = field;
   }
 }
 
@@ -31,6 +34,12 @@ interface HttpErrorLike {
   errors?: unknown[];
   detail?: unknown;
   message?: unknown;
+}
+
+function errorField(err: HttpErrorLike): string | null {
+  const first = err.errors?.[0] as { extensions?: { field?: unknown } } | undefined;
+  const field = first?.extensions?.field;
+  return typeof field === 'string' && field ? field : null;
 }
 
 function errorCode(err: HttpErrorLike): string | null {
@@ -63,7 +72,12 @@ export async function callFormAction(
         : err instanceof Error
           ? err.message
           : String(err);
-    throw new FormActionError(message, typeof e.status === 'number' ? e.status : null, errorCode(e));
+    throw new FormActionError(
+      message,
+      typeof e.status === 'number' ? e.status : null,
+      errorCode(e),
+      errorField(e),
+    );
   }
 }
 

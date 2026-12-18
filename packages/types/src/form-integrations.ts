@@ -122,6 +122,12 @@ export interface FormActionRequest {
   collection: string;
   values: Record<string, unknown>;
   item_id?: string | number;
+  /**
+   * Key of the form the call comes from. The Engine then lets only that
+   * form's published versions bind the service, so two forms on one
+   * collection cannot call each other's services.
+   */
+  form?: string;
 }
 
 /** Answer of `POST /api/form-actions/{service}`. */
