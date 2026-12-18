@@ -18,7 +18,7 @@ vi.mock('../src/ConditionsEditor', () => ({ ConditionsEditor: () => null }));
 
 import { E164_PHONE_PATTERN, EMAIL_PATTERN, createFormElement } from '@buildpad/utils';
 import { FormElementSettings } from '../src/FormElementSettings';
-import { FieldSettingsPanel } from '../src/FieldSettingsPanel';
+import { FieldSettingsPanel, fieldRule, fieldRuleOf } from '../src/FieldSettingsPanel';
 
 const wrap = (ui: React.ReactElement) => render(<MantineProvider>{ui}</MantineProvider>);
 
@@ -73,5 +73,36 @@ describe('FieldSettingsPanel: file limits', () => {
     const text = { collection: 'c', field: 't', type: 'string', meta: { interface: 'input' } } as unknown as Field;
     wrap(<FieldSettingsPanel schemaField={text} config={{ field: 't' }} fields={[]} onChange={vi.fn()} />);
     expect(screen.queryByTestId('settings-file-limits')).toBeNull();
+  });
+});
+
+describe('FieldSettingsPanel: validation rule of a plain column field', () => {
+  const nric = { field: 'nric', type: 'string', collection: 'c', meta: { interface: 'input' } } as unknown as Field;
+
+  it('sets a regex rule with its message, versioned in the form config', async () => {
+    const onChange = vi.fn();
+    const { rerender } = wrap(
+      <FieldSettingsPanel schemaField={nric} config={{ field: 'nric' }} fields={[]} onChange={onChange} />,
+    );
+    fireEvent.click(screen.getByTestId('settings-rule-kind'));
+    fireEvent.click(await screen.findByText('Matches regex'));
+    expect(onChange).toHaveBeenLastCalledWith({ validation: { nric: { _regex: '' } } });
+
+    const config: FormFieldConfig = { field: 'nric', validation: { nric: { _regex: '' } } };
+    rerender(
+      <MantineProvider>
+        <FieldSettingsPanel schemaField={nric} config={config} fields={[]} onChange={onChange} />
+      </MantineProvider>,
+    );
+    fireEvent.change(screen.getByTestId('settings-rule-value'), { target: { value: '^[ST]\\d{7}[A-Z]$' } });
+    expect(onChange).toHaveBeenLastCalledWith({ validation: { nric: { _regex: '^[ST]\\d{7}[A-Z]$' } } });
+    fireEvent.change(screen.getByTestId('settings-rule-message'), { target: { value: 'Enter an NRIC' } });
+    expect(onChange).toHaveBeenLastCalledWith({ validation_message: 'Enter an NRIC' });
+  });
+
+  it('stores numbers for at least / at most', () => {
+    expect(fieldRule('age', '_gte', '18')).toEqual({ age: { _gte: 18 } });
+    expect(fieldRuleOf('age', { age: { _lte: 99 } })).toEqual({ kind: '_lte', value: '99' });
+    expect(fieldRuleOf('age', { _and: [] })).toBeNull();
   });
 });

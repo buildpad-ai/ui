@@ -169,6 +169,15 @@ export interface FormsTranslations {
     width: { title: string; half: string; full: string };
     overrides: { required: string; readonly: string; hidden: string };
     noteOverride: { label: string; description: string };
+    /** Validation rule of a plain column field (FB-09), versioned with the form */
+    rule: {
+      title: string;
+      description: string;
+      type: { label: string; none: string; regex: string; gte: string; lte: string };
+      value: string;
+      message: { label: string; description: string };
+      invalidRegex: string;
+    };
     /** File limits of a file / files / image field (FB-04) */
     fileLimits: {
       title: string;
@@ -532,6 +541,14 @@ export const formsDefaults: FormsTranslations = {
     noteOverride: {
       label: 'Label / help override',
       description: 'Leave blank to use the schema display name',
+    },
+    rule: {
+      title: 'Validation rule',
+      description: 'Checked by the form before saving and, for a column, by the server against this form version.',
+      type: { label: 'Rule', none: 'None', regex: 'Matches regex', gte: 'At least', lte: 'At most' },
+      value: 'Value',
+      message: { label: 'Error message', description: 'Shown under the field when the rule fails' },
+      invalidRegex: 'Not a valid regular expression',
     },
     fileLimits: {
       title: 'File limits',
@@ -917,6 +934,14 @@ export const formsId: FormsTranslations = {
     noteOverride: {
       label: 'Penimpaan label / bantuan',
       description: 'Kosongkan untuk memakai nama tampilan dari skema',
+    },
+    rule: {
+      title: 'Aturan validasi',
+      description: 'Diperiksa oleh formulir sebelum disimpan dan, untuk kolom, oleh server sesuai versi formulir ini.',
+      type: { label: 'Aturan', none: 'Tidak ada', regex: 'Cocok dengan regex', gte: 'Paling sedikit', lte: 'Paling banyak' },
+      value: 'Nilai',
+      message: { label: 'Pesan galat', description: 'Ditampilkan di bawah kolom saat aturan gagal' },
+      invalidRegex: 'Bukan ekspresi reguler yang valid',
     },
     fileLimits: {
       title: 'Batas berkas',
