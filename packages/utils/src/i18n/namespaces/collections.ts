@@ -255,6 +255,72 @@ export interface RevisionHistoryTranslations {
   unknownUser: string;
 }
 
+/** ExportButton: the permission-checked export (FB-14). */
+export interface ExportButtonTranslations {
+  label: string;
+  csv: string;
+  json: string;
+  /** "Exported {rows} rows to {filename}" */
+  done: string;
+  failed: string;
+}
+
+/** ConfigTransferPanel: project configuration export / import (FB-15). */
+export interface ConfigTransferTranslations {
+  title: string;
+  description: string;
+  loadFailed: string;
+  retry: string;
+  tabs: { revisions: string; import: string };
+  revisions: {
+    publish: string;
+    notePlaceholder: string;
+    published: string;
+    unchanged: string;
+    empty: string;
+    download: string;
+    columns: { number: string; note: string; created: string; summary: string };
+  };
+  importTab: {
+    adminOnly: string;
+    file: string;
+    fileHelp: string;
+    deployment: string;
+    deploymentHelp: string;
+    import: string;
+    imported: string;
+    badFile: string;
+    empty: string;
+    columns: { number: string; source: string; created: string; summary: string };
+    dryRun: string;
+    apply: string;
+    overwriteDrift: string;
+    allowDestructive: string;
+    confirm: string;
+    confirmHelp: string;
+    running: string;
+  };
+  plan: {
+    title: string;
+    outcome: string;
+    noChanges: string;
+    added: string;
+    changed: string;
+    removed: string;
+    destructive: string;
+    drift: string;
+    conflicts: string;
+    error: string;
+  };
+  state: {
+    title: string;
+    source: string;
+    record: string;
+    lastOutcome: string;
+    none: string;
+  };
+}
+
 export interface CollectionsTranslations {
   list: CollectionListTranslations;
   listToolbar: CollectionListToolbarTranslations;
@@ -268,6 +334,8 @@ export interface CollectionsTranslations {
   navigation: ContentNavigationTranslations;
   saveOptions: SaveOptionsTranslations;
   revisionHistory: RevisionHistoryTranslations;
+  exportButton: ExportButtonTranslations;
+  configTransfer: ConfigTransferTranslations;
 }
 
 export const collectionsDefaults: CollectionsTranslations = {
@@ -473,6 +541,68 @@ export const collectionsDefaults: CollectionsTranslations = {
     actions: { create: 'Created', update: 'Updated', delete: 'Deleted' },
     unknownUser: 'Unknown user',
   },
+  exportButton: {
+    label: 'Export',
+    csv: 'CSV',
+    json: 'JSON',
+    done: 'Exported {rows} rows to {filename}',
+    failed: 'The export failed',
+  },
+  configTransfer: {
+    title: 'Configuration transfer',
+    description:
+      'Publish this project\'s configuration as a numbered revision, download it, and import a revision from another project: dry run first, then apply.',
+    loadFailed: 'Could not load:',
+    retry: 'Retry',
+    tabs: { revisions: 'Revisions', import: 'Import' },
+    revisions: {
+      publish: 'Publish revision',
+      notePlaceholder: 'Note (optional)',
+      published: 'Revision {number} published',
+      unchanged: 'Nothing changed since revision {number}',
+      empty: 'No revision published yet.',
+      download: 'Download',
+      columns: { number: '#', note: 'Note', created: 'Published', summary: 'Contents' },
+    },
+    importTab: {
+      adminOnly: 'Only a project administrator can import, dry-run and apply a revision.',
+      file: 'Revision file',
+      fileHelp: 'A revision downloaded from the Revisions tab of another project',
+      deployment: 'Source',
+      deploymentHelp: 'Where the file comes from, e.g. dev or staging',
+      import: 'Import',
+      imported: 'Revision {number} imported',
+      badFile: 'This file is not a revision export.',
+      empty: 'No revision imported yet.',
+      columns: { number: '#', source: 'Source', created: 'Imported', summary: 'Contents' },
+      dryRun: 'Dry run',
+      apply: 'Apply',
+      overwriteDrift: 'Overwrite changes made in this project',
+      allowDestructive: 'Allow removals',
+      confirm: 'Confirm with the project path',
+      confirmHelp: 'Needed to apply with removals allowed',
+      running: 'Running...',
+    },
+    plan: {
+      title: 'Plan of revision {number} ({kind})',
+      outcome: 'Outcome: {outcome}',
+      noChanges: 'No changes.',
+      added: 'Added',
+      changed: 'Changed',
+      removed: 'Removed',
+      destructive: 'Removals',
+      drift: 'Changed in this project since the last import',
+      conflicts: 'Conflicts',
+      error: 'Failed: {detail}',
+    },
+    state: {
+      title: 'Import state',
+      source: 'Source: {source}',
+      record: 'Last applied revision: {number} ({at})',
+      lastOutcome: 'Last outcome: {outcome}',
+      none: 'Nothing imported yet.',
+    },
+  },
 };
 export const collectionsId: CollectionsTranslations = {
   list: {
@@ -672,5 +802,67 @@ export const collectionsId: CollectionsTranslations = {
     columns: { when: 'Waktu', who: 'Oleh', action: 'Aksi', changes: 'Kolom yang diubah' },
     actions: { create: 'Dibuat', update: 'Diperbarui', delete: 'Dihapus' },
     unknownUser: 'Pengguna tidak dikenal',
+  },
+  exportButton: {
+    label: 'Ekspor',
+    csv: 'CSV',
+    json: 'JSON',
+    done: '{rows} baris diekspor ke {filename}',
+    failed: 'Ekspor gagal',
+  },
+  configTransfer: {
+    title: 'Transfer konfigurasi',
+    description:
+      'Terbitkan konfigurasi proyek ini sebagai revisi bernomor, unduh, dan impor revisi dari proyek lain: uji coba dulu, lalu terapkan.',
+    loadFailed: 'Tidak dapat memuat:',
+    retry: 'Coba lagi',
+    tabs: { revisions: 'Revisi', import: 'Impor' },
+    revisions: {
+      publish: 'Terbitkan revisi',
+      notePlaceholder: 'Catatan (opsional)',
+      published: 'Revisi {number} diterbitkan',
+      unchanged: 'Tidak ada perubahan sejak revisi {number}',
+      empty: 'Belum ada revisi yang diterbitkan.',
+      download: 'Unduh',
+      columns: { number: '#', note: 'Catatan', created: 'Diterbitkan', summary: 'Isi' },
+    },
+    importTab: {
+      adminOnly: 'Hanya administrator proyek yang dapat mengimpor, menguji coba, dan menerapkan revisi.',
+      file: 'Berkas revisi',
+      fileHelp: 'Revisi yang diunduh dari tab Revisi proyek lain',
+      deployment: 'Sumber',
+      deploymentHelp: 'Asal berkas, mis. dev atau staging',
+      import: 'Impor',
+      imported: 'Revisi {number} diimpor',
+      badFile: 'Berkas ini bukan ekspor revisi.',
+      empty: 'Belum ada revisi yang diimpor.',
+      columns: { number: '#', source: 'Sumber', created: 'Diimpor', summary: 'Isi' },
+      dryRun: 'Uji coba',
+      apply: 'Terapkan',
+      overwriteDrift: 'Timpa perubahan yang dibuat di proyek ini',
+      allowDestructive: 'Izinkan penghapusan',
+      confirm: 'Konfirmasi dengan path proyek',
+      confirmHelp: 'Diperlukan untuk menerapkan dengan penghapusan',
+      running: 'Berjalan...',
+    },
+    plan: {
+      title: 'Rencana revisi {number} ({kind})',
+      outcome: 'Hasil: {outcome}',
+      noChanges: 'Tidak ada perubahan.',
+      added: 'Ditambah',
+      changed: 'Diubah',
+      removed: 'Dihapus',
+      destructive: 'Penghapusan',
+      drift: 'Diubah di proyek ini sejak impor terakhir',
+      conflicts: 'Konflik',
+      error: 'Gagal: {detail}',
+    },
+    state: {
+      title: 'Status impor',
+      source: 'Sumber: {source}',
+      record: 'Revisi terakhir yang diterapkan: {number} ({at})',
+      lastOutcome: 'Hasil terakhir: {outcome}',
+      none: 'Belum ada yang diimpor.',
+    },
   },
 };

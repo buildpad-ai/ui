@@ -523,6 +523,14 @@
           "target": "lib/buildpad/services/items.ts"
         },
         {
+          "source": "services/src/export.ts",
+          "target": "lib/buildpad/services/export.ts"
+        },
+        {
+          "source": "services/src/config-transfer.ts",
+          "target": "lib/buildpad/services/config-transfer.ts"
+        },
+        {
           "source": "services/src/module-access-keys.ts",
           "target": "lib/buildpad/services/module-access-keys.ts"
         },
@@ -711,6 +719,14 @@
         {
           "source": "hooks/src/useFormAction.ts",
           "target": "lib/buildpad/hooks/useFormAction.ts"
+        },
+        {
+          "source": "hooks/src/useExport.ts",
+          "target": "lib/buildpad/hooks/useExport.ts"
+        },
+        {
+          "source": "hooks/src/useConfigTransfer.ts",
+          "target": "lib/buildpad/hooks/useConfigTransfer.ts"
         },
         {
           "source": "hooks/src/useRelatedForms.ts",
@@ -3463,6 +3479,46 @@
         {
           "source": "ui-collections/src/RevisionHistory.tsx",
           "target": "components/ui/revision-history.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
+      "name": "export-button",
+      "title": "ExportButton",
+      "description": "Permission-checked export of a collection (POST /api/utils/export/:collection) as CSV or JSON, then download of the stored file. The Engine exports only rows the user may read, writes an export activity entry, and lets only the user and administrators open the file.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ExportButton.tsx",
+          "target": "components/ui/export-button.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
+      "name": "config-transfer",
+      "title": "ConfigTransferPanel",
+      "description": "Project configuration export / import screen (/api/config-transfer): published revisions with publish and download, import of a revision file, dry run and apply with the plan (changes, removals, drift, conflicts), and the import state. Publishing needs a project administrator or the config:transfer key; import, dry run and apply need a project administrator.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ConfigTransferPanel.tsx",
+          "target": "components/ui/config-transfer-panel.tsx"
         }
       ],
       "dependencies": [

@@ -36,3 +36,7 @@ export type { SaveOptionsProps, SaveAction } from './SaveOptions';
 
 export { RevisionHistory, revisionsPath } from './RevisionHistory';
 export type { RevisionHistoryProps, RevisionEntry } from './RevisionHistory';
+export { ExportButton } from './ExportButton';
+export type { ExportButtonProps } from './ExportButton';
+export { ConfigTransferPanel, ConfigPlanView, summaryText } from './ConfigTransferPanel';
+export type { ConfigTransferPanelProps } from './ConfigTransferPanel';

@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T02:50:10.131Z",
+  "generatedAt": "2026-12-18T03:06:51.435Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -296,7 +296,7 @@
         {
           "source": "utils/src/i18n/namespaces/collections.ts",
           "target": "lib/buildpad/i18n/namespaces/collections.ts",
-          "sourceSha256": "d37999b5ce32e44fb6e0ea1402aec59884aff0dd73662f2fac9ec1bfed710949"
+          "sourceSha256": "3cc4e153483053417654eb960b5bebbf69a06ff532d5531fc168c30c8ad04f5c"
         },
         {
           "source": "utils/src/i18n/namespaces/files.ts",
@@ -341,7 +341,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "05cbf03a8fd4b0f6d302b0ce5388db0253ad36e3c729433374f4755f0bad2c4e"
+          "sourceSha256": "15d73869c005fdc493280c53bc7f5d083da01f717f16fd5d61263196e914cf32"
         },
         {
           "source": "utils/src/i18n/namespaces/forms-integrations.ts",
@@ -705,6 +705,16 @@
           "sourceSha256": "f9b7b4256ab0d775b083187416569386114a701947517c17659be8feda19371c"
         },
         {
+          "source": "services/src/export.ts",
+          "target": "lib/buildpad/services/export.ts",
+          "sourceSha256": "371d1449a269f56d3d6abda91297e96d88e9de92e79a7cdddd6697bb79a728b4"
+        },
+        {
+          "source": "services/src/config-transfer.ts",
+          "target": "lib/buildpad/services/config-transfer.ts",
+          "sourceSha256": "b4ee4f3a5b2d668fd07b8d2e65bab53df388b366e85cd2672f178bf47f3054d0"
+        },
+        {
           "source": "services/src/module-access-keys.ts",
           "target": "lib/buildpad/services/module-access-keys.ts",
           "sourceSha256": "366a38717344ea2d0de39d2145a63a2970c6a2acda3c0faba9bd51498da2504f"
@@ -940,6 +950,16 @@
           "source": "hooks/src/useFormAction.ts",
           "target": "lib/buildpad/hooks/useFormAction.ts",
           "sourceSha256": "e41aca3a341f78dd8c8dea2c3031811afec367e02cabda8edbfa45f219ae4999"
+        },
+        {
+          "source": "hooks/src/useExport.ts",
+          "target": "lib/buildpad/hooks/useExport.ts",
+          "sourceSha256": "646151a66b7d0670eff89d5fe6c2357ede7b3239230f865730ed31fbb58453e2"
+        },
+        {
+          "source": "hooks/src/useConfigTransfer.ts",
+          "target": "lib/buildpad/hooks/useConfigTransfer.ts",
+          "sourceSha256": "1af45a3006420a25af72ab4da85250e23e7cc22135cea5c91ac9f4f0578bf096"
         },
         {
           "source": "hooks/src/useRelatedForms.ts",
@@ -3915,7 +3935,7 @@
         {
           "source": "ui-collections/src/CollectionForm.tsx",
           "target": "components/ui/collection-form.tsx",
-          "sourceSha256": "b67f89c113fc5540878a65c3f6b7a2bbd79f036eca1fca42135ad7c6678fff42"
+          "sourceSha256": "a8341d3331b275f471ac70746e3f304a91ecfe9aac877307f001d99b29e61bf9"
         },
         {
           "source": "ui-collections/src/extras-storage.ts",
@@ -4138,6 +4158,54 @@
           "source": "ui-collections/src/RevisionHistory.tsx",
           "target": "components/ui/revision-history.tsx",
           "sourceSha256": "2409fd0055335834709471f1c743bb9cec8a6d61482dbc9be56e60e0ad16d08b"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ],
+      "sourcePackage": "@buildpad/ui-collections",
+      "version": "3.12.0",
+      "lastChangedIn": "3.12.0"
+    },
+    {
+      "name": "export-button",
+      "title": "ExportButton",
+      "description": "Permission-checked export of a collection (POST /api/utils/export/:collection) as CSV or JSON, then download of the stored file. The Engine exports only rows the user may read, writes an export activity entry, and lets only the user and administrators open the file.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ExportButton.tsx",
+          "target": "components/ui/export-button.tsx",
+          "sourceSha256": "dcf2ad0924aaf0b0e8d9ef81c795b462a363fd963e7a22d2679b94c282d1d54a"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ],
+      "sourcePackage": "@buildpad/ui-collections",
+      "version": "3.12.0",
+      "lastChangedIn": "3.12.0"
+    },
+    {
+      "name": "config-transfer",
+      "title": "ConfigTransferPanel",
+      "description": "Project configuration export / import screen (/api/config-transfer): published revisions with publish and download, import of a revision file, dry run and apply with the plan (changes, removals, drift, conflicts), and the import state. Publishing needs a project administrator or the config:transfer key; import, dry run and apply need a project administrator.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ConfigTransferPanel.tsx",
+          "target": "components/ui/config-transfer-panel.tsx",
+          "sourceSha256": "a3d53a6f070227a5c1f6e2f01a1f16d83d5b5c92a3690fa5128fbbb42a014aaf"
         }
       ],
       "dependencies": [
@@ -4658,7 +4726,7 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx",
-          "sourceSha256": "2ded35f36596a9f21779167b716afcbf71762dea4bd80fa9e459303f6a627f40"
+          "sourceSha256": "df18eb10d3e8b174ebb2af64e846e289f04ab4e3909766a909fd55f67e07ea07"
         },
         {
           "source": "ui-forms/src/FormPrintView.tsx",
@@ -4728,7 +4796,7 @@
         {
           "source": "ui-forms/src/item-rights.ts",
           "target": "components/ui/form-builder/item-rights.ts",
-          "sourceSha256": "3aa58043bb3e1db5527b4ae477a6d76d1f1858026acddb6647d7d6ca53175254"
+          "sourceSha256": "036a142a73292dee1b33186ceac93938c5cfe54838a513e4ca55b22719c81999"
         },
         {
           "source": "ui-forms/src/FormsEmptyState.tsx",
@@ -4738,7 +4806,7 @@
         {
           "source": "ui-forms/src/index.ts",
           "target": "components/ui/form-builder/index.ts",
-          "sourceSha256": "7fee86a9051342ccc688d9374caa07d3eae29d2dd010f878d584b7da54dc6235"
+          "sourceSha256": "2da05c1b000aca7ce1c7522403b272e9c8c3c4162cf2ca2bc14394ef99107553"
         }
       ],
       "dependencies": [
