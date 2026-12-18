@@ -21,6 +21,7 @@ import {
   PACKAGE_FOLDERS,
   inferSourcePackage,
   stableGeneratedAt,
+  missingFromRegistry,
   // @ts-expect-error — pure ESM helper file lives outside the TS project
 } from '../../../scripts/build-registry.mjs';
 
@@ -358,5 +359,20 @@ describe('stableGeneratedAt', () => {
       version: committed.version,
     };
     expect(stableGeneratedAt(fresh, reordered)).toBe(committed.generatedAt);
+  });
+});
+
+describe('missingFromRegistry', () => {
+  test('names template components and libs the generated registry lacks', () => {
+    const template = { components: [{ name: 'a' }, { name: 'revision-history' }], lib: { x: {}, y: {} } };
+    const registry = { components: [{ name: 'a' }], lib: { x: {} } };
+    expect(missingFromRegistry(template, registry)).toEqual(['component revision-history', 'lib y']);
+  });
+
+  test('the committed registry.json has every template entry (revision-history included)', () => {
+    const template = fs.readJsonSync(path.resolve(__dirname, '../../registry.template.json'));
+    const registry = fs.readJsonSync(REGISTRY_PATH);
+    expect(missingFromRegistry(template, registry)).toEqual([]);
+    expect(registry.components.some((c: { name: string }) => c.name === 'revision-history')).toBe(true);
   });
 });

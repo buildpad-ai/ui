@@ -632,6 +632,25 @@ export function collectUndeclaredImports(registry, packagesDir = PACKAGES_DIR) {
   return problems;
 }
 
+/**
+ * Template entries (components and lib modules) that the generated registry
+ * does not have. A component added to registry.template.json without a
+ * `pnpm build:registry` run is invisible to `buildpad add` (revision-history
+ * shipped that way once), so --check names it before anything else.
+ */
+export function missingFromRegistry(template, registry) {
+  const have = new Set((registry?.components ?? []).map((c) => c.name));
+  const missing = [];
+  for (const c of template?.components ?? []) {
+    if (!have.has(c.name)) missing.push(`component ${c.name}`);
+  }
+  const libs = registry?.lib ?? {};
+  for (const name of Object.keys(template?.lib ?? {})) {
+    if (!(name in libs)) missing.push(`lib ${name}`);
+  }
+  return missing;
+}
+
 function checkRegistry() {
   const outPath = join(PACKAGES_DIR, 'registry.json');
   if (!existsSync(outPath)) {
@@ -640,6 +659,15 @@ function checkRegistry() {
   }
 
   const committed = JSON.parse(readFileSync(outPath, 'utf8'));
+
+  const template = JSON.parse(readFileSync(join(PACKAGES_DIR, 'registry.template.json'), 'utf8'));
+  const missing = missingFromRegistry(template, committed);
+  if (missing.length > 0) {
+    console.error('\n✗ registry.template.json has entries that packages/registry.json lacks:\n');
+    for (const m of missing) console.error(`    ${m}`);
+    console.error('\n  The CLI cannot add them. Regenerate with: pnpm build:registry\n');
+    process.exit(1);
+  }
 
   const undeclared = collectUndeclaredImports(committed);
   if (undeclared.length > 0) {
