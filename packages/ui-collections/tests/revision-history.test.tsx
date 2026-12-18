@@ -28,7 +28,8 @@ describe('RevisionHistory', () => {
     const path = decodeURIComponent(revisionsPath('fb_submissions', 7));
     expect(path).toContain('filter[collection][_eq]=fb_submissions');
     expect(path).toContain('filter[item][_eq]=7');
-    expect(path).toContain('activity.user.email');
+    expect(path).toContain('fields=id,delta,action,timestamp,user_id');
+    expect(path).not.toContain('activity.');
     expect(path).toContain('sort=-id');
   });
 
@@ -47,6 +48,23 @@ describe('RevisionHistory', () => {
     expect(rows[0].textContent).toContain('priority');
     expect(rows[1].textContent).toContain('b@x.test');
     expect(rows[1].textContent).toContain('title, priority');
+  });
+
+  it('reads the Engine flat shape and resolves user names', async () => {
+    apiRequestMock.mockImplementation(async (url: string) => {
+      if (String(url).startsWith('/api/users')) return { data: [{ id: 'u1', first_name: 'Officer', last_name: 'B' }] };
+      return {
+        data: [
+          { id: 3, delta: { status: 'x' }, action: 'update', timestamp: '2026-12-16T10:00:00Z', user_id: 'u1' },
+          { id: 2, delta: {}, action: 'create', timestamp: '2026-12-16T09:00:00Z', user_id: 'u-unknown' },
+        ],
+      };
+    });
+    renderIt();
+    await waitFor(() => expect(screen.getAllByTestId('revision-history-row')[0].textContent).toContain('Officer B'));
+    const rows = screen.getAllByTestId('revision-history-row');
+    expect(rows[0].textContent).toContain('Updated');
+    expect(rows[1].textContent).toContain('u-unknown');
   });
 
   it('shows a load error with a retry', async () => {
