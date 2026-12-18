@@ -23,6 +23,7 @@ import { IconArrowLeft, IconHistory } from '@tabler/icons-react';
 import { DaaSRequestError, useWorkflowInstances } from '@buildpad/hooks';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
 import { useSessionUserId } from './useSessionUserId';
+import { useUserNames } from './useUserNames';
 import type { WorkflowHistoryRecord, WorkflowInstanceRecord } from '@buildpad/types';
 import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowDiagram } from './WorkflowDiagram';
@@ -145,6 +146,12 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<LoadFailure | null>(null);
   const [history, setHistory] = useState<HistoryState>({ status: 'loading' });
+  // Who moved or reassigned the record, as names (falls back to the id).
+  const userName = useUserNames(
+    history.status === 'loaded'
+      ? history.rows.flatMap((r) => [r.transitioned_by, r.assignee_from, r.assignee_to])
+      : [],
+  );
 
   const requestRef = useRef(0);
 
@@ -500,10 +507,10 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                             <Badge variant="light" color="grape" style={{ textTransform: 'none' }}>
                               {t.engine.instance.history.kinds[record.kind] ?? record.command}
                             </Badge>
-                            <Text size="xs" c="dimmed" ff="monospace" data-testid="workflow-instance-detail-history-assignee">
-                              {(record.assignee_from || t.engine.instance.history.nobody) +
+                            <Text size="xs" c="dimmed" data-testid="workflow-instance-detail-history-assignee">
+                              {(userName(record.assignee_from) || t.engine.instance.history.nobody) +
                                 ' → ' +
-                                (record.assignee_to || t.engine.instance.history.nobody)}
+                                (userName(record.assignee_to) || t.engine.instance.history.nobody)}
                             </Text>
                           </Stack>
                         ) : (
@@ -523,8 +530,8 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                         </Badge>
                       </Table.Td>
                       <Table.Td>
-                        <Text size="sm" ff="monospace">
-                          {record.transitioned_by || t.emptyValue}
+                        <Text size="sm" data-testid="workflow-instance-detail-history-by">
+                          {userName(record.transitioned_by) || t.emptyValue}
                         </Text>
                       </Table.Td>
                       {engineFeatures && (

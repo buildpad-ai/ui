@@ -92,6 +92,14 @@ describe('WorkflowInbox', () => {
     expect(within(rows[0]).getByTestId('workflow-inbox-field-title').textContent).toBe('Case 1');
   });
 
+  it('shows a timestamp column as a local date-time, not the raw ISO text', async () => {
+    m.fetchInbox.mockResolvedValue({ items: [{ ...row('1'), item: { date_created: '2026-12-17T10:00:00Z' } }], total: 1, totalPages: 1 });
+    renderInbox({ fields: ['date_created'] });
+    const rows = await screen.findAllByTestId('workflow-inbox-row');
+    const cell = within(rows[0]).getByTestId('workflow-inbox-field-date_created').textContent;
+    expect(cell).toBe(new Date('2026-12-17T10:00:00Z').toLocaleString());
+  });
+
   it('refetches when a filter changes (WF-08)', async () => {
     renderInbox({ showFilters: true });
     await screen.findAllByTestId('workflow-inbox-row');

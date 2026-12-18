@@ -481,7 +481,7 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
       modeMatching: 'All matching',
       matchingDescription:
         'Every live instance matching the state and workflow filters above and the current assignee below (at least one). The Engine checks each instance like a single assign.',
-      fromAssignee: 'Current assignee (user id)',
+      fromAssignee: 'Current assignee',
       toAssignee: 'New assignee',
       toAssigneeDescription: 'Leave empty to unassign.',
       needFilter: 'Set a state or workflow filter, or a current assignee.',
@@ -752,7 +752,7 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
       modeMatching: 'Semua yang cocok',
       matchingDescription:
         'Setiap instans aktif yang cocok dengan filter status dan alur kerja di atas serta penerima tugas saat ini di bawah (minimal satu). Engine memeriksa setiap instans seperti penugasan tunggal.',
-      fromAssignee: 'Penerima tugas saat ini (id pengguna)',
+      fromAssignee: 'Penerima tugas saat ini',
       toAssignee: 'Penerima tugas baru',
       toAssigneeDescription: 'Kosongkan untuk melepas penugasan.',
       needFilter: 'Isi filter status atau alur kerja, atau penerima tugas saat ini.',

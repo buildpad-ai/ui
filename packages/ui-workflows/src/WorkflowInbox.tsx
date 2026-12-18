@@ -113,8 +113,15 @@ function userLabel(user: { id: string; first_name?: string | null; last_name?: s
 function cellText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'object') return JSON.stringify(value);
+  // A timestamp column (date_created, a due date) reads as a local date-time.
+  if (typeof value === 'string' && ISO_DATE_TIME.test(value)) {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) return d.toLocaleString();
+  }
   return String(value);
 }
+
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 type InboxState =
   | { status: 'loading' }
