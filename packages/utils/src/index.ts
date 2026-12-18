@@ -158,6 +158,7 @@ export {
 // File limits of a file field: allowed types, size, count (Dynamic Form Builder)
 export {
   fileLimitsToOptions,
+  withFieldFileLimits,
   matchesAccept,
   checkFileLimits,
   formatFileSize,

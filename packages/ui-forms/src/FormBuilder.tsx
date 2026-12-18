@@ -1331,18 +1331,19 @@ export function FormBuilder({
         });
       }
       for (const w of result.warnings ?? []) {
-        notifications.show({
-          color: 'yellow',
-          autoClose: false,
-          title:
-            w.code === 'non_atomic_permissions'
-              ? t.formVersions.notify.nonAtomicPublish.title
-              : t.formVersions.notify.legacyCleanupFailed.title,
-          message:
-            w.code === 'non_atomic_permissions'
-              ? t.formVersions.notify.nonAtomicPublish.message
-              : interpolate(t.formVersions.notify.legacyCleanupFailed.message, { count: w.ids.length }),
-        });
+        const n =
+          w.code === 'non_atomic_permissions'
+            ? t.formVersions.notify.nonAtomicPublish
+            : w.code === 'file_limits_sync_failed'
+              ? {
+                  title: t.formVersions.notify.fileLimitsSyncFailed.title,
+                  message: interpolate(t.formVersions.notify.fileLimitsSyncFailed.message, { fields: w.fields.join(', ') }),
+                }
+              : {
+                  title: t.formVersions.notify.legacyCleanupFailed.title,
+                  message: interpolate(t.formVersions.notify.legacyCleanupFailed.message, { count: w.ids.length }),
+                };
+        notifications.show({ color: 'yellow', autoClose: false, title: n.title, message: n.message });
       }
       onPublished?.(result.version);
     } catch (err) {

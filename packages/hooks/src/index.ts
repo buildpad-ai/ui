@@ -168,6 +168,7 @@ export {
     applyPermissionSet,
     readPermissionSet,
     formPermissionSetKey,
+    syncFileLimits,
     rowToFormVersion,
     type ApplyPermissionSetBody,
     type ApplyPermissionSetResult,

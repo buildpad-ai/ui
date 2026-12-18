@@ -123,3 +123,34 @@ export function formatFileSize(bytes: number): string {
   const rounded = n >= 10 || Number.isInteger(n) ? Math.round(n) : Math.round(n * 10) / 10;
   return `${rounded} ${units[i]}`;
 }
+
+/**
+ * A field's `options` with the form builder's limits written in, in the
+ * spelling the Engine enforces (`file_limits: { accept, max_size, max_files }`,
+ * bytes) plus the browser spelling (`accept`, `maxSize`, `maxFiles`) that the
+ * stock file interfaces read. Matches Studio's file-field settings. Other
+ * options (`file_access`, `folder`, …) are kept; limits not set are removed.
+ */
+export function withFieldFileLimits(
+  options: Record<string, unknown> | null | undefined,
+  limits: FormFileLimits | null | undefined,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...(options ?? {}) };
+  delete next.accept;
+  delete next.maxSize;
+  delete next.maxFiles;
+  delete next.allowed_types;
+  const out: Record<string, unknown> = {};
+  const accept = limits?.accept?.trim();
+  if (accept) out.accept = accept;
+  const size = positive(limits?.max_size);
+  if (size) out.max_size = Math.round(size);
+  const count = positive(limits?.max_files);
+  if (count) out.max_files = Math.floor(count);
+  if (Object.keys(out).length > 0) next.file_limits = out;
+  else delete next.file_limits;
+  if (out.accept) next.accept = out.accept;
+  if (out.max_size) next.maxSize = out.max_size;
+  if (out.max_files) next.maxFiles = out.max_files;
+  return next;
+}

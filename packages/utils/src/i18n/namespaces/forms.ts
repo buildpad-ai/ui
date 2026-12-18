@@ -294,6 +294,8 @@ export interface FormsTranslations {
       nonAtomicPublish: { title: string; message: string };
       /** Removing rules made by an older publish failed after the atomic publish */
       legacyCleanupFailed: { title: string; message: string };
+      /** {fields} */
+      fileLimitsSyncFailed: { title: string; message: string };
       draftSaved: { title: string; message: string };
       draftSaveFailed: { title: string };
       /** The saved draft could not be read (shown on the form) */
@@ -701,6 +703,10 @@ export const formsDefaults: FormsTranslations = {
         title: 'Old state rules were not removed',
         message: '{count} rule(s) made by an earlier publish could not be removed. Remove them in Access Control.',
       },
+      fileLimitsSyncFailed: {
+        title: 'File limits not saved on the field',
+        message: 'The limits of {fields} could not be written to the field, so only the browser checks them. Set them in the data model or publish again.',
+      },
       draftSaved: { title: 'Draft saved', message: 'You can come back and finish it later.' },
       draftSaveFailed: { title: 'Could not save the draft' },
       draftLoadFailed: { title: 'Your saved draft could not be loaded' },
@@ -1098,6 +1104,10 @@ export const formsId: FormsTranslations = {
       legacyCleanupFailed: {
         title: 'Aturan status lama tidak dihapus',
         message: '{count} aturan dari penerbitan sebelumnya tidak dapat dihapus. Hapus di Kontrol Akses.',
+      },
+      fileLimitsSyncFailed: {
+        title: 'Batas file tidak disimpan di field',
+        message: 'Batas {fields} tidak dapat ditulis ke field, jadi hanya browser yang memeriksanya. Atur di model data atau terbitkan lagi.',
       },
       draftSaved: { title: 'Draf disimpan', message: 'Anda dapat kembali dan menyelesaikannya nanti.' },
       draftSaveFailed: { title: 'Tidak dapat menyimpan draf' },

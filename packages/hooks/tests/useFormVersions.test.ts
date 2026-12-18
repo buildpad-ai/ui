@@ -455,3 +455,70 @@ describe('formPermissionSetKey', () => {
     expect(() => formPermissionSetKey('Visit_Request')).toThrow(/lowercase/);
   });
 });
+
+describe('useFormVersions.publish (FB-04 file limits onto the field)', () => {
+  const FILE_DRAFT: FormDefinition = {
+    ...DRAFT,
+    sections: [
+      {
+        id: 's',
+        fields: [
+          { field: 'full_name' },
+          { field: 'attachments', file_limits: { accept: '.pdf,image/*', max_size: 1048576, max_files: 2 } },
+          { field: 'photo', file_limits: {} },
+        ],
+      },
+    ],
+  };
+  const FILE_SCHEMA = [
+    { field: 'full_name', type: 'string' },
+    { field: 'attachments', type: 'alias' },
+    { field: 'photo', type: 'uuid' },
+  ];
+
+  it('writes the limits to the field options in the Engine spelling, keeping other options', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    stores.fb_form_versions.createOne.mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v1', ...row }));
+    apiRequestMock.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path === '/api/fields/applications/attachments' && !init?.method) {
+        return { data: { field: 'attachments', meta: { options: { file_access: 'record', maxSize: 5 } } } };
+      }
+      return {};
+    });
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: FILE_DRAFT, schema: FILE_SCHEMA });
+    });
+    const patch = apiRequestMock.mock.calls.find(([p, i]) => p === '/api/fields/applications/attachments' && i?.method === 'PATCH');
+    expect(JSON.parse(patch![1].body)).toEqual({
+      meta: {
+        options: {
+          file_access: 'record',
+          file_limits: { accept: '.pdf,image/*', max_size: 1048576, max_files: 2 },
+          accept: '.pdf,image/*',
+          maxSize: 1048576,
+          maxFiles: 2,
+        },
+      },
+    });
+    // Empty builder limits leave the field's own limits alone.
+    expect(apiRequestMock.mock.calls.some(([p]) => String(p).includes('/photo'))).toBe(false);
+    expect(out?.warnings).toEqual([]);
+  });
+
+  it('warns, without failing the publish, when the field cannot be written', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    stores.fb_form_versions.createOne.mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v1', ...row }));
+    apiRequestMock.mockImplementation(async (path: string) => {
+      if (path.startsWith('/api/fields/')) throw new Error('forbidden');
+      return {};
+    });
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: FILE_DRAFT, schema: FILE_SCHEMA });
+    });
+    expect(out?.warnings).toEqual([{ code: 'file_limits_sync_failed', fields: ['attachments'] }]);
+  });
+});
