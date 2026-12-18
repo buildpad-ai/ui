@@ -145,6 +145,8 @@ export interface CollectionFormTranslations {
     staleItem: string;
     /** Button: load the latest record and keep the user's edits over it */
     staleReload: string;
+    /** Seen while editing (on focus or by polling): the record changed elsewhere, nothing failed yet */
+    staleLive: string;
   };
   emptyState: {
     /** "You don't have permission to create items in {collection}" */
@@ -371,6 +373,8 @@ export const collectionsDefaults: CollectionsTranslations = {
       staleItem:
         'Someone else changed this record after you opened it, so your changes were not saved. Reload to get their version; your edits are kept on top of it, then save again.',
       staleReload: 'Reload and keep my edits',
+      staleLive:
+        'Someone else changed this record while you had it open. Reload to get their version (your edits are kept on top of it) before you save.',
       deleteFailed: 'Failed to delete item',
       validationFailed: 'Validation failed. Please fix the highlighted fields.',
       permissionsLoadFailed:
@@ -569,6 +573,8 @@ export const collectionsId: CollectionsTranslations = {
       staleItem:
         'Orang lain mengubah data ini setelah Anda membukanya, sehingga perubahan Anda tidak disimpan. Muat ulang untuk mendapatkan versi mereka; suntingan Anda tetap di atasnya, lalu simpan lagi.',
       staleReload: 'Muat ulang dan pertahankan suntingan saya',
+      staleLive:
+        'Orang lain mengubah data ini saat Anda membukanya. Muat ulang untuk mendapatkan versi mereka (suntingan Anda tetap di atasnya) sebelum menyimpan.',
       deleteFailed: 'Gagal menghapus item',
       validationFailed: 'Validasi gagal. Harap perbaiki kolom yang ditandai.',
       permissionsLoadFailed:

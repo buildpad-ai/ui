@@ -1237,6 +1237,34 @@ describe("CollectionForm", () => {
         return item;
       };
 
+    it("says the record changed elsewhere when the window regains focus, before any save", async () => {
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old", body: "Body" }));
+      renderForm({ mode: "edit", id: 1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+
+      // Unchanged: nothing shown.
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1 }));
+      fireEvent.focus(window);
+      await waitFor(() => expect(mockItemsReadOne).toHaveBeenCalledTimes(2));
+      expect(screen.queryByTestId("form-stale-live")).toBeNull();
+
+      // Changed by someone else: the notice and the reload offer.
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v2"', { id: 1 }));
+      fireEvent.focus(window);
+      expect(await screen.findByTestId("form-stale-live")).toBeInTheDocument();
+      expect(screen.getByTestId("form-stale-reload")).toBeInTheDocument();
+      expect(mockItemsUpdateOne).not.toHaveBeenCalled();
+    });
+
+    it("does not check live with staleCheckIntervalMs < 0", async () => {
+      mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old" }));
+      renderForm({ mode: "edit", id: 1, staleCheckIntervalMs: -1 });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toHaveValue("Old"));
+      fireEvent.focus(window);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(mockItemsReadOne).toHaveBeenCalledTimes(1);
+    });
+
     it("sends the loaded ETag as If-Match, and on 409 keeps the edits and reloads on request", async () => {
       mockItemsReadOne.mockImplementationOnce(withEtag('"v1"', { id: 1, title: "Old", body: "Body" }));
       mockItemsUpdateOne.mockRejectedValueOnce(

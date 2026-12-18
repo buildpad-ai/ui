@@ -176,6 +176,15 @@ export interface CollectionFormProps {
    * validation errors.
    */
   externalFieldErrors?: Record<string, string>;
+  /**
+   * Optimistic locking, live: in edit mode the form reads the record's ETag
+   * again when the window regains focus and every this many milliseconds
+   * while the tab is visible, and says so when someone else changed it
+   * (before a save fails with 409). Default 60000; 0 checks on focus only;
+   * a negative value turns the live check off. Only for a backend that sends
+   * ETags.
+   */
+  staleCheckIntervalMs?: number;
 }
 
 /** Permission state exposed to parent components */
@@ -413,6 +422,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   onValuesChange,
   valuesPatch,
   externalFieldErrors,
+  staleCheckIntervalMs = 60_000,
 }) => {
   // Strings: component prop > provider dictionary > English defaults.
   const t = useBuildpadTranslations((d) => d.collections, translations);
@@ -459,6 +469,8 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   const etagRef = useRef<string | null>(null);
   const fetchedFieldsRef = useRef<string[] | undefined>(undefined);
   const [stale, setStale] = useState(false);
+  // Changed elsewhere, seen by the live check (no save has failed yet).
+  const [staleLive, setStaleLive] = useState(false);
   const [reloadingStale, setReloadingStale] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // The fields' own rules (meta.required, meta.validation) the item failed
@@ -1142,6 +1154,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   const handleSave = async (afterSave?: "stay" | "add-new" | "copy") => {
     setSaving(true);
     setStale(false);
+    setStaleLive(false);
     setError(null);
     setSuccess(false);
     setFieldErrors({});
@@ -1460,12 +1473,49 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       setInitialFormData(baseline);
       setFormData({ ...baseline, ...edits });
       setStale(false);
+      setStaleLive(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.form.errors.loadFailed);
     } finally {
       setReloadingStale(false);
     }
   };
+
+  // Live stale check: re-read only the ETag (the primary key column) on
+  // focus and on an interval while visible.
+  useEffect(() => {
+    if (mode !== "edit" || id == null || staleCheckIntervalMs < 0 || typeof window === "undefined") return undefined;
+    let cancelled = false;
+    const check = async () => {
+      const known = etagRef.current;
+      if (!known || saving) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        let latest: string | null = null;
+        await new ItemsService(collection).readOne(id, [fetchedFieldsRef.current?.[0] ?? "id"], {
+          onEtag: (e) => {
+            latest = e;
+          },
+        });
+        if (!cancelled && latest && etagRef.current === known && latest !== known) setStaleLive(true);
+      } catch {
+        // A failed check says nothing; the save still catches a 409.
+      }
+    };
+    const onFocus = () => void check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = staleCheckIntervalMs > 0 ? window.setInterval(() => void check(), staleCheckIntervalMs) : undefined;
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [mode, id, collection, staleCheckIntervalMs, saving]);
 
   // Submit form (primary save)
   //
@@ -1588,7 +1638,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         </Alert>
       )}
 
-      {stale && (
+      {(stale || staleLive) && (
         <Alert
           icon={<IconAlertCircle size={16} />}
           color="yellow"
@@ -1596,7 +1646,9 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           data-testid="form-stale"
         >
           <Group justify="space-between" gap="sm">
-            <Text size="sm">{t.form.errors.staleItem}</Text>
+            <Text size="sm" data-testid={stale ? "form-stale-message" : "form-stale-live"}>
+              {stale ? t.form.errors.staleItem : t.form.errors.staleLive}
+            </Text>
             <Button
               size="xs"
               variant="light"
