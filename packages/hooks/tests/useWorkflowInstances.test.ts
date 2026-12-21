@@ -91,7 +91,7 @@ describe('useWorkflowInstances.fetchInstances', () => {
     });
 
     expect(lastPath()).toBe(
-      '/api/workflow-instances?page=1&limit=1&filter[collection]=apps&filter[item_id]=a%201',
+      '/api/workflow-instances?page=1&limit=1&collection=apps&item_id=a%201',
     );
   });
 

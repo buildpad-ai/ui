@@ -88,9 +88,9 @@ export function useWorkflowInstances() {
       run(async () => {
         const { page, limit, query } = buildDaaSListQuery(params);
         let qs = params.workflowId ? `${query}&workflow_id=${encodeURIComponent(params.workflowId)}` : query;
-        if (params.collection) qs += `&filter[collection]=${encodeURIComponent(params.collection)}`;
+        if (params.collection) qs += `&collection=${encodeURIComponent(params.collection)}`;
         if (params.itemId != null && params.itemId !== '') {
-          qs += `&filter[item_id]=${encodeURIComponent(String(params.itemId))}`;
+          qs += `&item_id=${encodeURIComponent(String(params.itemId))}`;
         }
         const result = await apiRequest(`${BASE_PATH}?${qs}`);
         const list = readDaaSListResponse<StoredInstance>(result, { page, limit });
