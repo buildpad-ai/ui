@@ -88,18 +88,48 @@ describe('createSearchableField', () => {
     expect(apiRequestMock.mock.calls.some((c) => c[1]?.method)).toBe(false);
   });
 
-  it('adopts a column of the same type by locking its type', async () => {
+  it('adopts a column of the same type by locking its type and indexing it', async () => {
     apiRequestMock.mockImplementation(async (_p: string, opts?: { method?: string }) =>
-      opts?.method ? {} : { data: { field: 'nric', type: 'string', meta: { note: 'x' } } },
+      opts?.method ? {} : { data: { field: 'nric', type: 'string', meta: { note: 'x' }, schema: { has_index: false } } },
     );
     await createSearchableField(INPUT);
     const patch = apiRequestMock.mock.calls.find((c) => c[1]?.method === 'PATCH');
-    expect(JSON.parse(patch?.[1].body)).toEqual({ meta: { note: 'x', type_locked: true } });
+    expect(JSON.parse(patch?.[1].body)).toEqual({ meta: { note: 'x', type_locked: true }, add_index: true });
   });
 
-  it('refuses a taken key', async () => {
+  it('adopts an already indexed column without asking for a second index', async () => {
+    apiRequestMock.mockImplementation(async (_p: string, opts?: { method?: string }) =>
+      opts?.method ? {} : { data: { field: 'nric', type: 'string', meta: {}, schema: { has_index: true } } },
+    );
+    await createSearchableField(INPUT);
+    const patch = apiRequestMock.mock.calls.find((c) => c[1]?.method === 'PATCH');
+    expect(JSON.parse(patch?.[1].body)).toEqual({ meta: { type_locked: true } });
+  });
+
+  it('allows a key used by another collection or only by a retired row (reactivating it)', async () => {
+    apiRequestMock.mockImplementation(async (_p: string, opts?: { method?: string }) => {
+      if (!opts?.method) throw new ApiRequestErrorMock(404, '');
+      return {};
+    });
     stores.fb_searchable_fields = {
-      readByQuery: vi.fn().mockResolvedValue({ data: [{ key: 'nric', type: 'string', status: 'retired' }] }),
+      readByQuery: vi.fn().mockResolvedValue({
+        data: [
+          { id: 3, key: 'nric', type: 'string', status: 'active', collection: 'other_cases' },
+          { id: 4, key: 'nric', type: 'string', status: 'retired', collection: 'fb_submissions' },
+        ],
+      }),
+      createOne: vi.fn(),
+      updateOne: vi.fn(async (id: number, d: Record<string, unknown>) => ({ id, key: 'nric', collection: 'fb_submissions', ...d })),
+    };
+    const created = await createSearchableField(INPUT);
+    expect(stores.fb_searchable_fields.updateOne).toHaveBeenCalledWith(4, expect.objectContaining({ status: 'active' }));
+    expect(stores.fb_searchable_fields.createOne).not.toHaveBeenCalled();
+    expect(created.status).toBe('active');
+  });
+
+  it('refuses a key active in the same collection', async () => {
+    stores.fb_searchable_fields = {
+      readByQuery: vi.fn().mockResolvedValue({ data: [{ key: 'nric', type: 'string', status: 'active', collection: 'fb_submissions' }] }),
       createOne: vi.fn(),
       updateOne: vi.fn(),
     };

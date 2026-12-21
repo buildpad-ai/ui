@@ -103,11 +103,15 @@ export async function createSearchableField(
         column.type,
       );
     }
-    // Adopt it: lock its type (the column and its index stay as they are).
+    // Adopt it: lock its type and index it, as a new searchable column is.
+    const indexed = Boolean((column.schema as { has_index?: boolean } | null | undefined)?.has_index);
     await apiRequest(`/api/fields/${input.collection}/${input.key}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ meta: { ...(column.meta ?? {}), type_locked: true } }),
+      body: JSON.stringify({
+        meta: { ...(column.meta ?? {}), type_locked: true },
+        ...(indexed ? {} : { add_index: true }),
+      }),
     });
   } else {
     const body = fieldSpecToDaaSField(input.collection, searchableFieldSpec(input));
@@ -119,6 +123,19 @@ export async function createSearchableField(
   }
 
   const svc = new ItemsService(opts.configCollection ?? DEFAULT_SEARCHABLE_FIELDS_COLLECTION);
+  // A retired row of the same key and collection is brought back instead of duplicated.
+  const retired = existing.find(
+    (f) => f.key === input.key && f.collection === input.collection && f.status === 'retired' && f.id != null,
+  );
+  if (retired) {
+    const row = await svc.updateOne(retired.id as string | number, {
+      label: input.label.trim(),
+      type: input.type,
+      status: 'active',
+      sort: input.sort ?? null,
+    });
+    return rowToSearchableField(row as AnyItem);
+  }
   const row = await svc.createOne({
     key: input.key,
     label: input.label.trim(),
@@ -135,13 +152,18 @@ export async function createSearchableField(
  * index and stored values stay, and forms that already placed it keep working.
  */
 export async function retireSearchableField(
-  field: Pick<SearchableField, 'id' | 'key'>,
+  field: Pick<SearchableField, 'id' | 'key'> & { collection?: string },
   opts: SearchableFieldsOptions = {},
 ): Promise<void> {
   const svc = new ItemsService(opts.configCollection ?? DEFAULT_SEARCHABLE_FIELDS_COLLECTION);
   let id = field.id;
   if (id == null) {
-    const res = await svc.readByQuery({ filter: { key: { _eq: field.key } }, limit: 1 });
+    const res = await svc.readByQuery({
+      filter: field.collection
+        ? { _and: [{ key: { _eq: field.key } }, { collection: { _eq: field.collection } }] }
+        : { key: { _eq: field.key } },
+      limit: 1,
+    });
     id = res.data?.[0]?.id as string | number | undefined;
     if (id == null) throw new Error(`Searchable field "${field.key}" not found`);
   }

@@ -85,13 +85,16 @@ export type SearchableFieldProblem =
 /** Check a new searchable field against the existing ones. */
 export function checkSearchableField(
   input: Pick<SearchableField, 'key' | 'label' | 'type' | 'collection'>,
-  existing: Pick<SearchableField, 'key'>[] = [],
+  existing: Pick<SearchableField, 'key' | 'collection' | 'status'>[] = [],
 ): SearchableFieldProblem | null {
   if (!SEARCHABLE_FIELD_KEY_PATTERN.test(input.key)) return 'key_invalid';
   if (!(SEARCHABLE_FIELD_TYPES as readonly string[]).includes(input.type)) return 'type_invalid';
   if (!input.label?.trim()) return 'label_missing';
   if (!input.collection?.trim()) return 'collection_missing';
-  if (existing.some((f) => f.key === input.key)) return 'key_taken';
+  // Unique per submission collection; a retired row does not block (it is reused).
+  if (existing.some((f) => f.key === input.key && f.collection === input.collection && f.status !== 'retired')) {
+    return 'key_taken';
+  }
   return null;
 }
 
