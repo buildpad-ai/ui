@@ -49,3 +49,47 @@ export async function loadWorkflowCollectionNames(): Promise<string[]> {
   });
   return Array.from(names).sort((a, b) => a.localeCompare(b));
 }
+
+/** Field types a state name can be written into. */
+const STATE_FIELD_TYPES = new Set(['string', 'text', 'varchar', 'char', 'character varying', 'csv', 'hash']);
+
+/**
+ * The fields of `collection` that can hold a state name (string-ish types,
+ * no aliases), sorted, as the options of the State field picker. A field
+ * named `status` comes first, so the form can default to it.
+ */
+export async function loadWorkflowStateFieldNames(collection: string): Promise<string[]> {
+  let answer: unknown;
+  try {
+    answer = await apiRequest<unknown>(`/api/fields/${encodeURIComponent(collection)}`);
+  } catch (err) {
+    throw toDaaSRequestError(err);
+  }
+  const data =
+    answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as { data?: unknown }).data : answer;
+  if (data === null) return [];
+  if (!Array.isArray(data)) {
+    throw toDaaSRequestError(new Error('The server answered the fields request without a list of fields'));
+  }
+  return pickStateFieldNames(data);
+}
+
+/** The string-ish field names of a `/api/fields` answer, `status` first. */
+export function pickStateFieldNames(rows: unknown[]): string[] {
+  const names = new Set<string>();
+  rows.forEach((row) => {
+    if (!row || typeof row !== 'object') return;
+    const { field, type, meta, schema } = row as {
+      field?: unknown;
+      type?: unknown;
+      meta?: { special?: unknown } | null;
+      schema?: { data_type?: unknown } | null;
+    };
+    if (typeof field !== 'string' || !field) return;
+    const special: unknown[] = Array.isArray(meta?.special) ? (meta?.special as unknown[]) : [];
+    if (special.some((s) => s === 'alias' || s === 'no-data')) return;
+    const kind = String(type ?? schema?.data_type ?? '').toLowerCase();
+    if (STATE_FIELD_TYPES.has(kind)) names.add(field);
+  });
+  return Array.from(names).sort((a, b) => (a === 'status' ? -1 : b === 'status' ? 1 : a.localeCompare(b)));
+}

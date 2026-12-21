@@ -181,6 +181,8 @@ export {
   DEFAULT_SUBMISSIONS_COLLECTION,
   SUBMISSION_STANDARD_FIELDS,
   submissionCollectionSpec,
+  formStampFieldSpecs,
+  missingFormStampFieldSpecs,
   formVersionsCollectionSpec,
   submissionDraftsCollectionSpec,
   formVersionsUniqueIndexSql,

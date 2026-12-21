@@ -92,6 +92,9 @@ import {
   type DeepPartial,
   type FormsTranslations,
   createSearchableFieldConfig,
+  DEFAULT_FORM_STAMP_FIELDS,
+  formStampFieldSpecs,
+  missingFormStampFieldSpecs,
 } from '@buildpad/utils';
 import type {
   Field,
@@ -194,6 +197,9 @@ const PALETTE_EXCLUDE = new Set([
   // The `extras` jsonb tail is storage plumbing for `store:'extras'` fields, not
   // a field an author places directly.
   EXTRAS_COLUMN,
+  // Submission stamp columns: filled on submit, never placed by an author.
+  DEFAULT_FORM_STAMP_FIELDS.key,
+  DEFAULT_FORM_STAMP_FIELDS.version,
 ]);
 
 /**
@@ -1182,9 +1188,12 @@ export function FormBuilder({
 
         // `full` strategy → system fields + all real columns, no `extras`. The
         // service applies the `fb_` prefix; use the returned name as the target.
+        // The submission stamp columns (`fb_form_key`, `fb_form_version`) come
+        // with it: submissions are stamped with them and search reads them.
         const created = await new CollectionsService().createCollection({
           collection: toCollectionName(screenName),
           strategy: 'full',
+          fields: formStampFieldSpecs(),
         });
         resolvedCollection = created.collection ?? toCollectionName(screenName);
         setCollection(resolvedCollection);
@@ -1194,6 +1203,28 @@ export function FormBuilder({
       // for both the auto-create AND bound-collection paths (Req 10.7). Replace
       // each synth field with the real one and drop it from the pending map.
       const fieldsService = new FieldsService();
+
+      // A bound collection that lacks the submission stamp columns gets them
+      // (idempotent: only the missing ones, checked against the live schema).
+      if (!autoCreate && canProvisionSchema) {
+        const known = schemaFields.map((f) => f.field);
+        if (missingFormStampFieldSpecs(known).length > 0) {
+          const live = await fieldsService.readAll(resolvedCollection);
+          const added: Field[] = [];
+          for (const spec of missingFormStampFieldSpecs(live.map((f) => f.field))) {
+            added.push(await fieldsService.createField(resolvedCollection, spec));
+          }
+          const liveByKey = new Map([...live, ...added].map((f) => [f.field, f]));
+          setSchemaFields((prev) => {
+            const have = new Set(prev.map((f) => f.field));
+            const stamps = Object.values(DEFAULT_FORM_STAMP_FIELDS)
+              .filter((k) => !have.has(k) && liveByKey.has(k))
+              .map((k) => liveByKey.get(k)!);
+            return stamps.length ? [...prev, ...stamps] : prev;
+          });
+        }
+      }
+
       const provisioned: Field[] = [];
       for (const s of sections) {
         for (const f of s.fields) {

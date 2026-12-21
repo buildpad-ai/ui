@@ -8,6 +8,7 @@ import type {
   WorkflowAssignmentUpdate,
   WorkflowListParams,
   WorkflowListResult,
+  WorkflowServerWarning,
 } from '@buildpad/types';
 import { isWorkflowFilterRule } from '@buildpad/utils';
 import {
@@ -25,6 +26,32 @@ const BASE_PATH = '/api/workflow-assignments';
 const NOT_FOUND = 'Workflow assignment not found';
 
 const NOT_ANSWERED = 'The server did not answer the saved workflow assignment';
+
+/** The `meta.warnings` of a DaaS answer, or `[]`. */
+export function readDaaSWarnings(result: unknown): WorkflowServerWarning[] {
+  const meta = result && typeof result === 'object' ? (result as { meta?: unknown }).meta : undefined;
+  const warnings = meta && typeof meta === 'object' ? (meta as { warnings?: unknown }).warnings : undefined;
+  if (!Array.isArray(warnings)) return [];
+  return warnings.flatMap((w: unknown) => {
+    if (!w || typeof w !== 'object') return [];
+    const { code, message, param } = w as Record<string, unknown>;
+    if (typeof code !== 'string' && typeof message !== 'string') return [];
+    return [
+      {
+        code: typeof code === 'string' ? code : '',
+        message: typeof message === 'string' ? message : String(code),
+        ...(typeof param === 'string' ? { param } : {}),
+      },
+    ];
+  });
+}
+
+/** The saved record, with the answer's warnings when it carried any. */
+function savedRecord(result: unknown): WorkflowAssignmentRecord {
+  const record = readDaaSRecord<WorkflowAssignmentRecord>(result, NOT_ANSWERED, 'failure');
+  const warnings = readDaaSWarnings(result);
+  return warnings.length ? { ...record, warnings } : record;
+}
 
 /**
  * Refuses a filter rule that is not an object of conditions before it is
@@ -104,7 +131,9 @@ export function useWorkflowAssignments() {
       run(async () => {
         assertFilterRule(data.filter_rule);
         // No rule is sent as no key: both backends store NULL for an absent one.
-        const { filter_rule: filterRule, ...payload } = data;
+        const { filter_rule: filterRule, state_field: stateField, ...rest } = data;
+        // No state field is sent as no key as well: the Engine stores NULL
+        const payload = stateField ? { ...rest, state_field: stateField } : rest;
         const result = await apiRequest(BASE_PATH, {
           method: 'POST',
           body: JSON.stringify(
@@ -113,7 +142,7 @@ export function useWorkflowAssignments() {
               : { ...payload, filter_rule: filterRule },
           ),
         });
-        return readDaaSRecord<WorkflowAssignmentRecord>(result, NOT_ANSWERED, 'failure');
+        return savedRecord(result);
       }),
     [run],
   );
@@ -131,7 +160,7 @@ export function useWorkflowAssignments() {
           method: 'PATCH',
           body: JSON.stringify(data),
         });
-        return readDaaSRecord<WorkflowAssignmentRecord>(result, NOT_ANSWERED, 'failure');
+        return savedRecord(result);
       }),
     [run],
   );
