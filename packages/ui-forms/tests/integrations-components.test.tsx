@@ -97,7 +97,7 @@ describe('SubmissionSearch', () => {
     await screen.findByTestId('search-row-grants-5');
     expect(h.searches[0]).toEqual({
       sources: ['grants', 'secret_forms'],
-      fields: ['id', 'fb_form_key', 'amount', 'nric'],
+      fields: ['fb_form_key', 'amount', 'nric'],
       sort: ['-id'],
       limit: 25,
     });
@@ -129,7 +129,7 @@ describe('SubmissionSearch', () => {
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Reference', 'Form', 'created_at']);
     expect(screen.queryByText(at)).toBeNull();
     expect(screen.getByText(new Date(at).toLocaleString())).toBeInTheDocument();
-    expect(h.searches[0].fields).toEqual(['id', 'fb_form_key', 'updated_at', 'created_at']);
+    expect(h.searches[0].fields).toEqual(['fb_form_key', 'updated_at', 'created_at']);
     expect(h.searches[0].sort).toEqual(['-updated_at']);
   });
 

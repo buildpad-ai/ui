@@ -144,7 +144,8 @@ export function SubmissionSearch({
   }, [searchableFields, loaded.fields]);
   const byKey = useMemo(() => new Map(fields.map((f) => [f.key, f])), [fields]);
   const shownColumns = (columns ?? fields.map((f) => f.key)).filter((c) => c !== formKeyField && c !== 'id');
-  const requestedFields = [...new Set(['id', formKeyField, sortField, ...shownColumns])];
+  // The search API returns id and source on every row and refuses them in fields.
+  const requestedFields = [...new Set([formKeyField, sortField, ...shownColumns])].filter((f) => f !== 'id' && f !== 'source');
 
   const defs = useFormDefinitions(formsCollection);
   const [loadedNames, setLoadedNames] = useState<Record<string, string>>({});
