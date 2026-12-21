@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   searches: [] as SearchItemsRequest[],
   answer: null as unknown as SearchItemsResponse,
   services: null as string[] | null,
+  listDefs: async () => [{ key: 'access', name: 'Access case form' }] as unknown[],
   related: { rows: [] as unknown[], skipped: [] as { source: string; reason: string }[], loading: false, error: null as string | null },
 }));
 
@@ -34,6 +35,7 @@ vi.mock('@buildpad/hooks', async () => {
         reset: () => setResult(null),
       };
     },
+    useFormDefinitions: () => ({ list: h.listDefs }),
     useRelatedForms: () => ({ ...h.related, reload: async () => undefined }),
     useFormActionServices: () => ({ services: h.services, error: null }),
   };
@@ -76,6 +78,16 @@ describe('SearchableFieldsPaletteGroup', () => {
     fireEvent.click(screen.getByTestId('palette-searchable-nric'));
     expect(onAdd).toHaveBeenCalledWith(FIELDS[0]);
   });
+
+  it('says every field is placed when none is left', () => {
+    wrap(<SearchableFieldsPaletteGroup fields={FIELDS} placed={['amount', 'nric']} onAdd={vi.fn()} />);
+    expect(screen.getByTestId('palette-searchable')).toHaveTextContent('All searchable fields are already in this form');
+  });
+
+  it('says none is set up when there are no active fields', () => {
+    wrap(<SearchableFieldsPaletteGroup fields={[FIELDS[2]]} onAdd={vi.fn()} />);
+    expect(screen.getByTestId('palette-searchable')).toHaveTextContent('No searchable fields set up yet');
+  });
 });
 
 describe('SubmissionSearch', () => {
@@ -85,7 +97,7 @@ describe('SubmissionSearch', () => {
     await screen.findByTestId('search-row-grants-5');
     expect(h.searches[0]).toEqual({
       sources: ['grants', 'secret_forms'],
-      fields: ['amount', 'nric'],
+      fields: ['id', 'fb_form_key', 'amount', 'nric'],
       sort: ['-id'],
       limit: 25,
     });
@@ -93,6 +105,32 @@ describe('SubmissionSearch', () => {
     expect(screen.getByTestId('search-skipped')).not.toHaveTextContent('[object Object]');
     fireEvent.click(screen.getByTestId('search-row-grants-5'));
     expect(onOpen).toHaveBeenCalledWith(h.answer.data[0]);
+  });
+
+  it('shows the form name once, the reference, local dates, and sorts by a hidden column', async () => {
+    const at = '2026-12-21T03:35:54.186217+00:00';
+    h.answer = {
+      data: [{ source: 'grants', id: 'abcdef12-3456', fb_form_key: 'access', created_at: at }],
+      meta: { total: 1, skipped: [] },
+    };
+    wrap(
+      <SubmissionSearch
+        sources={['grants']}
+        searchableFields={FIELDS}
+        columns={['fb_form_key', 'created_at']}
+        sortField="updated_at"
+        getRowHref={(row) => `/cases/${row.id}`}
+      />,
+    );
+    const ref = await screen.findByTestId('search-ref-grants-abcdef12-3456');
+    expect(ref).toHaveTextContent('abcdef12');
+    expect(ref.querySelector('a')?.getAttribute('href')).toBe('/cases/abcdef12-3456');
+    expect(await screen.findByText('Access case form')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Reference', 'Form', 'created_at']);
+    expect(screen.queryByText(at)).toBeNull();
+    expect(screen.getByText(new Date(at).toLocaleString())).toBeInTheDocument();
+    expect(h.searches[0].fields).toEqual(['id', 'fb_form_key', 'updated_at', 'created_at']);
+    expect(h.searches[0].sort).toEqual(['-updated_at']);
   });
 
   it('sends a condition built in the filter builder', async () => {
