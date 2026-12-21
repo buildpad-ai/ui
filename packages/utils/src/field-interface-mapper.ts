@@ -757,12 +757,15 @@ function getTypeBasedInterface(
   ) {
     let dateType: "datetime" | "date" | "time" | "timestamp" = "datetime";
 
-    if (dataType?.includes("date") && !dataType?.includes("time")) {
-      dateType = "date";
-    } else if (dataType?.includes("time") && !dataType?.includes("date")) {
-      dateType = "time";
-    } else if (dataType?.includes("timestamp")) {
+    // Check `timestamp` first: Postgres reports "timestamp with time zone",
+    // which contains "time" but not "date" and was misread as a time-only
+    // field (only HH:mm:ss shown, parsed from the wrong part of the value).
+    if (type === "timestamp" || dataType?.includes("timestamp")) {
       dateType = "timestamp";
+    } else if (type === "date" || (dataType?.includes("date") && !dataType?.includes("time"))) {
+      dateType = "date";
+    } else if (type === "time" || (dataType?.includes("time") && !dataType?.includes("date"))) {
+      dateType = "time";
     }
 
     return {

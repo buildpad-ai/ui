@@ -34,7 +34,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconClock, IconPlayerPlay, IconUserCheck } from '@tabler/icons-react';
 import { useRoles, useUsers, useWorkflowInstances } from '@buildpad/hooks';
-import { useBuildpadI18n } from '@buildpad/services';
+import { createItemsService, useBuildpadI18n } from '@buildpad/services';
 import type { WorkflowAvailableCommand, WorkflowInstanceRecord } from '@buildpad/types';
 import { interpolate, workflowDueStatus, type WorkflowsEngineTranslations } from '@buildpad/utils';
 
@@ -62,6 +62,45 @@ function errorMessage(err: unknown, fallback: string): string {
 // ============================================================================
 // Commands for me + remark dialog
 // ============================================================================
+
+
+/** Scope item ids in a node URI: each segment is `<scopeTypeId>:<scopeItemId>`. */
+function scopeItemIds(uri: string): string[] {
+  return uri
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => segment.split(':')[1] ?? segment);
+}
+
+/**
+ * Resolve a scope node URI to its path of names ("Region › Team A") from
+ * daas_scope_items. Returns null while loading or when names are unreadable,
+ * so callers fall back to the raw URI.
+ */
+function useScopeNodeLabel(uri: string | null | undefined): string | null {
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    setLabel(null);
+    if (!uri) return undefined;
+    const ids = scopeItemIds(uri);
+    if (ids.length === 0) return undefined;
+    let cancelled = false;
+    createItemsService('daas_scope_items')
+      .readByQuery({ fields: ['id', 'name'], filter: { id: { _in: ids } }, limit: ids.length })
+      .then((res) => {
+        if (cancelled) return;
+        const rows = ((res as { data?: Array<{ id: string; name?: string | null }> }).data ?? []);
+        const names = new Map(rows.map((r) => [r.id, r.name]));
+        if (!ids.every((id) => names.get(id))) return;
+        setLabel(ids.map((id) => names.get(id)).join(' \u203a '));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [uri]);
+  return label;
+}
 
 export interface WorkflowInstanceCommandsCardProps {
   instance: WorkflowInstanceRecord;
@@ -371,6 +410,7 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
         ? t.instance.assignee.root
         : instance.owner_scope;
 
+  const scopeLabel = useScopeNodeLabel(instance.owner_scope);
   const live = !instance.terminated;
   const mine = Boolean(currentUserId && instance.assignee === currentUserId);
 
@@ -430,9 +470,15 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
               <Text size="sm">{(role?.id === ownerRole ? role.name : null) ?? ownerRole}</Text>
             </Labelled>
             <Labelled label={t.instance.assignee.owningScope} data-testid="workflow-instance-owner-scope">
-              <Text size="sm" ff="monospace">
-                {scope}
-              </Text>
+              {scopeLabel ? (
+                <Text size="sm" title={instance.owner_scope ?? undefined}>
+                  {scopeLabel}
+                </Text>
+              ) : (
+                <Text size="sm" ff="monospace">
+                  {scope}
+                </Text>
+              )}
             </Labelled>
             <Labelled label={t.instance.assignee.assignee} data-testid="workflow-instance-assignee-value">
               <Badge variant="light" color={instance.assignee ? 'blue' : 'gray'} style={{ textTransform: 'none' }}>

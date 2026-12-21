@@ -168,4 +168,25 @@ describe('DateTime', () => {
       expect(getClearButton(container)).not.toBeInTheDocument();
     });
   });
+
+  describe('Engine timestamp values', () => {
+    const engineValue = '2026-12-18T11:24:00.328259Z';
+    const local = new Date(engineValue);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const localDay = String(local.getDate());
+    const localTime = `${pad(local.getHours())}:${pad(local.getMinutes())}`;
+
+    it.each(['timestamp', 'datetime'] as const)(
+      'shows date and local time for a UTC value with microseconds (type=%s)',
+      (type) => {
+        const { container } = renderWithProvider(
+          <DateTime {...defaultProps} type={type} use24={true} value={engineValue} />
+        );
+        const text = getField(container).textContent ?? '';
+        expect(text).toContain('2026');
+        expect(text).toContain(localDay);
+        expect(text).toContain(localTime);
+      }
+    );
+  });
 });
