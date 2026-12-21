@@ -34,7 +34,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconClock, IconPlayerPlay, IconUserCheck } from '@tabler/icons-react';
 import { useRoles, useUsers, useWorkflowInstances } from '@buildpad/hooks';
-import { createItemsService, useBuildpadI18n } from '@buildpad/services';
+import { apiRequest, createItemsService, useBuildpadI18n } from '@buildpad/services';
 import type { WorkflowAvailableCommand, WorkflowInstanceRecord } from '@buildpad/types';
 import { interpolate, workflowDueStatus, type WorkflowsEngineTranslations } from '@buildpad/utils';
 
@@ -85,11 +85,23 @@ function useScopeNodeLabel(uri: string | null | undefined): string | null {
     const ids = scopeItemIds(uri);
     if (ids.length === 0) return undefined;
     let cancelled = false;
-    createItemsService('daas_scope_items')
-      .readByQuery({ fields: ['id', 'name'], filter: { id: { _in: ids } }, limit: ids.length })
-      .then((res) => {
+    type Row = { id: string; name?: string | null };
+    // GET /api/scope/available answers for any signed-in user (officers
+    // cannot read daas_scope_items); the items read is the fallback.
+    apiRequest<{ data?: Row[] }>('/api/scope/available')
+      .then((res) => res?.data ?? [])
+      .catch(() => [] as Row[])
+      .then(async (rows) => {
+        if (ids.every((id) => rows.some((r) => r.id === id && r.name))) return rows;
+        const res = await createItemsService('daas_scope_items').readByQuery({
+          fields: ['id', 'name'],
+          filter: { id: { _in: ids } },
+          limit: ids.length,
+        });
+        return ((res as { data?: Row[] }).data ?? []);
+      })
+      .then((rows) => {
         if (cancelled) return;
-        const rows = ((res as { data?: Array<{ id: string; name?: string | null }> }).data ?? []);
         const names = new Map(rows.map((r) => [r.id, r.name]));
         if (!ids.every((id) => names.get(id))) return;
         setLabel(ids.map((id) => names.get(id)).join(' \u203a '));
