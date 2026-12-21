@@ -1241,7 +1241,7 @@
     },
     "forms-routes": {
       "name": "forms-routes",
-      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), /forms/[id]/fill (render the definition with DynamicForm to create a real item), and /forms/[id]/submissions[/itemId] (the form's responses, newest first, and one response with its revision history). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
+      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), /forms/[id]/fill (render the definition with DynamicForm to create a real item), and /forms/[id]/submissions[/itemId] (the form's responses, newest first, and one response: read-only on the form version it was filled on, Edit only with update rights, its workflow instance panel with state, commands, assignee and due date, and its revision history). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
       "files": [
         {
           "source": "cli/templates/app/forms/page.tsx",

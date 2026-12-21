@@ -441,6 +441,12 @@ export interface WorkflowListParams {
 
   /** Only rows of this workflow definition (instances list: Engine `workflow_id`). */
   workflowId?: string;
+
+  /** Only instances of this collection (instances list: Engine `filter[collection]`). */
+  collection?: string;
+
+  /** Only instances of this item (instances list: Engine `filter[item_id]`). */
+  itemId?: string | number;
 }
 
 /** One page of a workflow list. */
