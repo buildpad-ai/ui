@@ -357,11 +357,13 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
   stateModal: {
     ownerSection: 'Owning team',
     ownerRole: 'Owning role',
-    ownerRoleDescription: "The team is this role held at the record's scope node.",
+    ownerRoleDescription:
+      "Who owns the record while it is in this state: the people holding this role for the record's team (its scope node, or a parent of it). They see it in their team inbox and can claim it.",
     ownerRolePlaceholder: 'No owning team',
     rolesUnavailable: 'The role list could not be read. Paste a role id.',
     scopeField: 'Scope field',
-    scopeFieldDescription: 'Record field that holds the scope node. Empty: any holder of the role.',
+    scopeFieldDescription:
+      'The column on the record that says which team (scope node, e.g. /sg/hq/finance) it belongs to. The owners are the role holders at that node or above it. Leave empty: everyone holding the role, wherever they sit.',
     timersSection: 'Timers',
     dueDays: 'Due after (days)',
     dueDaysDescription: 'Counted from entering the state.',
@@ -628,11 +630,13 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
   stateModal: {
     ownerSection: 'Tim pemilik',
     ownerRole: 'Peran pemilik',
-    ownerRoleDescription: 'Tim adalah peran ini yang dipegang pada node cakupan rekaman.',
+    ownerRoleDescription:
+      'Siapa pemilik rekaman selama berada di status ini: pemegang peran ini untuk tim rekaman (node cakupannya, atau induknya). Mereka melihatnya di kotak masuk tim dan dapat mengambilnya.',
     ownerRolePlaceholder: 'Tanpa tim pemilik',
     rolesUnavailable: 'Daftar peran tidak dapat dibaca. Tempel ID peran.',
     scopeField: 'Bidang cakupan',
-    scopeFieldDescription: 'Bidang rekaman yang memuat node cakupan. Kosong: pemegang peran mana pun.',
+    scopeFieldDescription:
+      'Kolom pada rekaman yang menyatakan tim (node cakupan, mis. /sg/hq/finance) pemiliknya. Pemilik adalah pemegang peran pada node itu atau di atasnya. Kosongkan: semua pemegang peran, di mana pun posisinya.',
     timersSection: 'Pewaktu',
     dueDays: 'Jatuh tempo setelah (hari)',
     dueDaysDescription: 'Dihitung sejak memasuki status.',
