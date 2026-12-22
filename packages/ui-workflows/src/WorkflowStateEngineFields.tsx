@@ -122,7 +122,18 @@ export const WorkflowStateEngineFields: React.FC<WorkflowStateEngineFieldsProps>
           max={WORKFLOW_TIMER_MAX_DAYS}
           allowDecimal={false}
           value={timers.dueDays ?? ''}
-          onChange={(value) => onTimersChange({ ...timers, dueDays: toNumberOrEmpty(value) })}
+          onChange={(value) => {
+            const dueDays = toNumberOrEmpty(value);
+            if (dueDays === '') {
+              // No due period means no reminders: a state may have no SLA at all
+              setReminderText('');
+              setReminderInvalid(false);
+              onRemindersInvalid?.(false);
+              onTimersChange({ ...timers, dueDays, remindDaysBefore: [] });
+              return;
+            }
+            onTimersChange({ ...timers, dueDays });
+          }}
           data-testid="workflow-state-due-days"
         />
         <NumberInput
