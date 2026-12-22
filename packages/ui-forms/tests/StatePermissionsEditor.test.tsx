@@ -22,7 +22,7 @@ vi.mock('@buildpad/services', async () => {
 });
 
 import { fireEvent, waitFor } from '@testing-library/react';
-import { StatePermissionsEditor, assignmentStatus, columnSelectData, statusFieldProblem, setStateCell, setStateCellScope } from '../src/StatePermissionsEditor';
+import { StatePermissionsEditor, assignmentStatus, columnSelectData, statusFieldProblem, setStateCell, setStateCellScope, isSystemPolicy } from '../src/StatePermissionsEditor';
 
 const WORKFLOWS = [
   {
@@ -211,5 +211,66 @@ describe('state and team column pickers', () => {
     expect(screen.queryByTestId('state-permissions-team-field')).toBeNull();
     fireEvent.click(screen.getByTestId('state-permissions-setup-team'));
     expect(screen.getByTestId('state-permissions-team-field')).toBeTruthy();
+  });
+});
+
+describe('system policies and own scope', () => {
+  const SYS = '00000000-0000-0000-0000-000000000003';
+  const ALL = [...POLICIES, { id: SYS, name: 'Project Developer' }, { id: 'adm', name: 'Ops admin', admin_access: true }];
+  const renderEditor = (props: Partial<React.ComponentProps<typeof StatePermissionsEditor>> = {}) =>
+    render(
+      <MantineProvider>
+        <StatePermissionsEditor
+          workflow={{ workflow: 'wf', status_field: 'status' }}
+          value={[]}
+          onWorkflowChange={() => {}}
+          onChange={() => {}}
+          workflows={WORKFLOWS}
+          policies={ALL}
+          {...props}
+        />
+      </MantineProvider>,
+    );
+
+  it('marks seeded and admin policies as system ones', () => {
+    expect(isSystemPolicy({ id: SYS })).toBe(true);
+    expect(isSystemPolicy({ id: 'adm', admin_access: true })).toBe(true);
+    expect(isSystemPolicy({ id: 'officer', admin_access: false })).toBe(false);
+  });
+
+  it('labels the picker Policies and hides system policies until asked', async () => {
+    renderEditor();
+    expect(screen.getByText('Policies')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('state-permissions-policies'));
+    expect(await screen.findByText('Intake officer')).toBeInTheDocument();
+    expect(screen.queryByText('Project Developer')).toBeNull();
+    fireEvent.click(screen.getByTestId('state-permissions-show-all-policies'));
+    fireEvent.click(screen.getByTestId('state-permissions-policies'));
+    expect(await screen.findByText('Project Developer')).toBeInTheDocument();
+  });
+
+  it('keeps a selected system policy as a column', () => {
+    renderEditor({ value: [{ policy: SYS, state: 'Draft', access: 'view' }] });
+    expect(screen.getAllByText('Project Developer').length).toBeGreaterThan(0);
+  });
+
+  it('warns when Own records only is used on a collection without user_created', () => {
+    renderEditor({
+      collection: 'applications',
+      assignment: { workflow: 'wf' },
+      collectionFields: [{ field: 'id' }, { field: 'status' }],
+      value: [{ policy: 'officer', state: 'Draft', access: 'edit', scope: 'own' }],
+    });
+    expect(screen.getByTestId('state-permissions-own-missing')).toHaveTextContent('user_created');
+  });
+
+  it('does not warn when the collection has user_created', () => {
+    renderEditor({
+      collection: 'applications',
+      assignment: { workflow: 'wf' },
+      collectionFields: [{ field: 'status' }, { field: 'user_created' }],
+      value: [{ policy: 'officer', state: 'Draft', access: 'edit', scope: 'own' }],
+    });
+    expect(screen.queryByTestId('state-permissions-own-missing')).toBeNull();
   });
 });

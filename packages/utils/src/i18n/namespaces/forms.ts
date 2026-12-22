@@ -326,17 +326,18 @@ export interface FormsTranslations {
       intro: string;
       workflow: { label: string; placeholder: string; none: string };
       statusField: { label: string; description: string };
-      policies: { label: string; placeholder: string };
+      policies: { label: string; description: string; placeholder: string; showAll: string };
       stateColumn: string;
       none: string;
       view: string;
       edit: string;
       /** Which records a cell covers */
-      scope: { label: string; all: string; own: string; team: string };
+      scope: { label: string; all: string; own: string; team: string; help: string };
       teamField: { label: string; description: string };
       userTeamField: { label: string; description: string };
       /** Shown when a cell is scoped to team but no team column is set */
       teamFieldMissing: string;
+      ownFieldMissing: string;
       /** {field} {collection}: the chosen state column is not a column of the collection */
       statusFieldMissing: string;
       /** Disclosure that shows the two team pickers */
@@ -770,12 +771,19 @@ export const formsDefaults: FormsTranslations = {
         label: 'Column that stores the state',
         description: 'The field in {collection} where the workflow writes the current state (for example status). Not a state name.',
       },
-      policies: { label: 'Roles', placeholder: 'Pick the roles (policies) to grant' },
+      policies: {
+        label: 'Policies',
+        description:
+          'Access policies, as attached to roles, that get per-state access. Everyone holding a role with one of these policies gets the access you set below.',
+        placeholder: 'Pick the policies to grant',
+        showAll: 'Show all policies (including platform and admin ones)',
+      },
       stateColumn: 'State',
       none: '—',
       view: 'View',
       edit: 'Edit',
-      scope: { label: 'Records', all: 'All records', own: 'Own records only', team: 'My team' },
+      scope: { label: 'Records', all: 'All records', own: 'Own records only', team: 'My team',
+        help: 'All records: every row in this state. Own records only: rows the user created themselves (needs a user_created field). My team: rows whose team column matches the user\'s team.' },
       teamField: {
         label: 'Team column on the record (optional)',
         description: 'Only needed for "My team". The field in {collection} that says which team the record belongs to.',
@@ -785,11 +793,13 @@ export const formsDefaults: FormsTranslations = {
         description: 'The field on each user that says their team. Leave empty if it has the same name as above.',
       },
       teamFieldMissing: 'Set the team column, or the "My team" cells grant nothing.',
+      ownFieldMissing:
+        '{collection} has no user_created field, so "Own records only" cells match no records. Add a user_created field or pick another scope.',
       statusFieldMissing:
         '"{field}" is not a field of {collection}. Pick the field that stores the state (for example status), not a state name.',
       setUpTeam: 'Set up "My team"',
       scopeHelp:
-        'Records: All records / Own records: rows this user created / My team: rows whose team column matches the user\'s team. This is not the assignee: the assignee is who must act next in the workflow inbox.',
+        'Records: "All records" = every row in that state. "Own records only" = only rows the user created themselves (read from the user_created field). "My team" = rows whose team column matches the user\'s team. This is not the assignee: the assignee is who must act next in the workflow inbox.',
       assignment: {
         conflict: 'Records in {collection} follow {workflow}. Rules for other states will match no records.',
         useAssigned: 'Use {workflow}',
@@ -1208,12 +1218,19 @@ export const formsId: FormsTranslations = {
         label: 'Kolom yang menyimpan status',
         description: 'Field di {collection} tempat alur kerja menulis status saat ini (misalnya status). Bukan nama status.',
       },
-      policies: { label: 'Peran', placeholder: 'Pilih peran (kebijakan) yang diberi akses' },
+      policies: {
+        label: 'Kebijakan',
+        description:
+          'Kebijakan akses, sebagaimana dilekatkan pada peran, yang mendapat akses per status. Semua pemegang peran dengan salah satu kebijakan ini mendapat akses yang diatur di bawah.',
+        placeholder: 'Pilih kebijakan yang diberi akses',
+        showAll: 'Tampilkan semua kebijakan (termasuk kebijakan platform dan admin)',
+      },
       stateColumn: 'Status',
       none: '—',
       view: 'Lihat',
       edit: 'Ubah',
-      scope: { label: 'Data', all: 'Semua data', own: 'Hanya data sendiri', team: 'Tim saya' },
+      scope: { label: 'Data', all: 'Semua data', own: 'Hanya data sendiri', team: 'Tim saya',
+        help: 'Semua data: setiap baris pada status ini. Hanya data sendiri: baris yang dibuat oleh pengguna itu sendiri (perlu kolom user_created). Tim saya: baris yang kolom timnya sama dengan tim pengguna.' },
       teamField: {
         label: 'Kolom tim pada data (opsional)',
         description: 'Hanya untuk "Tim saya". Field di {collection} yang menyebut tim pemilik data.',
@@ -1223,6 +1240,8 @@ export const formsId: FormsTranslations = {
         description: 'Field pada setiap pengguna yang menyebut timnya. Kosongkan jika namanya sama dengan di atas.',
       },
       teamFieldMissing: 'Isi kolom tim, atau sel "Tim saya" tidak memberi akses apa pun.',
+      ownFieldMissing:
+        '{collection} tidak punya kolom user_created, jadi sel "Hanya data sendiri" tidak cocok dengan data apa pun. Tambahkan kolom user_created atau pilih cakupan lain.',
       statusFieldMissing:
         '"{field}" bukan field di {collection}. Pilih field yang menyimpan status (misalnya status), bukan nama status.',
       setUpTeam: 'Atur "Tim saya"',

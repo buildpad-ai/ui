@@ -22,6 +22,7 @@ import {
   SegmentedControl,
   Select,
   Stack,
+  Switch,
   Table,
   Text,
   TextInput,
@@ -56,7 +57,7 @@ export interface StatePermissionsEditorProps {
   /** Static data instead of fetching (stories/tests). */
   workflows?: Pick<WorkflowDefinitionRecord, 'id' | 'name' | 'workflow_json'>[];
   /** Static data instead of fetching (stories/tests). */
-  policies?: Pick<Policy, 'id' | 'name'>[];
+  policies?: (Pick<Policy, 'id' | 'name'> & Partial<Pick<Policy, 'admin_access'>>)[];
   /** Read-only. */
   disabled?: boolean;
   /**
@@ -131,6 +132,26 @@ export function assignmentStatus(
   return 'match';
 }
 
+/**
+ * Policies every tenant is seeded with (Administrator, User, Project
+ * Developer, Project Viewer: same id as their role, see the Engine's
+ * tenant-releases doc). They are platform policies, not app ones.
+ */
+export const SEEDED_POLICY_IDS: ReadonlySet<string> = new Set([
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003',
+  '00000000-0000-0000-0000-000000000004',
+]);
+
+/**
+ * A platform/system policy: seeded, or with admin access (which bypasses
+ * permission rules, so per-state access would mean nothing for it).
+ */
+export function isSystemPolicy(policy: { id: string; admin_access?: boolean | null }): boolean {
+  return SEEDED_POLICY_IDS.has(policy.id) || policy.admin_access === true;
+}
+
 /** Set one cell of the table (`none` removes it). */
 export function setStateCell(
   cells: FormStatePermission[],
@@ -187,6 +208,7 @@ export function StatePermissionsEditor({
   const [targetColumns, setTargetColumns] = useState<ColumnOption[] | null>(staticCollectionFields ?? null);
   const [userColumns, setUserColumns] = useState<ColumnOption[] | null>(staticUserFields ?? null);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [showAllPolicies, setShowAllPolicies] = useState(false);
 
   useEffect(() => {
     if (staticCollectionFields) {
@@ -309,6 +331,14 @@ export function StatePermissionsEditor({
     () => new Map(policies.map((p) => [p.id, p.name])),
     [policies],
   );
+
+  const hiddenPolicyCount = policies.filter((p) => isSystemPolicy(p) && !columns.includes(p.id)).length;
+  // Selected policies stay listed even when they are system ones
+  const policyOptions = policies
+    .filter((p) => showAllPolicies || !isSystemPolicy(p) || columns.includes(p.id))
+    .map((p) => ({ value: p.id, label: p.name }));
+  const targetHasUserCreated = targetColumns ? targetColumns.some((c) => c.field === 'user_created') : true;
+  const usesOwn = value.some((c) => c.scope === 'own');
 
   const cellOf = (policy: string, state: string): CellValue =>
     value.find((c) => c.policy === policy && c.state === state)?.access ?? 'none';
@@ -459,8 +489,9 @@ export function StatePermissionsEditor({
         )}
         <MultiSelect
           label={t.policies.label}
+          description={t.policies.description}
           placeholder={t.policies.placeholder}
-          data={policies.map((p) => ({ value: p.id, label: p.name }))}
+          data={policyOptions}
           value={columns}
           onChange={(next) => {
             setColumns(next);
@@ -473,6 +504,16 @@ export function StatePermissionsEditor({
           data-testid="state-permissions-policies"
         />
       </Group>
+      {workflow && (hiddenPolicyCount > 0 || showAllPolicies) && (
+        <Switch
+          size="xs"
+          label={t.policies.showAll}
+          checked={showAllPolicies}
+          onChange={(e) => setShowAllPolicies(e.currentTarget.checked)}
+          disabled={disabled}
+          data-testid="state-permissions-show-all-policies"
+        />
+      )}
       {workflow && !showTeam && !disabled && (
         <Button
           size="xs"
@@ -525,6 +566,12 @@ export function StatePermissionsEditor({
         </Alert>
       )}
 
+      {usesOwn && !targetHasUserCreated && (
+        <Alert icon={<IconAlertCircle size={16} />} color="yellow" data-testid="state-permissions-own-missing">
+          {interpolate(t.ownFieldMissing, { collection: coll })}
+        </Alert>
+      )}
+
       {workflow && states.length === 0 && !loadError && (
         <Text size="sm" c="dimmed">
           {t.noStates}
@@ -570,6 +617,7 @@ export function StatePermissionsEditor({
                       <Select
                         size="xs"
                         aria-label={t.scope.label}
+                        title={t.scope.help}
                         disabled={disabled}
                         allowDeselect={false}
                         value={scopeOf(policy, state)}
