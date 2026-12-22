@@ -133,6 +133,7 @@ export {
   SEEDED_POLICY_IDS,
   isSystemPolicy,
   restrictEditableFields,
+  removeHiddenFields,
   stateScopeFilter,
   type PublishProblem,
   type PermissionDraft,

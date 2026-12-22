@@ -16,6 +16,7 @@ import {
   nextVersionNumber,
   pickCurrentVersion,
   planStatePermissions,
+  removeHiddenFields,
   snapshotFieldTypes,
   toReadOnlyDefinition,
 } from '@buildpad/utils';
@@ -320,5 +321,44 @@ describe('planStatePermissions: system policies and editable fields', () => {
       skipPolicies: ['adm'],
     });
     expect(plan.create.filter((r) => r.action === 'update')).toEqual([]);
+  });
+});
+
+describe('planStatePermissions: hidden fields', () => {
+  const def: FormDefinition = {
+    ...DEF,
+    workflow: { workflow: 'wf1', status_field: 'status' },
+    state_permissions: [
+      { policy: 'officer', state: 'Screening', access: 'edit' },
+      { policy: 'applicant', state: 'Screening', access: 'edit' },
+      { policy: '00000000-0000-0000-0000-000000000001', state: 'Screening', access: 'view' },
+    ],
+  };
+  const plan = (d: FormDefinition) =>
+    planStatePermissions({ collection: 'applications', definition: d, managed: [], existing: [], skipPolicies: [] });
+  const rule = (p: ReturnType<typeof plan>, policy: string, action: string) =>
+    p.create.find((r) => r.policy === policy && r.action === action);
+
+  it('removes hidden fields from the read and update rules of that policy only', () => {
+    const p = plan({ ...def, state_hidden_fields: { applicant: ['nric'] } });
+    expect(rule(p, 'applicant', 'read')?.fields).not.toContain('nric');
+    expect(rule(p, 'applicant', 'update')?.fields).not.toContain('nric');
+    expect(rule(p, 'applicant', 'read')?.fields).toContain('full_name');
+    expect(rule(p, 'officer', 'read')?.fields).toContain('nric');
+    expect(rule(p, 'officer', 'update')?.fields).toContain('nric');
+  });
+
+  it('combines with editable fields', () => {
+    const p = plan({ ...def, state_editable_fields: { applicant: ['nric', 'full_name'] }, state_hidden_fields: { applicant: ['nric'] } });
+    expect(rule(p, 'applicant', 'update')?.fields).toEqual(['full_name']);
+  });
+
+  it('still skips seeded policies', () => {
+    const p = plan({ ...def, state_hidden_fields: { '00000000-0000-0000-0000-000000000001': ['nric'] } });
+    expect(p.create.some((r) => r.policy === '00000000-0000-0000-0000-000000000001')).toBe(false);
+  });
+
+  it('removeHiddenFields leaves fields alone without an entry', () => {
+    expect(removeHiddenFields(def, 'officer', ['a', 'b'])).toEqual(['a', 'b']);
   });
 });

@@ -329,4 +329,19 @@ describe('StatePermissionsEditor QA fixes', () => {
     expect(screen.getByTestId('state-editable-fields-applicant')).toBeTruthy();
     expect(screen.queryByTestId('state-editable-fields-adm')).toBeNull();
   });
+
+  it('offers a Hidden fields picker per non-admin policy column and reports changes', async () => {
+    base({
+      value: [
+        { policy: 'applicant', state: 'Draft', access: 'view' },
+        { policy: 'adm', state: 'Draft', access: 'edit' },
+      ],
+      hiddenFields: { applicant: ['officer_notes'] },
+      onHiddenFieldsChange: () => {},
+      formFields: [{ field: 'full_name' }, { field: 'officer_notes' }],
+    });
+    await screen.findByTestId('state-permissions-table');
+    expect(screen.getByTestId('state-hidden-fields-applicant')).toBeTruthy();
+    expect(screen.queryByTestId('state-hidden-fields-adm')).toBeNull();
+  });
 });

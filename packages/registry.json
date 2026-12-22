@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T07:50:18.905Z",
+  "generatedAt": "2026-12-22T07:01:27.184Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -206,7 +206,7 @@
         {
           "source": "utils/src/form-versions.ts",
           "target": "lib/buildpad/form-versions.ts",
-          "sourceSha256": "a7625f739801069db54c607c57700e11121c54894e46390105d0ad3e6900ad4a"
+          "sourceSha256": "aa031a946f98f7e0b0045dcedabe1a14dcb1d2ffc23c0bed4187617bc41cee28"
         },
         {
           "source": "utils/src/form-elements.ts",
@@ -251,12 +251,12 @@
         {
           "source": "utils/src/workflow.ts",
           "target": "lib/buildpad/workflow.ts",
-          "sourceSha256": "52ef91188433fc0bbe56a7d10a25c2b545fa542e3a042a215e14f735e0f7da59"
+          "sourceSha256": "b8dad0df3dff729a691002dee08dbb027a4fa45483721df614d2fe22ac1bed58"
         },
         {
           "source": "utils/src/workflow-engine.ts",
           "target": "lib/buildpad/workflow-engine.ts",
-          "sourceSha256": "c2f0eb9a951ed6e5ccbc82ffbc49b4cf27f26cf5b7b6720e5034246503c2540b"
+          "sourceSha256": "3a8145c31cb4dc214ea2fea65427138aa19834d2529a6c336b525a5162e26b35"
         },
         {
           "source": "utils/src/list-page.ts",
@@ -316,7 +316,7 @@
         {
           "source": "utils/src/i18n/namespaces/workflows-engine.ts",
           "target": "lib/buildpad/i18n/namespaces/workflows-engine.ts",
-          "sourceSha256": "230d580d388c0c47f5e8e82a60bb710a49c27436addd26101cd79260616df14f"
+          "sourceSha256": "ee82d0d6d3840fce806de64a4466af75cedc531a3579a9e42e9d3e0cad91b77b"
         },
         {
           "source": "utils/src/i18n/namespaces/cron.ts",
@@ -341,7 +341,7 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts",
-          "sourceSha256": "f594383c31e9ea73ba497c9629bd342fe8f44f28906855b1567df0c9f2a5cb57"
+          "sourceSha256": "f51d9ed07c19ea34473a079481ade8a6c55c4921fd47b55fcbbeef8d7ece52f1"
         },
         {
           "source": "utils/src/i18n/namespaces/forms-integrations.ts",
@@ -633,7 +633,7 @@
         {
           "source": "types/src/form-definition.ts",
           "target": "lib/buildpad/types/form-definition.ts",
-          "sourceSha256": "a20a377013bb52ed37344fb273404a8fb2e2fb3f54d4e05104d10dd9db5432be"
+          "sourceSha256": "ff7bc8d1b3c0232a1f95981816c8da860273a28a17ec2e3ed62c1bc322c2c50d"
         },
         {
           "source": "types/src/form-integrations.ts",
@@ -929,7 +929,7 @@
         {
           "source": "hooks/src/useFormVersions.ts",
           "target": "lib/buildpad/hooks/useFormVersions.ts",
-          "sourceSha256": "b34a0d653e402aa80877c2a97e5cc8ca81ac4a06aeed29f2e1a8fd3265cbb4a6"
+          "sourceSha256": "45ab46a0d510bc4a185868ceab98908829f33bf7ceb01b72d660df6549cefd9d"
         },
         {
           "source": "hooks/src/useFormSubmissionDrafts.ts",
@@ -4675,7 +4675,7 @@
         {
           "source": "ui-forms/src/FormBuilder.tsx",
           "target": "components/ui/form-builder/form-builder.tsx",
-          "sourceSha256": "db9cb3af4c09bf209372073f17c68b0bc658278f791ffcce65b031f3e6406af9"
+          "sourceSha256": "2fe8cd8c9946480ff153a2f88a3984ec43e52a9cbed368e74f8d6f2da1ce57ec"
         },
         {
           "source": "ui-forms/src/FormBuilder.css",
@@ -4740,7 +4740,7 @@
         {
           "source": "ui-forms/src/DynamicForm.tsx",
           "target": "components/ui/form-builder/dynamic-form.tsx",
-          "sourceSha256": "df18eb10d3e8b174ebb2af64e846e289f04ab4e3909766a909fd55f67e07ea07"
+          "sourceSha256": "3d37e3259832e1a5137d9557cbf392f7d8fae246b5ca23bcdd3d4a295d2a8281"
         },
         {
           "source": "ui-forms/src/FormPrintView.tsx",
@@ -4755,12 +4755,12 @@
         {
           "source": "ui-forms/src/FormVersionsPanel.tsx",
           "target": "components/ui/form-builder/form-versions-panel.tsx",
-          "sourceSha256": "96ae627d9e000d280408da05b4dd8731ee0ba072c54e8d414ba65313022124b0"
+          "sourceSha256": "f62d9e109692c547ea6ec92cc0f7198a9976b60ad90f878cd8edde63ba2f1ad6"
         },
         {
           "source": "ui-forms/src/StatePermissionsEditor.tsx",
           "target": "components/ui/form-builder/state-permissions-editor.tsx",
-          "sourceSha256": "a00f8e48183e77f5b3bf8c500a629f4edd40fd28ac142bf6dcf643d1c807242c"
+          "sourceSha256": "7305c6761fcc2c0336998117a901a756b42c278b8e87e3c136c6e199f9ba8dc2"
         },
         {
           "source": "ui-forms/src/SearchableFieldsPaletteGroup.tsx",
@@ -4866,22 +4866,22 @@
         {
           "source": "ui-workflows/src/WorkflowDetail.tsx",
           "target": "components/ui/workflow-management/workflow-detail.tsx",
-          "sourceSha256": "c30f5feec694925004d4f619245cdb5ab2cf73afffdc29e9e0e4561addaf958a"
+          "sourceSha256": "ecf36bd2eaf7e2efc96b729b2cd9149793582fd9e99b1797671db2d09757e375"
         },
         {
           "source": "ui-workflows/src/WorkflowDiagram.tsx",
           "target": "components/ui/workflow-management/workflow-diagram.tsx",
-          "sourceSha256": "ca2530e7e34197888e423554f67e8ff0c57542bd50d5c29137ceb4f21aa82c1e"
+          "sourceSha256": "1e7d18d8658c485c8fda4a5482357bb595be0f3f88e86bbce68b2502518e408f"
         },
         {
           "source": "ui-workflows/src/workflowDiagramModel.ts",
           "target": "components/ui/workflow-management/workflow-diagram-model.ts",
-          "sourceSha256": "aa4b753188f060080f357499284f1025f82bf15cd74677c99534d51b6bc5f74a"
+          "sourceSha256": "300899288c03c3125e6f44058dbbe8aa8b76f197fc4321ebac529e094dc0279f"
         },
         {
           "source": "ui-workflows/src/WorkflowStateModal.tsx",
           "target": "components/ui/workflow-management/workflow-state-modal.tsx",
-          "sourceSha256": "6042a8de31f1d2005fa92f6cd1121db390670c56e4c0a770fb4311b31ecfd69e"
+          "sourceSha256": "7b55eddfb6198eeb97ac344da99389c11a3c819ea92b704e481cf2279121f171"
         },
         {
           "source": "ui-workflows/src/WorkflowCommandModal.tsx",
@@ -4896,7 +4896,7 @@
         {
           "source": "ui-workflows/src/WorkflowAssignmentsManager.tsx",
           "target": "components/ui/workflow-management/workflow-assignments-manager.tsx",
-          "sourceSha256": "9cc9a408769cffd6eed3e095766628bbbad87081799b03280b50737fc4708bda"
+          "sourceSha256": "5c4f39a096d981c72d4644b26bf7e05fdc4bb6712190589cd62d84e03d45efca"
         },
         {
           "source": "ui-workflows/src/WorkflowAssignmentDetail.tsx",
@@ -4911,32 +4911,32 @@
         {
           "source": "ui-workflows/src/WorkflowInstancesManager.tsx",
           "target": "components/ui/workflow-management/workflow-instances-manager.tsx",
-          "sourceSha256": "eafd73a0134074ad9573b86493e7b2898318ec80dda7f565388e5ac5429ad7d2"
+          "sourceSha256": "69bd87cefd2d5fcd6b3ec3b2179957440a3adebfa16ab748c688b471646d82e4"
         },
         {
           "source": "ui-workflows/src/WorkflowInstanceDetail.tsx",
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx",
-          "sourceSha256": "4f178c8bd6d7058aee6778dd1f795f78637cd6c4e8873b367ef7341204b37d7f"
+          "sourceSha256": "7ea955ca7f981a6e2198b6b42a0b3059cc28c0624d4a4ff748c0e49c980ac7b4"
         },
         {
           "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
           "target": "components/ui/workflow-management/workflow-versions-card.tsx",
-          "sourceSha256": "18b448f7f89e0f4cc8abdfe6322be17c9bd9f8a6466241cd937992e3aa3fc6ed"
+          "sourceSha256": "fbd6216641575e9e1265034cfb76ae9d2ad8e373a68c56c5411ed73a3684677e"
         },
         {
           "source": "ui-workflows/src/WorkflowInstanceEnginePanels.tsx",
           "target": "components/ui/workflow-management/workflow-instance-engine-panels.tsx",
-          "sourceSha256": "1794a9af5d42063536b074fa2073552c71b5ff9e0aba55b6f1dccacf21f117f1"
+          "sourceSha256": "9d05efc00e95b3d3cb49a6801a720217b16667436290f2d0692a9c45a524bca5"
         },
         {
           "source": "ui-workflows/src/WorkflowStateEngineFields.tsx",
           "target": "components/ui/workflow-management/workflow-state-engine-fields.tsx",
-          "sourceSha256": "7f803e8fbdbfbe85a768cfb824d78265383c0aedbb69d3b3255e4299600b37d4"
+          "sourceSha256": "c11907a90f83a890936507c301150b480e8061e692916688254696f5bb7d628c"
         },
         {
           "source": "ui-workflows/src/WorkflowInbox.tsx",
           "target": "components/ui/workflow-management/workflow-inbox.tsx",
-          "sourceSha256": "8bce7d22327e8d0befe170703fb7de318d6a885486216f17edec65660a27d4b5"
+          "sourceSha256": "d5df64307259e4cd71ba21f376c14ed730387ee9a3466880187c89dc4085de9c"
         },
         {
           "source": "ui-workflows/src/useSessionUserId.ts",
@@ -4951,7 +4951,7 @@
         {
           "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",
           "target": "components/ui/workflow-management/workflow-calendars-manager.tsx",
-          "sourceSha256": "3b0507ab86fd404ba195854265e319d11370dbfd28cfe82d887a9f44022d7754"
+          "sourceSha256": "9e89633607d075b15eda62c31cee735e26240861a21d398c76195f80eff31d55"
         },
         {
           "source": "ui-workflows/src/WorkflowManagerTable.css",

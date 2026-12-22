@@ -89,6 +89,13 @@ export interface StatePermissionsEditorProps {
   editableFields?: Record<string, string[]>;
   /** Called when the editable fields change. Without it the pickers are hidden. */
   onEditableFieldsChange?: (value: Record<string, string[]>) => void;
+  /**
+   * Per-policy hidden fields (`state_hidden_fields` on the definition):
+   * policy id -> field keys removed from its read (and update) rules.
+   */
+  hiddenFields?: Record<string, string[]>;
+  /** Called when the hidden fields change. Without it the pickers are hidden. */
+  onHiddenFieldsChange?: (value: Record<string, string[]>) => void;
   /** The form's fields offered by the "Editable fields" picker. */
   formFields?: ColumnOption[];
   translations?: DeepPartial<FormsTranslations>;
@@ -188,6 +195,8 @@ export function StatePermissionsEditor({
   userFields: staticUserFields,
   editableFields,
   onEditableFieldsChange,
+  hiddenFields,
+  onHiddenFieldsChange,
   formFields,
   translations,
 }: StatePermissionsEditorProps) {
@@ -346,6 +355,11 @@ export function StatePermissionsEditor({
     if (!onEditableFieldsChange) return;
     const { [policy]: _old, ...rest } = editableFields ?? {};
     onEditableFieldsChange(fields.length > 0 ? { ...rest, [policy]: fields } : rest);
+  };
+  const setHidden = (policy: string, fields: string[]) => {
+    if (!onHiddenFieldsChange) return;
+    const { [policy]: _old, ...rest } = hiddenFields ?? {};
+    onHiddenFieldsChange(fields.length > 0 ? { ...rest, [policy]: fields } : rest);
   };
   const targetHasUserCreated = targetColumns ? targetColumns.some((c) => c.field === 'user_created') : true;
   const usesOwn = value.some((c) => c.scope === 'own');
@@ -639,6 +653,21 @@ export function StatePermissionsEditor({
                         clearable
                         disabled={disabled}
                         data-testid={`state-editable-fields-${p}`}
+                      />
+                    )}
+                    {onHiddenFieldsChange && formFields && !isSystemId(p) && (
+                      <MultiSelect
+                        size="xs"
+                        aria-label={t.hiddenFields.label}
+                        title={t.hiddenFields.help}
+                        placeholder={hiddenFields?.[p]?.length ? undefined : t.hiddenFields.placeholder}
+                        data={columnSelectData(formFields)}
+                        value={hiddenFields?.[p] ?? []}
+                        onChange={(next) => setHidden(p, next)}
+                        searchable
+                        clearable
+                        disabled={disabled}
+                        data-testid={`state-hidden-fields-${p}`}
                       />
                     )}
                   </Stack>

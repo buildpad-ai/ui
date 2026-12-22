@@ -327,6 +327,24 @@ export function restrictEditableFields(
 }
 
 /**
+ * The rule fields of one policy after its `state_hidden_fields` entry
+ * (absent = nothing hidden). Applies to read and update rules. `extras` is
+ * dropped only when every form field stored there is hidden.
+ */
+export function removeHiddenFields(
+  def: Pick<FormDefinition, 'sections' | 'state_hidden_fields'>,
+  policy: string,
+  fields: string[],
+): string[] {
+  const hidden = def.state_hidden_fields?.[policy];
+  if (!hidden || hidden.length === 0) return fields;
+  const drop = new Set(hidden);
+  const extrasFields = (def.sections ?? []).flatMap((s) => s.fields.filter((f) => f.store === 'extras').map((f) => f.field));
+  const extrasHidden = extrasFields.length > 0 && extrasFields.every((f) => drop.has(f));
+  return fields.filter((f) => !drop.has(f) && !(f === 'extras' && extrasHidden));
+}
+
+/**
  * Plan the `daas_permissions` changes that make the target collection's rules
  * match the state table. Only rows the builder made earlier (`managed`) are
  * updated or deleted; a hand-written rule for the same policy, collection and
@@ -338,7 +356,7 @@ export function restrictEditableFields(
  */
 export function planStatePermissions(args: {
   collection: string;
-  definition: Pick<FormDefinition, 'sections' | 'state_permissions' | 'workflow' | 'state_editable_fields'>;
+  definition: Pick<FormDefinition, 'sections' | 'state_permissions' | 'workflow' | 'state_editable_fields' | 'state_hidden_fields'>;
   managed: FormManagedPermission[];
   /** All existing permission rows of `collection` (any policy). */
   existing: Array<Pick<Permission, 'id' | 'policy' | 'action' | 'collection'>>;
@@ -381,8 +399,12 @@ export function planStatePermissions(args: {
         continue;
       }
       const allFields = statePermissionFields(definition, { primaryKey: args.primaryKey, statusField, readFields: args.readFields }, action);
-      const fields = action === 'update' ? restrictEditableFields(definition, policy, allFields) : allFields;
-      // Restricted to no field at all: no update rule.
+      const fields = removeHiddenFields(
+        definition,
+        policy,
+        action === 'update' ? restrictEditableFields(definition, policy, allFields) : allFields,
+      );
+      // Restricted to no field at all: no rule.
       if (fields.length === 0) continue;
       const row: PermissionDraft = {
         policy,

@@ -333,6 +333,8 @@ export interface FormsTranslations {
       orphaned: { notice: string; remove: string };
       /** Per-policy editable fields */
       editableFields: { label: string; placeholder: string; help: string };
+      /** Per-policy hidden fields */
+      hiddenFields: { label: string; placeholder: string; help: string };
       stateColumn: string;
       none: string;
       view: string;
@@ -798,6 +800,11 @@ export const formsDefaults: FormsTranslations = {
         placeholder: 'All form fields',
         help: 'Fields this policy may change in states set to Edit. Empty means every form field.',
       },
+      hiddenFields: {
+        label: 'Hidden fields',
+        placeholder: 'No hidden fields',
+        help: 'Fields this policy can neither see nor change, in every state. Empty means none are hidden.',
+      },
       stateColumn: 'State',
       none: '—',
       view: 'View',
@@ -1258,6 +1265,11 @@ export const formsId: FormsTranslations = {
         label: 'Kolom yang dapat diubah',
         placeholder: 'Semua kolom formulir',
         help: 'Kolom yang boleh diubah kebijakan ini pada status Edit. Kosong berarti semua kolom formulir.',
+      },
+      hiddenFields: {
+        label: 'Kolom tersembunyi',
+        placeholder: 'Tidak ada kolom tersembunyi',
+        help: 'Kolom yang tidak dapat dilihat maupun diubah kebijakan ini, di semua status. Kosong berarti tidak ada yang disembunyikan.',
       },
       stateColumn: 'Status',
       none: '—',

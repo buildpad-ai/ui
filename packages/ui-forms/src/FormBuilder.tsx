@@ -397,6 +397,7 @@ export function FormBuilder({
   const [workflow, setWorkflow] = useState<FormWorkflowBinding | null>(null);
   const [statePermissions, setStatePermissions] = useState<FormStatePermission[]>([]);
   const [stateEditableFields, setStateEditableFields] = useState<Record<string, string[]> | undefined>(undefined);
+  const [stateHiddenFields, setStateHiddenFields] = useState<Record<string, string[]> | undefined>(undefined);
   const [managedPermissions, setManagedPermissions] = useState<FormDefinition['managed_permissions']>(undefined);
   // Integrations (carried on the draft; written only once used).
   const [parentLink, setParentLink] = useState<FormParentLink | null>(null);
@@ -491,6 +492,7 @@ export function FormBuilder({
             setWorkflow(def.workflow ?? null);
             setStatePermissions(def.state_permissions ?? []);
             setStateEditableFields(def.state_editable_fields);
+            setStateHiddenFields(def.state_hidden_fields);
             setManagedPermissions(def.managed_permissions);
             setParentLink(def.parent_link ?? null);
             setApiGroups(def.api_groups ?? []);
@@ -1107,11 +1109,12 @@ export function FormBuilder({
     if (workflow) out.workflow = workflow;
     if (workflow || statePermissions.length > 0) out.state_permissions = statePermissions;
     if (stateEditableFields && Object.keys(stateEditableFields).length > 0) out.state_editable_fields = stateEditableFields;
+    if (stateHiddenFields && Object.keys(stateHiddenFields).length > 0) out.state_hidden_fields = stateHiddenFields;
     if (managedPermissions !== undefined) out.managed_permissions = managedPermissions;
     if (parentLink?.collection) out.parent_link = parentLink;
     if (apiGroups.length > 0) out.api_groups = apiGroups;
     return out;
-  }, [workflow, statePermissions, stateEditableFields, managedPermissions, parentLink, apiGroups]);
+  }, [workflow, statePermissions, stateEditableFields, stateHiddenFields, managedPermissions, parentLink, apiGroups]);
 
   const draft = useMemo<FormDefinition>(
     () => ({
@@ -1787,6 +1790,8 @@ export function FormBuilder({
               onChange={setStatePermissions}
               editableFields={stateEditableFields}
               onEditableFieldsChange={setStateEditableFields}
+              hiddenFields={stateHiddenFields}
+              onHiddenFieldsChange={setStateHiddenFields}
               formFields={editableFieldOptions}
               collection={collection || undefined}
               collectionFields={stateColumnOptions}
