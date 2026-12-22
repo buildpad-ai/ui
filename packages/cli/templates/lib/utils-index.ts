@@ -39,6 +39,8 @@ export {
   statePermissionFields,
   planStatePermissions,
   stateScopeFilter,
+  SEEDED_POLICY_IDS,
+  isSystemPolicy,
   type PublishProblem,
   type PermissionDraft,
   type StatePermissionPlan,
@@ -89,6 +91,8 @@ export {
   formVersionsCollectionSpec,
   submissionDraftsCollectionSpec,
   formVersionsUniqueIndexSql,
+  formStampFieldSpecs,
+  missingFormStampFieldSpecs,
 } from '../form-collections';
 
 // Form integrations: searchable fields, structured search, parent link,
@@ -256,6 +260,7 @@ export {
   reconnectWorkflowCommand,
   isWorkflowFilterRule,
   parseWorkflowFilterRule,
+  humanizeWorkflowKey,
   type WorkflowCommandForm,
   type WorkflowCommandCheck,
   type WorkflowCommandProblem,
@@ -301,6 +306,9 @@ export {
   type WorkflowDueStatus,
   type WorkflowCalendarProblemCode,
 } from '../workflow-engine';
+
+// Local date-time display — lib/buildpad/date-time.ts
+export { LOCAL_DATE_TIME_OPTIONS, localTimeZone, formatLocalDateTime } from '../date-time';
 
 // Page arithmetic for paged lists — shipped as lib/buildpad/list-page.ts
 export { clampPage, pageAfterRemoval } from '../list-page';

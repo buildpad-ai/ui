@@ -144,6 +144,10 @@
           "target": "lib/buildpad/form-collections.ts"
         },
         {
+          "source": "utils/src/date-time.ts",
+          "target": "lib/buildpad/date-time.ts"
+        },
+        {
           "source": "utils/src/form-integrations.ts",
           "target": "lib/buildpad/form-integrations.ts"
         },

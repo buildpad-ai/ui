@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T07:01:27.184Z",
+  "generatedAt": "2026-12-22T07:17:07.975Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -227,6 +227,11 @@
           "source": "utils/src/form-collections.ts",
           "target": "lib/buildpad/form-collections.ts",
           "sourceSha256": "b08cd795d89432e005c60a841a3bfb125c9af0bd2243ba6daa07288276158b64"
+        },
+        {
+          "source": "utils/src/date-time.ts",
+          "target": "lib/buildpad/date-time.ts",
+          "sourceSha256": "2b0308f7115f13bd7aed8885fad5bdc715940e97bb436fd11e396935a632cbf7"
         },
         {
           "source": "utils/src/form-integrations.ts",
@@ -591,7 +596,7 @@
         {
           "source": "cli/templates/lib/utils-index.ts",
           "target": "lib/buildpad/utils/index.ts",
-          "sourceSha256": "9269c8106dc413e9c1de76b7afff135cc02237ad9e404f84f3b7d3ebfddb3f25"
+          "sourceSha256": "9379cd85d7c57ba3c710a3883297e0a8b791adc475631d961e02c7577a1c954d"
         },
         {
           "source": "cli/templates/lib/utils.ts",
