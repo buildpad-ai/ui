@@ -176,8 +176,8 @@ describe('WorkflowInstanceAssigneeCard', () => {
   it('claims an unassigned instance', async () => {
     const { onChanged } = renderAssignee();
     expect(screen.getByTestId('workflow-instance-assignee-value')).toHaveTextContent(t.instance.assignee.unassigned);
-    // A role without a name is shown by its id
-    expect(await screen.findByTestId('workflow-instance-owner-role')).toHaveTextContent('role-officer');
+    // A role without a name is not shown by its raw id
+    expect(await screen.findByTestId('workflow-instance-owner-role')).toHaveTextContent(t.instance.assignee.owningRoleUnknown);
     fireEvent.click(screen.getByTestId('workflow-instance-claim-btn'));
     await waitFor(() => expect(mocks.claimInstance).toHaveBeenCalledWith('i1'));
     expect(show).toHaveBeenCalledWith(expect.objectContaining({ message: t.instance.assignee.claimed }));
@@ -282,7 +282,7 @@ describe('WorkflowInstanceAssigneeCard', () => {
     mocks.getUser.mockRejectedValue(new Error('y'));
     renderAssignee(inst({ assignee: 'u5' }));
     await waitFor(() => expect(mocks.getRole).toHaveBeenCalled());
-    expect(screen.getByTestId('workflow-instance-owner-role')).toHaveTextContent('role-officer');
+    expect(screen.getByTestId('workflow-instance-owner-role')).toHaveTextContent(t.instance.assignee.owningRoleUnknown);
     expect(screen.getByTestId('workflow-instance-assignee-value')).toHaveTextContent('u5');
   });
 });
