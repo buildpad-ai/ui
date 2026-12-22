@@ -3,6 +3,7 @@
  * reassign of selected rows or of every match through the Engine's bulk
  * endpoint (WF-07). Without the props it asks and shows what it did before.
  */
+import { formatLocalDateTime } from '@buildpad/utils';
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
@@ -97,7 +98,7 @@ describe('WorkflowInbox', () => {
     renderInbox({ fields: ['date_created'] });
     const rows = await screen.findAllByTestId('workflow-inbox-row');
     const cell = within(rows[0]).getByTestId('workflow-inbox-field-date_created').textContent;
-    expect(cell).toBe(new Date('2026-12-17T10:00:00Z').toLocaleString());
+    expect(cell).toBe(formatLocalDateTime('2026-12-17T10:00:00Z'));
   });
 
   it('refetches when a filter changes (WF-08)', async () => {

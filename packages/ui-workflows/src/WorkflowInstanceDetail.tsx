@@ -25,7 +25,7 @@ import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
 import { useSessionUserId } from './useSessionUserId';
 import { useUserNames } from './useUserNames';
 import type { WorkflowHistoryRecord, WorkflowInstanceRecord } from '@buildpad/types';
-import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
+import { humanizeWorkflowKey, formatLocalDateTime, interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowDiagram } from './WorkflowDiagram';
 import { WorkflowListEmptyState } from './WorkflowListEmptyState';
 import { WorkflowPageState } from './WorkflowPageState';
@@ -140,7 +140,8 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
   const { getInstance, fetchInstanceHistory } = useWorkflowInstances();
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const common = useBuildpadTranslations((d) => d.common);
-  const { formatCount, formatDateTime } = useBuildpadI18n();
+  const { formatCount, locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
 
   const [instance, setInstance] = useState<WorkflowInstanceRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -333,7 +334,7 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                 data-testid="workflow-instance-detail-current-state"
               >
                 <Badge variant="filled" color="blue" size="lg" style={{ textTransform: 'none' }}>
-                  {instance.current_state}
+                  {humanizeWorkflowKey(instance.current_state)}
                 </Badge>
               </Field>
 
@@ -505,7 +506,7 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                         {engineFeatures && record.kind && record.kind !== 'transition' ? (
                           <Stack gap={2} align="flex-start">
                             <Badge variant="light" color="grape" style={{ textTransform: 'none' }}>
-                              {t.engine.instance.history.kinds[record.kind] ?? record.command}
+                              {t.engine.instance.history.kinds[record.kind] ?? humanizeWorkflowKey(record.command)}
                             </Badge>
                             <Text size="xs" c="dimmed" data-testid="workflow-instance-detail-history-assignee">
                               {(userName(record.assignee_from) || t.engine.instance.history.nobody) +
@@ -515,18 +516,18 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                           </Stack>
                         ) : (
                           <Badge variant="light" color="indigo" style={{ textTransform: 'none' }}>
-                            {record.command}
+                            {humanizeWorkflowKey(record.command)}
                           </Badge>
                         )}
                       </Table.Td>
                       <Table.Td>
                         <Badge variant="outline" style={{ textTransform: 'none' }}>
-                          {record.from_state}
+                          {humanizeWorkflowKey(record.from_state)}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
                         <Badge variant="filled" color="blue" style={{ textTransform: 'none' }}>
-                          {record.to_state}
+                          {humanizeWorkflowKey(record.to_state)}
                         </Badge>
                       </Table.Td>
                       <Table.Td>

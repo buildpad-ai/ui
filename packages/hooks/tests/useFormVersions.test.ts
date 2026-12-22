@@ -127,10 +127,11 @@ describe('useFormVersions.publish', () => {
     expect(calls).toEqual([
       'GET /api/permissions/sets/form:application',
       'GET /api/permissions',
+      'GET /api/policies',
       'POST /api/permissions',
       'DELETE /api/permissions/old',
     ]);
-    const posted = JSON.parse(apiRequestMock.mock.calls[2][1].body);
+    const posted = JSON.parse(apiRequestMock.mock.calls[3][1].body);
     expect(posted).toMatchObject({ policy: 'applicant', action: 'read', collection: 'applications', permissions: { status: { _in: ['Draft'] } } });
     expect(out?.draft.managed_permissions).toEqual([{ id: 'new-1', policy: 'applicant', action: 'read' }]);
     // The non-atomic path is said out loud.

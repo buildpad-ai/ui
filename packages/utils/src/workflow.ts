@@ -766,3 +766,16 @@ export function parseWorkflowFilterRule(text: string | undefined): ParsedWorkflo
 
   return { valid: true, rule: parsed ?? null };
 }
+
+/**
+ * A state or command key as a label, for screens that show it to people:
+ * a lower-case snake/kebab key reads as a sentence (`send_to_review` ->
+ * "Send to review"); any other name (already written for people, e.g.
+ * "Reject" or "In Review") is shown as stored.
+ */
+export function humanizeWorkflowKey(name: string | null | undefined): string {
+  if (!name) return '';
+  if (!/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/.test(name)) return name;
+  const words = name.split(/[_-]+/).join(' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

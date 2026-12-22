@@ -76,6 +76,13 @@ export interface WorkflowEdgeData extends Record<string, unknown> {
   state: string;
   /** Name of the command */
   command: string;
+  /**
+   * Position of this edge among the edges joining the same two states (either
+   * direction), 0-based, and how many there are. The canvas bends parallel
+   * and opposite edges apart by it so their labels do not overlap.
+   */
+  lane?: number;
+  lanes?: number;
 }
 
 /** One edge of the diagram, before styling: a command from its state to its target. */
@@ -122,6 +129,20 @@ export function buildWorkflowEdges(workflowJson: WorkflowJson): WorkflowEdgeMode
       });
     });
   });
+  // Edges are keyed by the exact state and command names (case kept), so
+  // "reject" and "Reject" are two edges. Number the edges per state pair.
+  const pairKey = (a: string, b: string) => JSON.stringify(a < b ? [a, b] : [b, a]);
+  const groups = new Map<string, WorkflowEdgeModel[]>();
+  for (const edge of edges) {
+    const key = pairKey(edge.source, edge.target);
+    groups.set(key, [...(groups.get(key) ?? []), edge]);
+  }
+  for (const group of groups.values()) {
+    group.forEach((edge, index) => {
+      edge.data.lane = index;
+      edge.data.lanes = group.length;
+    });
+  }
   return edges;
 }
 

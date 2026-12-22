@@ -48,6 +48,7 @@ import {
 import { useBuildpadTranslations } from '@buildpad/services';
 import type { WorkflowJson, WorkflowJsonCommand, WorkflowJsonState } from '@buildpad/types';
 import {
+  humanizeWorkflowKey,
   interpolate,
   removeWorkflowCommand,
   removeWorkflowState,
@@ -276,7 +277,7 @@ function WorkflowStateNode({ data, selected, isConnectable }: NodeProps<StateNod
         const label = (
           <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
             <Badge size="xs" variant="light" color="blue" style={{ flexShrink: 0, maxWidth: '60%' }}>
-              {command.name}
+              {readOnly ? humanizeWorkflowKey(command.name) : command.name}
             </Badge>
             <Text size="xs" c="dimmed" truncate>
               {interpolate(t.diagram.commandTarget, { state: command.next_state })}
@@ -363,7 +364,12 @@ function toEdges(workflowJson: WorkflowJson, current: CommandEdge[], readOnly: b
 
   return buildWorkflowEdges(workflowJson).map((edge) => ({
     ...edge,
+    // Read-only: a key reads as words; the editor shows the stored name.
+    label: readOnly ? humanizeWorkflowKey(edge.label) : edge.label,
     type: 'default',
+    // Parallel / opposite edges between the same two states bend apart, so
+    // their labels sit at different points instead of on top of each other.
+    ...((edge.data.lanes ?? 1) > 1 ? { pathOptions: { curvature: 0.25 + 0.45 * (edge.data.lane ?? 0) } } : {}),
     animated: false,
     selected: selected.has(edge.id),
     reconnectable: !readOnly,

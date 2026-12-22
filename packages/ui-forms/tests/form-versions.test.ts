@@ -276,3 +276,49 @@ describe('planStatePermissions', () => {
     expect(plan.delete).toEqual([]);
   });
 });
+
+describe('planStatePermissions: system policies and editable fields', () => {
+  const def: FormDefinition = {
+    ...DEF,
+    workflow: { workflow: 'wf1', status_field: 'status' },
+    state_permissions: [
+      { policy: 'officer', state: 'Screening', access: 'edit' },
+      { policy: 'adm', state: 'Screening', access: 'edit' },
+      { policy: '00000000-0000-0000-0000-000000000001', state: 'Screening', access: 'edit' },
+    ],
+  };
+
+  it('never writes rules for seeded or admin-access policies', () => {
+    const plan = planStatePermissions({
+      collection: 'applications',
+      definition: def,
+      managed: [],
+      existing: [],
+      skipPolicies: ['adm'],
+    });
+    expect(new Set(plan.create.map((r) => r.policy))).toEqual(new Set(['officer']));
+  });
+
+  it('restricts update rule fields per policy and leaves read rules alone', () => {
+    const plan = planStatePermissions({
+      collection: 'applications',
+      definition: { ...def, state_editable_fields: { officer: ['nric'] } },
+      managed: [],
+      existing: [],
+      skipPolicies: ['adm'],
+    });
+    expect(plan.create.find((r) => r.action === 'update')?.fields).toEqual(['nric']);
+    expect(plan.create.find((r) => r.action === 'read')?.fields).toContain('full_name');
+  });
+
+  it('writes no update rule when the restriction leaves no field', () => {
+    const plan = planStatePermissions({
+      collection: 'applications',
+      definition: { ...def, state_editable_fields: { officer: ['gone'] } },
+      managed: [],
+      existing: [],
+      skipPolicies: ['adm'],
+    });
+    expect(plan.create.filter((r) => r.action === 'update')).toEqual([]);
+  });
+});

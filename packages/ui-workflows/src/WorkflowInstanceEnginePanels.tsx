@@ -36,7 +36,7 @@ import { IconClock, IconPlayerPlay, IconUserCheck } from '@tabler/icons-react';
 import { useRoles, useUsers, useWorkflowInstances } from '@buildpad/hooks';
 import { apiRequest, createItemsService, useBuildpadI18n } from '@buildpad/services';
 import type { WorkflowAvailableCommand, WorkflowInstanceRecord } from '@buildpad/types';
-import { interpolate, workflowDueStatus, type WorkflowsEngineTranslations } from '@buildpad/utils';
+import { humanizeWorkflowKey, formatLocalDateTime, interpolate, workflowDueStatus, type WorkflowsEngineTranslations } from '@buildpad/utils';
 
 const DUE_COLORS = { onTrack: 'green', dueSoon: 'orange', overdue: 'red' } as const;
 
@@ -214,7 +214,7 @@ export const WorkflowInstanceCommandsCard: React.FC<WorkflowInstanceCommandsCard
                 data-testid="workflow-instance-command-btn"
                 data-command={command.name}
               >
-                {command.name}
+                {humanizeWorkflowKey(command.name)}
               </Button>
             ))}
           </Group>
@@ -310,7 +310,8 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
   const { claimInstance, releaseInstance, assignInstance } = useWorkflowInstances();
   const { fetchUsers, getUser } = useUsers();
   const { getRole } = useRoles();
-  const { formatDateTime } = useBuildpadI18n();
+  const { locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
   const [pending, setPending] = useState<'claim' | 'release' | 'assign' | null>(null);
   const [assignOpened, setAssignOpened] = useState(false);
   const [target, setTarget] = useState('');
@@ -479,7 +480,7 @@ export const WorkflowInstanceAssigneeCard: React.FC<WorkflowInstanceAssigneeCard
         ) : (
           <Grid>
             <Labelled label={t.instance.assignee.owningRole} data-testid="workflow-instance-owner-role">
-              <Text size="sm">{(role?.id === ownerRole ? role.name : null) ?? ownerRole}</Text>
+              <Text size="sm">{(role?.id === ownerRole ? role.name : null) || t.instance.assignee.owningRoleUnknown}</Text>
             </Labelled>
             <Labelled label={t.instance.assignee.owningScope} data-testid="workflow-instance-owner-scope">
               {scopeLabel ? (
@@ -581,7 +582,8 @@ export const WorkflowInstanceTimersCard: React.FC<WorkflowInstanceTimersCardProp
   t,
   emptyValue,
 }) => {
-  const { formatDateTime } = useBuildpadI18n();
+  const { locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
   const status = workflowDueStatus(instance);
   const hasTimers = Boolean(instance.due_at || instance.next_reminder_at || instance.inactive_at);
 

@@ -288,6 +288,45 @@ export function statePermissionFields(
 }
 
 /**
+ * Policies every tenant is seeded with (Administrator, User, Project
+ * Developer, Project Viewer: same id as their role). Platform policies, not
+ * app ones: state rules are never generated for them.
+ */
+export const SEEDED_POLICY_IDS: ReadonlySet<string> = new Set([
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003',
+  '00000000-0000-0000-0000-000000000004',
+]);
+
+/**
+ * A platform/system policy: seeded, or with admin access (which bypasses
+ * permission rules, so per-state access means nothing for it).
+ */
+export function isSystemPolicy(policy: { id: string; admin_access?: boolean | null }): boolean {
+  return SEEDED_POLICY_IDS.has(policy.id) || policy.admin_access === true;
+}
+
+/**
+ * The update-rule fields of one policy after its `state_editable_fields`
+ * restriction (absent = unrestricted). `extras` stays when a listed field is
+ * stored there.
+ */
+export function restrictEditableFields(
+  def: Pick<FormDefinition, 'sections' | 'state_editable_fields'>,
+  policy: string,
+  fields: string[],
+): string[] {
+  const allowed = def.state_editable_fields?.[policy];
+  if (!allowed) return fields;
+  const keep = new Set(allowed);
+  const extrasListed = (def.sections ?? []).some((s) =>
+    s.fields.some((f) => f.store === 'extras' && keep.has(f.field)),
+  );
+  return fields.filter((f) => keep.has(f) || (f === 'extras' && extrasListed));
+}
+
+/**
  * Plan the `daas_permissions` changes that make the target collection's rules
  * match the state table. Only rows the builder made earlier (`managed`) are
  * updated or deleted; a hand-written rule for the same policy, collection and
@@ -299,13 +338,18 @@ export function statePermissionFields(
  */
 export function planStatePermissions(args: {
   collection: string;
-  definition: Pick<FormDefinition, 'sections' | 'state_permissions' | 'workflow'>;
+  definition: Pick<FormDefinition, 'sections' | 'state_permissions' | 'workflow' | 'state_editable_fields'>;
   managed: FormManagedPermission[];
   /** All existing permission rows of `collection` (any policy). */
   existing: Array<Pick<Permission, 'id' | 'policy' | 'action' | 'collection'>>;
   primaryKey?: string;
   /** Extra fields every generated read rule covers (see `statePermissionFields`). */
   readFields?: string[];
+  /**
+   * Policies never given generated rules (e.g. those with admin access,
+   * which bypass rules anyway). Seeded policies are always skipped.
+   */
+  skipPolicies?: Iterable<string>;
 }): StatePermissionPlan {
   const { collection, definition, managed, existing } = args;
   const statusField = definition.workflow?.status_field || DEFAULT_FORM_STATUS_FIELD;
@@ -317,7 +361,9 @@ export function planStatePermissions(args: {
   const managedFor = (policy: string, action: 'read' | 'update') =>
     managed.find((m) => m.policy === policy && m.action === action && existingIds.has(m.id));
 
+  const skip = new Set([...SEEDED_POLICY_IDS, ...(args.skipPolicies ?? [])]);
   for (const [policy, entry] of grants) {
+    if (skip.has(policy)) continue;
     for (const action of ['read', 'update'] as const) {
       const scoped = entry[action];
       const states = [...scoped.keys()].sort();
@@ -334,12 +380,16 @@ export function planStatePermissions(args: {
         plan.conflicts.push({ policy, action, permission: String(handWritten.id) });
         continue;
       }
+      const allFields = statePermissionFields(definition, { primaryKey: args.primaryKey, statusField, readFields: args.readFields }, action);
+      const fields = action === 'update' ? restrictEditableFields(definition, policy, allFields) : allFields;
+      // Restricted to no field at all: no update rule.
+      if (fields.length === 0) continue;
       const row: PermissionDraft = {
         policy,
         collection,
         action,
         permissions: stateRuleFilter(scoped, statusField, definition.workflow),
-        fields: statePermissionFields(definition, { primaryKey: args.primaryKey, statusField, readFields: args.readFields }, action),
+        fields,
       };
       if (mine) plan.update.push({ id: mine.id, ...row });
       else plan.create.push(row);

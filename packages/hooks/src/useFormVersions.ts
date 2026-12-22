@@ -354,6 +354,24 @@ async function readCollectionPermissions(
   return (res?.data ?? []).map((p) => ({ ...p, id: String(p.id) }));
 }
 
+/**
+ * Ids of the given policies that have admin access (they bypass rules, so no
+ * state rule is generated for them). Unreadable policies: none known.
+ */
+async function readAdminPolicies(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  try {
+    const q = new URLSearchParams();
+    q.set('filter', JSON.stringify({ _and: [{ id: { _in: ids } }, { admin_access: { _eq: true } }] }));
+    q.set('fields', 'id');
+    q.set('limit', String(MAX_ROWS));
+    const res = await apiRequest<{ data?: { id: string }[] }>(`/api/policies?${q.toString()}`);
+    return (res?.data ?? []).map((p) => String(p.id));
+  } catch {
+    return [];
+  }
+}
+
 export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVersionsReturn {
   const versionsCollection = options.versionsCollection ?? DEFAULT_FORM_VERSIONS_COLLECTION;
   const formsCollection = options.formsCollection ?? DEFAULT_FORMS_COLLECTION;
@@ -444,6 +462,9 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
           setKey = formPermissionSetKey(formKey);
           const tagged = await readPermissionSet(setKey);
           const existingRows = await readCollectionPermissions(draft.target_collection);
+          const skipPolicies = await readAdminPolicies([
+            ...new Set((draft.state_permissions ?? []).map((c) => c.policy)),
+          ]);
           if (tagged) {
             const taggedIds = new Set(tagged.map((t) => t.id));
             const existingIds = new Set(existingRows.map((e) => e.id));
@@ -460,6 +481,7 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
               existing: existingRows,
               primaryKey: params.primaryKey,
               readFields: stampReadFields,
+              skipPolicies,
             });
           } else {
             setKey = null;
@@ -471,6 +493,7 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
               existing: existingRows,
               primaryKey: params.primaryKey,
               readFields: stampReadFields,
+              skipPolicies,
             });
             managed = await applyStatePermissionPlan(plan, { managed, onCreated: persist });
             await persist(managed);

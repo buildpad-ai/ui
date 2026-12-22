@@ -380,9 +380,23 @@ export function FormBuilder({
   const [name, setName] = useState('');
   const [screenKey, setScreenKey] = useState('');
   const [sections, setSections] = useState<FormSection[]>([]);
+  // Fields offered by the per-policy "Editable fields" picker.
+  const editableFieldOptions = useMemo(
+    () =>
+      sections.flatMap((sec) =>
+        (sec.fields ?? [])
+          .filter((f) => !isDisplayElement(f))
+          .map((f) => ({
+            field: f.field,
+            label: f.extra?.label ?? stateColumnOptions?.find((c) => c.field === f.field)?.label ?? null,
+          })),
+      ),
+    [sections, stateColumnOptions],
+  );
   // Permission by workflow state (carried on the draft; applied on publish).
   const [workflow, setWorkflow] = useState<FormWorkflowBinding | null>(null);
   const [statePermissions, setStatePermissions] = useState<FormStatePermission[]>([]);
+  const [stateEditableFields, setStateEditableFields] = useState<Record<string, string[]> | undefined>(undefined);
   const [managedPermissions, setManagedPermissions] = useState<FormDefinition['managed_permissions']>(undefined);
   // Integrations (carried on the draft; written only once used).
   const [parentLink, setParentLink] = useState<FormParentLink | null>(null);
@@ -476,6 +490,7 @@ export function FormBuilder({
             setSections(def.sections ?? []);
             setWorkflow(def.workflow ?? null);
             setStatePermissions(def.state_permissions ?? []);
+            setStateEditableFields(def.state_editable_fields);
             setManagedPermissions(def.managed_permissions);
             setParentLink(def.parent_link ?? null);
             setApiGroups(def.api_groups ?? []);
@@ -1091,11 +1106,12 @@ export function FormBuilder({
     const out: Partial<FormDefinition> = {};
     if (workflow) out.workflow = workflow;
     if (workflow || statePermissions.length > 0) out.state_permissions = statePermissions;
+    if (stateEditableFields && Object.keys(stateEditableFields).length > 0) out.state_editable_fields = stateEditableFields;
     if (managedPermissions !== undefined) out.managed_permissions = managedPermissions;
     if (parentLink?.collection) out.parent_link = parentLink;
     if (apiGroups.length > 0) out.api_groups = apiGroups;
     return out;
-  }, [workflow, statePermissions, managedPermissions, parentLink, apiGroups]);
+  }, [workflow, statePermissions, stateEditableFields, managedPermissions, parentLink, apiGroups]);
 
   const draft = useMemo<FormDefinition>(
     () => ({
@@ -1769,6 +1785,9 @@ export function FormBuilder({
               value={statePermissions}
               onWorkflowChange={setWorkflow}
               onChange={setStatePermissions}
+              editableFields={stateEditableFields}
+              onEditableFieldsChange={setStateEditableFields}
+              formFields={editableFieldOptions}
               collection={collection || undefined}
               collectionFields={stateColumnOptions}
               translations={translations}

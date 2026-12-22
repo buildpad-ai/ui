@@ -327,6 +327,12 @@ export interface FormsTranslations {
       workflow: { label: string; placeholder: string; none: string };
       statusField: { label: string; description: string };
       policies: { label: string; description: string; placeholder: string; showAll: string };
+      /** Admin / platform policy column: rules are not generated */
+      systemPolicy: { cell: string; notice: string };
+      /** Saved cells for states the workflow no longer has */
+      orphaned: { notice: string; remove: string };
+      /** Per-policy editable fields */
+      editableFields: { label: string; placeholder: string; help: string };
       stateColumn: string;
       none: string;
       view: string;
@@ -778,6 +784,20 @@ export const formsDefaults: FormsTranslations = {
         placeholder: 'Pick the policies to grant',
         showAll: 'Show all policies (including platform and admin ones)',
       },
+      systemPolicy: {
+        cell: 'Not applicable: admin access bypasses permission rules',
+        notice:
+          'This form includes admin or platform policies ({policies}). They already have full access, so publishing writes no rules for them.',
+      },
+      orphaned: {
+        notice: 'Saved access for states no longer in this workflow: {states}. It has no effect until removed.',
+        remove: 'Remove',
+      },
+      editableFields: {
+        label: 'Editable fields',
+        placeholder: 'All form fields',
+        help: 'Fields this policy may change in states set to Edit. Empty means every form field.',
+      },
       stateColumn: 'State',
       none: '—',
       view: 'View',
@@ -1224,6 +1244,20 @@ export const formsId: FormsTranslations = {
           'Kebijakan akses, sebagaimana dilekatkan pada peran, yang mendapat akses per status. Semua pemegang peran dengan salah satu kebijakan ini mendapat akses yang diatur di bawah.',
         placeholder: 'Pilih kebijakan yang diberi akses',
         showAll: 'Tampilkan semua kebijakan (termasuk kebijakan platform dan admin)',
+      },
+      systemPolicy: {
+        cell: 'Tidak berlaku: akses admin melewati aturan izin',
+        notice:
+          'Formulir ini memuat kebijakan admin atau platform ({policies}). Kebijakan itu sudah punya akses penuh, jadi publikasi tidak menulis aturan untuknya.',
+      },
+      orphaned: {
+        notice: 'Akses tersimpan untuk status yang tidak lagi ada di alur kerja ini: {states}. Tidak berpengaruh sampai dihapus.',
+        remove: 'Hapus',
+      },
+      editableFields: {
+        label: 'Kolom yang dapat diubah',
+        placeholder: 'Semua kolom formulir',
+        help: 'Kolom yang boleh diubah kebijakan ini pada status Edit. Kosong berarti semua kolom formulir.',
       },
       stateColumn: 'Status',
       none: '—',

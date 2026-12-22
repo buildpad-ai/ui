@@ -16,7 +16,7 @@ import { Alert, Badge, Button, Stack, Table, Text } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { useFormVersions } from '@buildpad/hooks';
 import { useBuildpadTranslations } from '@buildpad/services';
-import {
+import { formatLocalDateTime,
   pickCurrentVersion,
   type DeepPartial,
   type FormsTranslations,
@@ -112,7 +112,7 @@ export function FormVersionsPanel({
                   {at > now && <Badge size="xs" color="gray">{t.scheduled}</Badge>}
                 </Table.Td>
                 <Table.Td>
-                  {Number.isNaN(at) ? '' : new Date(at).toLocaleString()}
+                  {formatLocalDateTime(Number.isNaN(at) ? null : at)}
                 </Table.Td>
                 <Table.Td>{v.user_created ?? ''}</Table.Td>
                 <Table.Td>{v.note ?? ''}</Table.Td>

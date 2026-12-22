@@ -33,6 +33,8 @@ import { FieldsService, useBuildpadTranslations } from '@buildpad/services';
 import {
   DEFAULT_FORM_STATUS_FIELD,
   interpolate,
+  isSystemPolicy,
+  SEEDED_POLICY_IDS,
   type DeepPartial,
   type FormsTranslations,
 } from '@buildpad/utils';
@@ -80,6 +82,15 @@ export interface StatePermissionsEditorProps {
   userFields?: ColumnOption[];
   /** Hide the "Create workflow assignment" button (the user may not create one). */
   canCreateAssignment?: boolean;
+  /**
+   * Per-policy editable fields (`state_editable_fields` on the definition):
+   * policy id -> field keys. Absent / no entry = every form field.
+   */
+  editableFields?: Record<string, string[]>;
+  /** Called when the editable fields change. Without it the pickers are hidden. */
+  onEditableFieldsChange?: (value: Record<string, string[]>) => void;
+  /** The form's fields offered by the "Editable fields" picker. */
+  formFields?: ColumnOption[];
   translations?: DeepPartial<FormsTranslations>;
 }
 
@@ -132,25 +143,8 @@ export function assignmentStatus(
   return 'match';
 }
 
-/**
- * Policies every tenant is seeded with (Administrator, User, Project
- * Developer, Project Viewer: same id as their role, see the Engine's
- * tenant-releases doc). They are platform policies, not app ones.
- */
-export const SEEDED_POLICY_IDS: ReadonlySet<string> = new Set([
-  '00000000-0000-0000-0000-000000000001',
-  '00000000-0000-0000-0000-000000000002',
-  '00000000-0000-0000-0000-000000000003',
-  '00000000-0000-0000-0000-000000000004',
-]);
-
-/**
- * A platform/system policy: seeded, or with admin access (which bypasses
- * permission rules, so per-state access would mean nothing for it).
- */
-export function isSystemPolicy(policy: { id: string; admin_access?: boolean | null }): boolean {
-  return SEEDED_POLICY_IDS.has(policy.id) || policy.admin_access === true;
-}
+// Re-exported for compatibility: the planner in utils uses the same rule.
+export { SEEDED_POLICY_IDS, isSystemPolicy };
 
 /** Set one cell of the table (`none` removes it). */
 export function setStateCell(
@@ -192,6 +186,9 @@ export function StatePermissionsEditor({
   canCreateAssignment = true,
   collectionFields: staticCollectionFields,
   userFields: staticUserFields,
+  editableFields,
+  onEditableFieldsChange,
+  formFields,
   translations,
 }: StatePermissionsEditorProps) {
   const t = useBuildpadTranslations((d) => d.forms, translations).formVersions.permissionsEditor;
@@ -337,6 +334,19 @@ export function StatePermissionsEditor({
   const policyOptions = policies
     .filter((p) => showAllPolicies || !isSystemPolicy(p) || columns.includes(p.id))
     .map((p) => ({ value: p.id, label: p.name }));
+  const isSystemId = (id: string) => {
+    const p = policies.find((x) => x.id === id);
+    return p ? isSystemPolicy(p) : SEEDED_POLICY_IDS.has(id);
+  };
+  const savedSystemPolicies = [...new Set(value.map((c) => c.policy))].filter(isSystemId);
+  // Saved cells whose state the workflow no longer has (kept until removed).
+  const orphanStates =
+    states.length > 0 ? [...new Set(value.map((c) => c.state))].filter((s) => !states.includes(s)).sort() : [];
+  const setEditable = (policy: string, fields: string[]) => {
+    if (!onEditableFieldsChange) return;
+    const { [policy]: _old, ...rest } = editableFields ?? {};
+    onEditableFieldsChange(fields.length > 0 ? { ...rest, [policy]: fields } : rest);
+  };
   const targetHasUserCreated = targetColumns ? targetColumns.some((c) => c.field === 'user_created') : true;
   const usesOwn = value.some((c) => c.scope === 'own');
 
@@ -572,6 +582,33 @@ export function StatePermissionsEditor({
         </Alert>
       )}
 
+      {savedSystemPolicies.length > 0 && (
+        <Alert icon={<IconInfoCircle size={16} />} color="gray" variant="light" data-testid="state-permissions-system-notice">
+          {interpolate(t.systemPolicy.notice, {
+            policies: savedSystemPolicies.map((p) => policyName.get(p) ?? p).join(', '),
+          })}
+        </Alert>
+      )}
+
+      {orphanStates.length > 0 && (
+        <Alert icon={<IconAlertCircle size={16} />} color="yellow" data-testid="state-permissions-orphaned">
+          <Group gap="sm" justify="space-between" wrap="nowrap">
+            <Text size="sm">{interpolate(t.orphaned.notice, { states: orphanStates.join(', ') })}</Text>
+            {!disabled && (
+              <Button
+                size="xs"
+                variant="light"
+                color="yellow"
+                onClick={() => onChange(value.filter((c) => !orphanStates.includes(c.state)))}
+                data-testid="state-permissions-orphaned-remove"
+              >
+                {t.orphaned.remove}
+              </Button>
+            )}
+          </Group>
+        </Alert>
+      )}
+
       {workflow && states.length === 0 && !loadError && (
         <Text size="sm" c="dimmed">
           {t.noStates}
@@ -584,7 +621,28 @@ export function StatePermissionsEditor({
             <Table.Tr>
               <Table.Th>{t.stateColumn}</Table.Th>
               {columns.map((p) => (
-                <Table.Th key={p}>{policyName.get(p) ?? p}</Table.Th>
+                <Table.Th key={p}>
+                  <Stack gap={4}>
+                    <Text size="sm" fw={600}>
+                      {policyName.get(p) ?? p}
+                    </Text>
+                    {onEditableFieldsChange && formFields && !isSystemId(p) && (
+                      <MultiSelect
+                        size="xs"
+                        aria-label={t.editableFields.label}
+                        title={t.editableFields.help}
+                        placeholder={editableFields?.[p]?.length ? undefined : t.editableFields.placeholder}
+                        data={columnSelectData(formFields)}
+                        value={editableFields?.[p] ?? []}
+                        onChange={(next) => setEditable(p, next)}
+                        searchable
+                        clearable
+                        disabled={disabled}
+                        data-testid={`state-editable-fields-${p}`}
+                      />
+                    )}
+                  </Stack>
+                </Table.Th>
               ))}
             </Table.Tr>
           </Table.Thead>
@@ -596,7 +654,13 @@ export function StatePermissionsEditor({
                     {state}
                   </Text>
                 </Table.Td>
-                {columns.map((policy) => (
+                {columns.map((policy) => isSystemId(policy) ? (
+                  <Table.Td key={policy}>
+                    <Text size="xs" c="dimmed" data-testid={`state-cell-${state}-${policy}-na`}>
+                      {t.systemPolicy.cell}
+                    </Text>
+                  </Table.Td>
+                ) : (
                   <Table.Td key={policy}>
                     <Stack gap={4}>
                     <SegmentedControl

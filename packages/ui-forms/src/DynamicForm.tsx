@@ -66,7 +66,7 @@ import {
   PermissionsService,
   useBuildpadTranslations,
 } from '@buildpad/services';
-import {
+import { formatLocalDateTime,
   buildSubmissionStamp,
   DEFAULT_FORM_STAMP_FIELDS,
   formKeyOf,
@@ -574,7 +574,7 @@ export function DynamicForm({
           data-testid="dynamic-form-draft-restored"
         >
           {interpolate(t.formVersions.draftRestored, {
-            time: resolved.draft.date_updated ? new Date(resolved.draft.date_updated).toLocaleString() : '',
+            time: formatLocalDateTime(resolved.draft.date_updated),
           })}
         </Alert>
       )}

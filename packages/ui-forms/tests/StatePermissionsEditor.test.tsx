@@ -274,3 +274,59 @@ describe('system policies and own scope', () => {
     expect(screen.queryByTestId('state-permissions-own-missing')).toBeNull();
   });
 });
+
+describe('StatePermissionsEditor QA fixes', () => {
+  const ADMIN = { id: 'adm', name: 'Admin Policy', admin_access: true };
+  const base = (props: Partial<React.ComponentProps<typeof StatePermissionsEditor>>) =>
+    render(
+      <MantineProvider>
+        <StatePermissionsEditor
+          workflow={{ workflow: 'wf', status_field: 'status' }}
+          value={[]}
+          onWorkflowChange={() => {}}
+          onChange={() => {}}
+          workflows={WORKFLOWS}
+          policies={[...POLICIES, ADMIN]}
+          {...props}
+        />
+      </MantineProvider>,
+    );
+
+  it('shows an admin policy column as not applicable, with a notice', async () => {
+    base({ value: [{ policy: 'adm', state: 'Draft', access: 'edit' }] });
+    await screen.findByTestId('state-permissions-table');
+    expect(screen.getByTestId('state-cell-Draft-adm-na')).toBeTruthy();
+    expect(screen.queryByTestId('state-cell-Draft-adm')).toBeNull();
+    expect(screen.getByTestId('state-permissions-system-notice').textContent).toContain('Admin Policy');
+  });
+
+  it('lists saved cells of states the workflow no longer has and removes them on request', async () => {
+    const onChange = vi.fn();
+    base({
+      value: [
+        { policy: 'applicant', state: 'Draft', access: 'edit' },
+        { policy: 'applicant', state: 'Archived', access: 'view' },
+      ],
+      onChange,
+    });
+    const alert = await screen.findByTestId('state-permissions-orphaned');
+    expect(alert.textContent).toContain('Archived');
+    fireEvent.click(screen.getByTestId('state-permissions-orphaned-remove'));
+    expect(onChange).toHaveBeenCalledWith([{ policy: 'applicant', state: 'Draft', access: 'edit' }]);
+  });
+
+  it('offers an Editable fields picker per non-admin policy column', async () => {
+    base({
+      value: [
+        { policy: 'applicant', state: 'Draft', access: 'edit' },
+        { policy: 'adm', state: 'Draft', access: 'edit' },
+      ],
+      editableFields: { applicant: ['full_name'] },
+      onEditableFieldsChange: () => {},
+      formFields: [{ field: 'full_name' }, { field: 'officer_notes' }],
+    });
+    await screen.findByTestId('state-permissions-table');
+    expect(screen.getByTestId('state-editable-fields-applicant')).toBeTruthy();
+    expect(screen.queryByTestId('state-editable-fields-adm')).toBeNull();
+  });
+});

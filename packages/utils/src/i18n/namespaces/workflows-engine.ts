@@ -129,6 +129,8 @@ export interface WorkflowsEngineTranslations {
     assignee: {
       title: string;
       owningRole: string;
+      /** Shown when the owning role cannot be read (never its id) */
+      owningRoleUnknown: string;
       owningScope: string;
       root: string;
       anyScope: string;
@@ -413,6 +415,7 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
     assignee: {
       title: 'Assignment',
       owningRole: 'Owning Role',
+      owningRoleUnknown: 'Owning team',
       owningScope: 'Scope',
       root: 'Root',
       anyScope: 'Any scope',
@@ -686,6 +689,7 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
     assignee: {
       title: 'Penugasan',
       owningRole: 'Peran Pemilik',
+      owningRoleUnknown: 'Tim pemilik',
       owningScope: 'Cakupan',
       root: 'Akar',
       anyScope: 'Cakupan mana pun',

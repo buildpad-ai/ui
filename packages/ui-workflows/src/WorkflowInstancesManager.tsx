@@ -8,7 +8,7 @@ import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
 import type { WorkflowInstanceRecord } from '@buildpad/types';
 import { VTable } from '@buildpad/ui-table';
 import type { Header, HeaderRaw, Item } from '@buildpad/ui-table';
-import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
+import { humanizeWorkflowKey, formatLocalDateTime, interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowListEmptyState } from './WorkflowListEmptyState';
 import { WorkflowListFooter } from './WorkflowListFooter';
 import { WorkflowPageState } from './WorkflowPageState';
@@ -96,7 +96,8 @@ const WorkflowInstancesManagerBody: React.FC<WorkflowInstancesManagerProps> = ({
     [fetchAll, workflowId],
   );
   const t = useBuildpadTranslations((d) => d.workflows, translations);
-  const { formatCount, formatDate } = useBuildpadI18n();
+  const { formatCount, locale } = useBuildpadI18n();
+  const formatDate = useCallback((value: string | null | undefined) => formatLocalDateTime(value, locale), [locale]);
 
   const headers = useMemo<HeaderRaw[]>(
     () => [
@@ -147,7 +148,7 @@ const WorkflowInstancesManagerBody: React.FC<WorkflowInstancesManagerProps> = ({
         case 'currentState':
           return (
             <Badge variant="filled" color="blue" style={{ textTransform: 'none' }}>
-              {instance.current_state}
+              {humanizeWorkflowKey(instance.current_state)}
             </Badge>
           );
         case 'version':

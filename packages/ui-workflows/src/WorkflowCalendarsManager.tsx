@@ -40,7 +40,7 @@ import type {
   WorkflowDayCounting,
   WorkflowDuePreviewResult,
 } from '@buildpad/types';
-import {
+import { formatLocalDateTime,
   findWorkflowCalendarProblem,
   interpolate,
   ISO_WEEKDAYS,
@@ -321,7 +321,8 @@ const DuePreviewCard: React.FC<{
   t: WorkflowsEngineTranslations;
 }> = ({ calendars, t }) => {
   const { previewDueDate } = useWorkflowCalendars();
-  const { formatDateTime } = useBuildpadI18n();
+  const { locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
   const [from, setFrom] = useState(todayIso());
   const [days, setDays] = useState<number | ''>(5);
   const [counting, setCounting] = useState<WorkflowDayCounting>('working');

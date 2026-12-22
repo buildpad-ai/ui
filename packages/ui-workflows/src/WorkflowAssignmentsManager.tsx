@@ -9,7 +9,7 @@ import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
 import { WORKFLOW_ASSIGNMENT_COLLECTION, type WorkflowAssignmentRecord } from '@buildpad/types';
 import { VTable } from '@buildpad/ui-table';
 import type { Header, HeaderRaw, Item } from '@buildpad/ui-table';
-import { interpolate, pageAfterRemoval, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
+import { formatLocalDateTime, interpolate, pageAfterRemoval, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowDeleteConfirmModal } from './WorkflowDeleteConfirmModal';
 import { WorkflowListEmptyState } from './WorkflowListEmptyState';
 import { WorkflowListFooter } from './WorkflowListFooter';
@@ -115,7 +115,8 @@ const WorkflowAssignmentsManagerBody: React.FC<WorkflowAssignmentsManagerProps> 
   });
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const common = useBuildpadTranslations((d) => d.common);
-  const { formatCount, formatDate } = useBuildpadI18n();
+  const { formatCount, locale } = useBuildpadI18n();
+  const formatDate = useCallback((value: string | null | undefined) => formatLocalDateTime(value, locale), [locale]);
 
   // No write control until the permissions are known: a reader must not be
   // shown New Assignment and a full row menu for the length of that request.

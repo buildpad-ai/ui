@@ -54,7 +54,7 @@ import {
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
 import { useSessionUserId } from './useSessionUserId';
 import type { WorkflowInboxEntry, WorkflowReassignFilter, WorkflowReassignResult } from '@buildpad/types';
-import {
+import { humanizeWorkflowKey, formatLocalDateTime,
   interpolate,
   workflowDueStatus,
   type DeepPartial,
@@ -116,7 +116,7 @@ function cellText(value: unknown): string {
   // A timestamp column (date_created, a due date) reads as a local date-time.
   if (typeof value === 'string' && ISO_DATE_TIME.test(value)) {
     const d = new Date(value);
-    if (!Number.isNaN(d.getTime())) return d.toLocaleString();
+    if (!Number.isNaN(d.getTime())) return formatLocalDateTime(d);
   }
   return String(value);
 }
@@ -143,7 +143,8 @@ export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
 }) => {
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const common = useBuildpadTranslations((d) => d.common);
-  const { formatDateTime } = useBuildpadI18n();
+  const { locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
   const currentUserId = useSessionUserId(currentUserIdProp);
   const { fetchUsers } = useUsers();
   const [userNames, setUserNames] = useState<Record<string, string>>({});
@@ -443,7 +444,7 @@ export const WorkflowInbox: React.FC<WorkflowInboxProps> = ({
                           </Table.Td>
                           <Table.Td>
                             <Badge variant="filled" color="blue" style={{ textTransform: 'none' }}>
-                              {entry.current_state}
+                              {humanizeWorkflowKey(entry.current_state)}
                             </Badge>
                           </Table.Td>
                           <Table.Td>

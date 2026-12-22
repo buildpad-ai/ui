@@ -60,7 +60,7 @@ describe('buildWorkflowEdges', () => {
   // edge id 'state-command-target' on '-'.
   it('carries the state and the command of every edge in its data', () => {
     const [edge] = buildWorkflowEdges(dashedWorkflowJson);
-    expect(edge.data).toEqual({ state: 'draft-a', command: 'Go-review' });
+    expect(edge.data).toEqual({ state: 'draft-a', command: 'Go-review', lane: 0, lanes: 1 });
     expect(commandRefOfEdge(edge)).toEqual({ state: 'draft-a', command: 'Go-review' });
   });
 
@@ -253,5 +253,37 @@ describe('dropWorkflowStates (the canvas onNodeDragStop)', () => {
     expect(dropWorkflowStates(reviewWorkflowJson, [{ id: 'Draft', position: { x: 60, y: 120 } }])).toBe(
       reviewWorkflowJson,
     );
+  });
+});
+
+describe('buildWorkflowEdges: names and lanes', () => {
+  const doc = {
+    initial_state: 'triage',
+    states: [
+      { name: 'triage', commands: [
+        { name: 'reject', next_state: 'rejected', actions: [], policies: [] },
+        { name: 'send_to_review', next_state: 'review', actions: [], policies: [] },
+      ] },
+      { name: 'review', commands: [
+        { name: 'Reject', next_state: 'rejected', actions: [], policies: [] },
+        { name: 'reject', next_state: 'triage', actions: [], policies: [] },
+        { name: 'return', next_state: 'triage', actions: [], policies: [] },
+      ] },
+      { name: 'rejected', commands: [] },
+    ],
+  };
+
+  it('keeps commands whose names differ only by case', () => {
+    const edges = buildWorkflowEdges(doc as never);
+    expect(edges.filter((e) => e.source === 'review').map((e) => e.label)).toEqual(['Reject', 'reject', 'return']);
+    expect(new Set(edges.map((e) => e.id)).size).toBe(edges.length);
+  });
+
+  it('numbers parallel and opposite edges between the same two states', () => {
+    const edges = buildWorkflowEdges(doc as never);
+    const pair = edges.filter((e) => [e.source, e.target].sort().join() === 'review,triage');
+    expect(pair.map((e) => e.data.lane)).toEqual([0, 1, 2]);
+    expect(pair.every((e) => e.data.lanes === 3)).toBe(true);
+    expect(edges.find((e) => e.label === 'reject' && e.source === 'triage')?.data.lanes).toBe(1);
   });
 });
