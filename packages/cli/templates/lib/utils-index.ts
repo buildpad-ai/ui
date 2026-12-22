@@ -51,6 +51,9 @@ export {
   isDisplayElement,
   isFormElementKind,
   phoneValidationRule,
+  E164_PHONE_PATTERN,
+  formatPatternOf,
+  formatValidationRule,
   createFormElement,
   validateRepeaterRows,
   type CreateFormElementOptions,
@@ -241,7 +244,46 @@ export {
 
 // Engine-only workflow surfaces (versions, timers, owning team, remark, due
 // status, working calendars) — lib/buildpad/workflow-engine.ts
-export * from '../workflow-engine';
+export {
+  WORKFLOW_TIMER_MAX_DAYS,
+  findWorkflowPublishProblems,
+  workflowHasTimers,
+  EMPTY_TIMERS_FORM,
+  timersFormFromState,
+  findStateTimersProblem,
+  buildStateTimers,
+  ownerFormFromState,
+  buildStateOwner,
+  applyStateEngineFields,
+  parseDayList,
+  applyRemarkRequired,
+  workflowDueStatus,
+  ISO_WEEKDAYS,
+  WORKFLOW_CALENDAR_KEY_PATTERN,
+  findWorkflowCalendarProblem,
+  sortHolidays,
+  type WorkflowPublishProblemCode,
+  type WorkflowPublishProblem,
+  type WorkflowTimersForm,
+  type WorkflowTimersProblemCode,
+  type WorkflowOwnerForm,
+  type WorkflowDueStatus,
+  type WorkflowCalendarProblemCode,
+} from '../workflow-engine';
+
+// File size / type limits for uploads — lib/buildpad/file-limits.ts
+export { checkFileLimits, type FileLimitOptions, type FileRejection } from '../file-limits';
+
+// Field validation failures from the Engine — lib/buildpad/field-validation-errors.ts
+export { FIELD_VALIDATION_FAILED, fieldValidationErrors, fieldValidationFailures } from '../field-validation-errors';
+
+// Form builder collection specs — lib/buildpad/form-collections.ts
+export {
+  formVersionsCollectionSpec,
+  formVersionsUniqueIndexSql,
+  submissionCollectionSpec,
+  submissionDraftsCollectionSpec,
+} from '../form-collections';
 
 // Page arithmetic for paged lists — shipped as lib/buildpad/list-page.ts
 export { clampPage, pageAfterRemoval } from '../list-page';
