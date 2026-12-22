@@ -45,7 +45,7 @@ describe('TokenInput', () => {
     renderToken({ initial: null });
     expect(screen.getByTestId('token')).toHaveAttribute(
       'placeholder',
-      'Click "Generate Token" to create a new static access token'
+      'Click "Generate Token" to create a static access token this account can use to call the API'
     );
     expect(screen.getByTestId('token-generate')).toBeInTheDocument();
     expect(screen.queryByTestId('token-copy')).not.toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('TokenInput', () => {
     expect(onChange).toHaveBeenCalledWith(null);
     expect(screen.getByTestId('token')).toHaveAttribute(
       'placeholder',
-      'Click "Generate Token" to create a new static access token'
+      'Click "Generate Token" to create a static access token this account can use to call the API'
     );
     expect(screen.queryByTestId('token-clear')).not.toBeInTheDocument();
   });
