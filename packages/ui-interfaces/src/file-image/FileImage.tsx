@@ -48,6 +48,8 @@ export interface FileImageProps extends Omit<UploadProps, 'onInput' | 'multiple'
   value?: string | FileUpload | null;
   onChange?: (value: string | FileUpload | null) => void;
   label?: string;
+  /** Validation message. Shown under the field: VForm draws no copy of its own. */
+  error?: string;
   placeholder?: string;
   disabled?: boolean;
   readonly?: boolean;
@@ -188,6 +190,7 @@ export const FileImage: React.FC<FileImageProps> = ({
   value,
   onChange,
   label,
+  error,
   placeholder,
   disabled = false,
   readonly: readonlyProp = false,
@@ -782,6 +785,12 @@ export const FileImage: React.FC<FileImageProps> = ({
       {/* Placeholder text when no image */}
       {!image && !loading && !internalDisabled && effectivePlaceholder && (
         <Text size="sm" c="dimmed" data-testid="file-image-placeholder">{effectivePlaceholder}</Text>
+      )}
+
+      {error && (
+        <Text size="xs" c="red" role="alert" data-testid="file-image-field-error">
+          {error}
+        </Text>
       )}
 
       {/* Zoom Lightbox Modal */}

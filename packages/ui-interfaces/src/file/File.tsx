@@ -206,6 +206,8 @@ export interface FileProps {
    */
   readOnly?: boolean;
   label?: string;
+  /** Validation message. Shown under the field: VForm draws no copy of its own. */
+  error?: string;
   /** Allowed types (MIME types or extensions, comma-separated). Other files are refused before upload. */
   accept?: string;
   /** Largest file accepted, in bytes. Larger files are refused before upload. */
@@ -231,6 +233,7 @@ export const File: React.FC<FileProps> = ({
   readonly: readonlyProp = false,
   readOnly: readOnlyProp = false,
   label,
+  error,
   accept,
   maxSize,
   fromUser = true,
@@ -434,6 +437,12 @@ export const File: React.FC<FileProps> = ({
     return await importFromUrl(url, { folder: options.folder });
   }, [importFromUrl]);
 
+  const errorText = error ? (
+    <Text size="xs" c="red" role="alert" data-testid="file-error">
+      {error}
+    </Text>
+  ) : null;
+
   // Readonly display
   if (readonly) {
     if (!file) {
@@ -446,6 +455,7 @@ export const File: React.FC<FileProps> = ({
             </Group>
           )}
           <Text c="dimmed" size="sm" data-testid="file-placeholder">{effectivePlaceholder}</Text>
+          {errorText}
         </Stack>
       );
     }
@@ -473,6 +483,7 @@ export const File: React.FC<FileProps> = ({
             </Box>
           </Group>
         </Paper>
+        {errorText}
       </Stack>
     );
   }
@@ -483,6 +494,7 @@ export const File: React.FC<FileProps> = ({
       <Stack gap="xs">
         {label && <Text fw={500} size="sm">{label}</Text>}
         <Skeleton height={60} radius="sm" data-testid="file-loading" />
+        {errorText}
       </Stack>
     );
   }
@@ -503,6 +515,7 @@ export const File: React.FC<FileProps> = ({
             <Text size="sm">{t.disabled}</Text>
           </Group>
         </Paper>
+        {errorText}
       </Stack>
     );
   }
@@ -655,6 +668,7 @@ export const File: React.FC<FileProps> = ({
             </Group>
           </Stack>
         </Drawer>
+        {errorText}
       </Stack>
     );
   }
@@ -685,6 +699,7 @@ export const File: React.FC<FileProps> = ({
           <Text size="xs">{fileError}</Text>
         </Group>
       )}
+      {errorText}
     </Stack>
   );
 };

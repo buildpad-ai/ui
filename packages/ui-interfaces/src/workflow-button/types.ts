@@ -125,6 +125,8 @@ export interface WorkflowButtonProps {
    * against edits, and a transition is not an edit (see `FormFieldInterface`).
    */
   readOnly?: boolean;
+  /** Validation message. Shown under the button: VForm draws no copy of its own. */
+  error?: string;
   /** Placeholder text when no workflow exists */
   placeholder?: string;
   /** Allow selecting "none" option */
