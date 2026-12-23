@@ -123,12 +123,22 @@ describe('attaching pictures', () => {
   });
 
   it('shows a placeholder and holds Send back while a picture uploads', async () => {
-    setup({ latency: 120 });
-    await screen.findByText('No comments yet. Start the conversation.');
+    const adapter = setup();
+    // The upload stays open until the test lets it finish: with a timer, a busy
+    // machine could complete it before the placeholder was looked for.
+    let finishUpload!: () => void;
+    const held = new Promise<void>((resolve) => (finishUpload = resolve));
+    const upload = adapter.uploadImage!;
+    adapter.uploadImage = async (picture) => {
+      await held;
+      return upload(picture);
+    };
+    await ready();
     await userEvent.type(box(), 'wait for it');
     fireEvent.change(input(), { target: { files: [file()] } });
     expect(await screen.findByRole('img', { name: 'Uploading picture' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comment' })).toBeDisabled();
+    finishUpload();
     await waitFor(() => expect(screen.queryByRole('img', { name: 'Uploading picture' })).toBeNull());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Comment' })).toBeEnabled());
   });
