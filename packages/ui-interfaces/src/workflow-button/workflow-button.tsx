@@ -43,6 +43,7 @@ import type { WorkflowButtonProps, CommandOption } from './types';
 export function WorkflowButton({
   disabled = false,
   readOnly = false,
+  error,
   placeholder,
   choices = [],
   alwaysVisible = true,
@@ -121,8 +122,8 @@ export function WorkflowButton({
         // Call callbacks
         onChange?.(String(selectedCommand));
         onTransition?.();
-      } catch (error) {
-        console.error('Failed to perform action:', error);
+      } catch (err) {
+        console.error('Failed to perform action:', err);
       } finally {
         setTransitioning(false);
       }
@@ -130,25 +131,34 @@ export function WorkflowButton({
     [executeTransition, workflowField, onChange, onTransition, disabled, readOnly]
   );
 
+  const errorText = error ? (
+    <Text size="xs" c="red" role="alert" data-testid="workflow-button-error">
+      {error}
+    </Text>
+  ) : null;
+
   if (loading) {
     return (
-      <Group gap="xs">
-        <Loader size="sm" />
-        <Text size="sm" c="dimmed">
-          {t.loading}
-        </Text>
-      </Group>
+      <div>
+        <Group gap="xs">
+          <Loader size="sm" />
+          <Text size="sm" c="dimmed">
+            {t.loading}
+          </Text>
+        </Group>
+        {errorText}
+      </div>
     );
   }
 
   // Hide if not always visible and no workflow instance exists
   if (!alwaysVisible && !workflowInstance) {
-    return null;
+    return errorText;
   }
 
   // Hide if not always visible and terminated
   if (!alwaysVisible && currentState && terminated) {
-    return null;
+    return errorText;
   }
 
   return (
@@ -221,6 +231,8 @@ export function WorkflowButton({
           {errorMessage}
         </Alert>
       )}
+
+      {errorText}
     </div>
   );
 }

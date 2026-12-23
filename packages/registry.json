@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/buildpad-ai/ui/refs/heads/main/packages/registry.json",
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T07:17:07.975Z",
+  "generatedAt": "2026-12-23T04:11:59.484Z",
   "version": "3.12.0",
   "name": "buildpad",
   "description": "A collection of copy-and-own components for building DaaS-compatible Nextjs frontends",
@@ -2986,7 +2986,7 @@
         {
           "source": "ui-interfaces/src/file/File.tsx",
           "target": "components/ui/file.tsx",
-          "sourceSha256": "4765d577de5591b315fb48378d83a13b86f6ee5b58cabd3f49e7c7635cd57ada"
+          "sourceSha256": "51f9a0623c3a124888258b92074b3c6062c9a0e01ee8b029adb0587a7fce71ce"
         }
       ],
       "dependencies": [
@@ -3030,7 +3030,7 @@
         {
           "source": "ui-interfaces/src/file-image/FileImage.tsx",
           "target": "components/ui/file-image.tsx",
-          "sourceSha256": "cff76d1660db01b4d584a340fcfef0d2490b344d8d5772528065ae3bb48bfd71"
+          "sourceSha256": "94acf8b388a5a8a196bc2dbc0656f78d99750a8630d73d108396826ba6aabd44"
         }
       ],
       "dependencies": [
@@ -3062,7 +3062,7 @@
       },
       "sourcePackage": "@buildpad/ui-interfaces",
       "version": "3.12.0",
-      "lastChangedIn": "2.4.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "files",
@@ -3073,7 +3073,7 @@
         {
           "source": "ui-interfaces/src/files/Files.tsx",
           "target": "components/ui/files.tsx",
-          "sourceSha256": "69b7da1d541b858e0e7c0d163d7e98d9c8721428106c615c571a07409b482df8"
+          "sourceSha256": "d8fac30a62626a596d47bb51b070be0bf8e5dab56d6563512da108c65a0eab29"
         }
       ],
       "dependencies": [
@@ -4014,7 +4014,7 @@
         {
           "source": "ui-table/src/components/TableRow.tsx",
           "target": "components/ui/table-row.tsx",
-          "sourceSha256": "886ba7a96d76c7f3a8f44bb181c43418aef944184effd6d5df6d4fda2c7d75a4"
+          "sourceSha256": "d705d20f6bdee281214ef4d657685e57bd581187dfc4db32e870d8120709cc4c"
         },
         {
           "source": "ui-table/src/components/TableRow.css",
@@ -4038,7 +4038,7 @@
       "internalDependencies": [],
       "sourcePackage": "@buildpad/ui-table",
       "version": "3.12.0",
-      "lastChangedIn": "3.3.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "collection-list",
@@ -4351,7 +4351,7 @@
         {
           "source": "ui-interfaces/src/workflow-button/workflow-button.tsx",
           "target": "components/ui/workflow-button/workflow-button.tsx",
-          "sourceSha256": "f3d42bb56aa298c90cc536f55f7b1f63d52821ab3ee2ce9b14893ea29540881e"
+          "sourceSha256": "1c51624340b37ee8f1adeb2259125fbf90a724a55f9f4b123692cd08dc48775a"
         },
         {
           "source": "ui-interfaces/src/workflow-button/use-workflow.ts",
@@ -4361,7 +4361,7 @@
         {
           "source": "ui-interfaces/src/workflow-button/types.ts",
           "target": "components/ui/workflow-button/types.ts",
-          "sourceSha256": "f0a74bcb11c075dbe84f3fe7a7e5600d0336e4b7a869a619e5fe9ba37d769141"
+          "sourceSha256": "6b3c2612e6cb944b5ba39d266801d02785bfe2ebe4a93407cd23b06445c8af39"
         },
         {
           "source": "ui-interfaces/src/workflow-button/index.ts",
@@ -4393,7 +4393,7 @@
       },
       "sourcePackage": "@buildpad/ui-interfaces",
       "version": "3.12.0",
-      "lastChangedIn": "3.1.0"
+      "lastChangedIn": "3.12.0"
     },
     {
       "name": "file-manager",

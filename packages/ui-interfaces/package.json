@@ -122,7 +122,7 @@
     "@tiptap/extension-underline": "^3.31.4",
     "@tiptap/react": "^3.31.4",
     "@tiptap/starter-kit": "^3.31.4",
-    "axios": "^1.20.0",
+    "axios": "^1.21.0",
     "dayjs": "^1.11.19",
     "dompurify": "^3.5.0",
     "highlight.js": "^11.11.1",

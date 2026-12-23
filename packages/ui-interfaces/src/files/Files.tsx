@@ -38,6 +38,8 @@ export interface FilesProps {
   value?: Array<string | FileUpload> | null;
   onChange?: (value: Array<string> | null) => void;
   label?: string;
+  /** Validation message. Shown under the field: VForm draws no copy of its own. */
+  error?: string;
   placeholder?: string;
   disabled?: boolean;
   readonly?: boolean;
@@ -84,6 +86,7 @@ export const Files: React.FC<FilesProps> = ({
   value,
   onChange,
   label,
+  error,
   placeholder,
   disabled = false,
   readonly: readonlyProp = false,
@@ -703,6 +706,12 @@ export const Files: React.FC<FilesProps> = ({
             </Button>
           )}
         </Group>
+      )}
+
+      {error && (
+        <Text size="xs" c="red" role="alert" data-testid="files-error">
+          {error}
+        </Text>
       )}
 
       {/* Hidden file input */}
