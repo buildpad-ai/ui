@@ -38,6 +38,9 @@ export {
   toReadOnlyDefinition,
   statePermissionFields,
   planStatePermissions,
+  stateScopeFilter,
+  SEEDED_POLICY_IDS,
+  isSystemPolicy,
   type PublishProblem,
   type PermissionDraft,
   type StatePermissionPlan,
@@ -48,17 +51,49 @@ export {
   FORM_ELEMENT_KINDS,
   REPEATER_INTERFACE,
   PHONE_PATTERN,
-  isDisplayElement,
-  isFormElementKind,
-  phoneValidationRule,
   E164_PHONE_PATTERN,
   formatPatternOf,
   formatValidationRule,
+  isDisplayElement,
+  isFormElementKind,
+  phoneValidationRule,
   createFormElement,
   validateRepeaterRows,
   type CreateFormElementOptions,
   type RepeaterRowProblem,
 } from '../form-elements';
+
+// File limits (FB-04): size / type / count checks before upload — lib/buildpad/file-limits.ts
+export {
+  fileLimitsToOptions,
+  withFieldFileLimits,
+  matchesAccept,
+  checkFileLimits,
+  type FileLimitOptions,
+  type FileLike,
+  type FileRejection,
+  type FileLimitCheck,
+} from '../file-limits';
+
+// Server-side field validation errors (FB-02) — lib/buildpad/field-validation-errors.ts
+export {
+  FIELD_VALIDATION_FAILED,
+  fieldValidationFailures,
+  fieldValidationErrors,
+  type FieldValidationFailure,
+} from '../field-validation-errors';
+
+// Form builder collection specs — lib/buildpad/form-collections.ts
+export {
+  DEFAULT_SUBMISSIONS_COLLECTION,
+  SUBMISSION_STANDARD_FIELDS,
+  submissionCollectionSpec,
+  formVersionsCollectionSpec,
+  submissionDraftsCollectionSpec,
+  formVersionsUniqueIndexSql,
+  formStampFieldSpecs,
+  missingFormStampFieldSpecs,
+} from '../form-collections';
 
 // Form integrations: searchable fields, structured search, parent link,
 // API integration groups, config collections (form builder, SG Enable batch 2)
@@ -225,6 +260,7 @@ export {
   reconnectWorkflowCommand,
   isWorkflowFilterRule,
   parseWorkflowFilterRule,
+  humanizeWorkflowKey,
   type WorkflowCommandForm,
   type WorkflowCommandCheck,
   type WorkflowCommandProblem,
@@ -271,19 +307,8 @@ export {
   type WorkflowCalendarProblemCode,
 } from '../workflow-engine';
 
-// File size / type limits for uploads — lib/buildpad/file-limits.ts
-export { checkFileLimits, type FileLimitOptions, type FileRejection } from '../file-limits';
-
-// Field validation failures from the Engine — lib/buildpad/field-validation-errors.ts
-export { FIELD_VALIDATION_FAILED, fieldValidationErrors, fieldValidationFailures } from '../field-validation-errors';
-
-// Form builder collection specs — lib/buildpad/form-collections.ts
-export {
-  formVersionsCollectionSpec,
-  formVersionsUniqueIndexSql,
-  submissionCollectionSpec,
-  submissionDraftsCollectionSpec,
-} from '../form-collections';
+// Local date-time display — lib/buildpad/date-time.ts
+export { LOCAL_DATE_TIME_OPTIONS, localTimeZone, formatLocalDateTime } from '../date-time';
 
 // Page arithmetic for paged lists — shipped as lib/buildpad/list-page.ts
 export { clampPage, pageAfterRemoval } from '../list-page';

@@ -191,6 +191,21 @@ describe('WorkflowStateModal', () => {
     expect(screen.getByText('Nama Status')).toBeInTheDocument();
   });
 
+  it('saves a state with no SLA once Due after is cleared, dropping its reminders', () => {
+    const stored = { name: 'Review', commands: [], timers: { due_days: 5, remind_days_before: [1] } } as WorkflowJsonState;
+    const { onSave } = renderModal({ engineFeatures: true, state: stored });
+    const remind = screen.getByTestId('workflow-state-remind-days') as HTMLInputElement;
+    expect(remind.value).toBe('1');
+
+    fireEvent.change(screen.getByTestId('workflow-state-due-days'), { target: { value: '' } });
+    expect(remind.value).toBe('');
+    expect(remind.disabled).toBe(true);
+    save();
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0].timers ?? null).toBeNull();
+  });
+
   describe('with the Engine fields', () => {
     it('refuses unreadable reminders and reminders not before the due date, then saves owner and timers', () => {
       const { onSave } = renderModal({ engineFeatures: true });

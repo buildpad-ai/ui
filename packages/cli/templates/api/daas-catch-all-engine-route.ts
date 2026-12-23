@@ -19,13 +19,20 @@ import { forwardToEngine } from '@/lib/api/forward';
 
 type RouteParams = { params: Promise<{ path: string[] }> };
 
+/**
+ * Encodes one path segment, but keeps ':' as is: the Engine matches keys such
+ * as `form:<key>` (FormBuilder set keys) on the raw segment, and `form%3A...`
+ * fails its "set_key must match" check.
+ */
+const encodeSegment = (segment: string) => encodeURIComponent(segment).replace(/%3A/gi, ':');
+
 async function forward(request: NextRequest, { params }: RouteParams) {
   const { path } = await params;
   // A "." or ".." segment would take the request out of /api on the Engine.
   if (path.some(segment => segment === '.' || segment === '..')) {
     return NextResponse.json({ errors: [{ message: 'Not found' }] }, { status: 404 });
   }
-  return forwardToEngine(request, `/api/${path.map(encodeURIComponent).join('/')}`);
+  return forwardToEngine(request, `/api/${path.map(encodeSegment).join('/')}`);
 }
 
 export const GET = forward;

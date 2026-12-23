@@ -141,6 +141,12 @@ export interface CollectionFormTranslations {
     junctionUpdateMissingKey: string;
     /** 'This screen has "extras" fields, but the "{collection}" collection has no "{extrasColumn}" (json) column …' */
     missingExtrasColumn: string;
+    /** 409 on save: the record was changed since it was loaded (optimistic locking) */
+    staleItem: string;
+    /** Button: load the latest record and keep the user's edits over it */
+    staleReload: string;
+    /** Seen while editing (on focus or by polling): the record changed elsewhere, nothing failed yet */
+    staleLive: string;
   };
   emptyState: {
     /** "You don't have permission to create items in {collection}" */
@@ -238,6 +244,97 @@ export interface SaveOptionsTranslations {
   };
 }
 
+export interface RevisionHistoryTranslations {
+  title: string;
+  empty: string;
+  loadFailed: string;
+  retry: string;
+  columns: { when: string; who: string; action: string; changes: string };
+  actions: { create: string; update: string; delete: string };
+  /** A revision whose user is not readable */
+  unknownUser: string;
+}
+
+/** ExportButton: the permission-checked export (FB-14). */
+export interface ExportButtonTranslations {
+  label: string;
+  csv: string;
+  json: string;
+  /** "Exported {rows} rows to {filename}" */
+  done: string;
+  failed: string;
+}
+
+/** ConfigTransferPanel: project configuration export / import (FB-15). */
+export interface ConfigTransferTranslations {
+  title: string;
+  description: string;
+  loadFailed: string;
+  retry: string;
+  tabs: { revisions: string; import: string };
+  revisions: {
+    publish: string;
+    notePlaceholder: string;
+    published: string;
+    unchanged: string;
+    empty: string;
+    download: string;
+    columns: { number: string; note: string; created: string; summary: string };
+  };
+  importTab: {
+    adminOnly: string;
+    file: string;
+    fileHelp: string;
+    deployment: string;
+    deploymentHelp: string;
+    import: string;
+    imported: string;
+    badFile: string;
+    empty: string;
+    columns: { number: string; source: string; created: string; summary: string };
+    dryRun: string;
+    apply: string;
+    overwriteDrift: string;
+    allowDestructive: string;
+    confirm: string;
+    confirmHelp: string;
+    running: string;
+  };
+  plan: {
+    title: string;
+    outcome: string;
+    noChanges: string;
+    added: string;
+    changed: string;
+    removed: string;
+    destructive: string;
+    drift: string;
+    conflicts: string;
+    error: string;
+    /** Resolving local_object conflicts through the project Id_Map */
+    resolve: {
+      title: string;
+      help: string;
+      adopt: string;
+      createNew: string;
+      skip: string;
+      noMatch: string;
+      /** {target} */
+      adoptTarget: string;
+      save: string;
+      /** {count} */
+      saved: string;
+    };
+  };
+  state: {
+    title: string;
+    source: string;
+    record: string;
+    lastOutcome: string;
+    none: string;
+  };
+}
+
 export interface CollectionsTranslations {
   list: CollectionListTranslations;
   listToolbar: CollectionListToolbarTranslations;
@@ -250,6 +347,9 @@ export interface CollectionsTranslations {
   filterPanel: FilterPanelTranslations;
   navigation: ContentNavigationTranslations;
   saveOptions: SaveOptionsTranslations;
+  revisionHistory: RevisionHistoryTranslations;
+  exportButton: ExportButtonTranslations;
+  configTransfer: ConfigTransferTranslations;
 }
 
 export const collectionsDefaults: CollectionsTranslations = {
@@ -352,6 +452,11 @@ export const collectionsDefaults: CollectionsTranslations = {
     errors: {
       loadFailed: 'Failed to load form data',
       saveFailed: 'Failed to save item',
+      staleItem:
+        'Someone else changed this record after you opened it, so your changes were not saved. Reload to get their version; your edits are kept on top of it, then save again.',
+      staleReload: 'Reload and keep my edits',
+      staleLive:
+        'Someone else changed this record while you had it open. Reload to get their version (your edits are kept on top of it) before you save.',
       deleteFailed: 'Failed to delete item',
       validationFailed: 'Validation failed. Please fix the highlighted fields.',
       permissionsLoadFailed:
@@ -441,8 +546,89 @@ export const collectionsDefaults: CollectionsTranslations = {
       ctrl: 'Ctrl',
     },
   },
+  revisionHistory: {
+    title: 'History',
+    empty: 'No changes recorded yet.',
+    loadFailed: 'The history could not be loaded.',
+    retry: 'Retry',
+    columns: { when: 'When', who: 'Who', action: 'Action', changes: 'Changed fields' },
+    actions: { create: 'Created', update: 'Updated', delete: 'Deleted' },
+    unknownUser: 'Unknown user',
+  },
+  exportButton: {
+    label: 'Export',
+    csv: 'CSV',
+    json: 'JSON',
+    done: 'Exported {rows} rows to {filename}',
+    failed: 'The export failed',
+  },
+  configTransfer: {
+    title: 'Configuration transfer',
+    description:
+      'Publish this project\'s configuration as a numbered revision, download it, and import a revision from another project: dry run first, then apply.',
+    loadFailed: 'Could not load:',
+    retry: 'Retry',
+    tabs: { revisions: 'Revisions', import: 'Import' },
+    revisions: {
+      publish: 'Publish revision',
+      notePlaceholder: 'Note (optional)',
+      published: 'Revision {number} published',
+      unchanged: 'Nothing changed since revision {number}',
+      empty: 'No revision published yet.',
+      download: 'Download',
+      columns: { number: '#', note: 'Note', created: 'Published', summary: 'Contents' },
+    },
+    importTab: {
+      adminOnly: 'Only a project administrator can import, dry-run and apply a revision.',
+      file: 'Revision file',
+      fileHelp: 'A revision downloaded from the Revisions tab of another project',
+      deployment: 'Source',
+      deploymentHelp: 'Where the file comes from, e.g. dev or staging',
+      import: 'Import',
+      imported: 'Revision {number} imported',
+      badFile: 'This file is not a revision export.',
+      empty: 'No revision imported yet.',
+      columns: { number: '#', source: 'Source', created: 'Imported', summary: 'Contents' },
+      dryRun: 'Dry run',
+      apply: 'Apply',
+      overwriteDrift: 'Overwrite changes made in this project',
+      allowDestructive: 'Allow removals',
+      confirm: 'Confirm with the project path',
+      confirmHelp: 'Needed to apply with removals allowed',
+      running: 'Running...',
+    },
+    plan: {
+      title: 'Plan of revision {number} ({kind})',
+      outcome: 'Outcome: {outcome}',
+      noChanges: 'No changes.',
+      added: 'Added',
+      changed: 'Changed',
+      removed: 'Removed',
+      destructive: 'Removals',
+      drift: 'Changed in this project since the last import',
+      conflicts: 'Conflicts',
+      error: 'Failed: {detail}',
+      resolve: {
+        title: 'Resolve objects this project already has',
+        help: 'Adopt existing: the imported object is this project\'s object, and the apply updates it. Create new: the apply adds a separate object.',
+        adopt: 'Adopt existing',
+        createNew: 'Create new',
+        skip: 'Decide later',
+        noMatch: 'No matching object found by name; overwrite it or resolve it in the source project.',
+        adoptTarget: 'Matches {target}',
+        save: 'Save choices and dry-run again',
+        saved: '{count} choice(s) saved to the id map.',
+      },
+    },
+    state: {
+      title: 'Import state',
+      source: 'Source: {source}',
+      record: 'Last applied revision: {number} ({at})',
+      lastOutcome: 'Last outcome: {outcome}',
+      none: 'Nothing imported yet.',
+    },
+  },
 };
-
 export const collectionsId: CollectionsTranslations = {
   list: {
     errors: {
@@ -539,6 +725,11 @@ export const collectionsId: CollectionsTranslations = {
     errors: {
       loadFailed: 'Gagal memuat data formulir',
       saveFailed: 'Gagal menyimpan item',
+      staleItem:
+        'Orang lain mengubah data ini setelah Anda membukanya, sehingga perubahan Anda tidak disimpan. Muat ulang untuk mendapatkan versi mereka; suntingan Anda tetap di atasnya, lalu simpan lagi.',
+      staleReload: 'Muat ulang dan pertahankan suntingan saya',
+      staleLive:
+        'Orang lain mengubah data ini saat Anda membukanya. Muat ulang untuk mendapatkan versi mereka (suntingan Anda tetap di atasnya) sebelum menyimpan.',
       deleteFailed: 'Gagal menghapus item',
       validationFailed: 'Validasi gagal. Harap perbaiki kolom yang ditandai.',
       permissionsLoadFailed:
@@ -626,6 +817,88 @@ export const collectionsId: CollectionsTranslations = {
     discardChanges: 'Buang Perubahan',
     kbd: {
       ctrl: 'Ctrl',
+    },
+  },
+  revisionHistory: {
+    title: 'Riwayat',
+    empty: 'Belum ada perubahan yang tercatat.',
+    loadFailed: 'Riwayat tidak dapat dimuat.',
+    retry: 'Coba lagi',
+    columns: { when: 'Waktu', who: 'Oleh', action: 'Aksi', changes: 'Kolom yang diubah' },
+    actions: { create: 'Dibuat', update: 'Diperbarui', delete: 'Dihapus' },
+    unknownUser: 'Pengguna tidak dikenal',
+  },
+  exportButton: {
+    label: 'Ekspor',
+    csv: 'CSV',
+    json: 'JSON',
+    done: '{rows} baris diekspor ke {filename}',
+    failed: 'Ekspor gagal',
+  },
+  configTransfer: {
+    title: 'Transfer konfigurasi',
+    description:
+      'Terbitkan konfigurasi proyek ini sebagai revisi bernomor, unduh, dan impor revisi dari proyek lain: uji coba dulu, lalu terapkan.',
+    loadFailed: 'Tidak dapat memuat:',
+    retry: 'Coba lagi',
+    tabs: { revisions: 'Revisi', import: 'Impor' },
+    revisions: {
+      publish: 'Terbitkan revisi',
+      notePlaceholder: 'Catatan (opsional)',
+      published: 'Revisi {number} diterbitkan',
+      unchanged: 'Tidak ada perubahan sejak revisi {number}',
+      empty: 'Belum ada revisi yang diterbitkan.',
+      download: 'Unduh',
+      columns: { number: '#', note: 'Catatan', created: 'Diterbitkan', summary: 'Isi' },
+    },
+    importTab: {
+      adminOnly: 'Hanya administrator proyek yang dapat mengimpor, menguji coba, dan menerapkan revisi.',
+      file: 'Berkas revisi',
+      fileHelp: 'Revisi yang diunduh dari tab Revisi proyek lain',
+      deployment: 'Sumber',
+      deploymentHelp: 'Asal berkas, mis. dev atau staging',
+      import: 'Impor',
+      imported: 'Revisi {number} diimpor',
+      badFile: 'Berkas ini bukan ekspor revisi.',
+      empty: 'Belum ada revisi yang diimpor.',
+      columns: { number: '#', source: 'Sumber', created: 'Diimpor', summary: 'Isi' },
+      dryRun: 'Uji coba',
+      apply: 'Terapkan',
+      overwriteDrift: 'Timpa perubahan yang dibuat di proyek ini',
+      allowDestructive: 'Izinkan penghapusan',
+      confirm: 'Konfirmasi dengan path proyek',
+      confirmHelp: 'Diperlukan untuk menerapkan dengan penghapusan',
+      running: 'Berjalan...',
+    },
+    plan: {
+      title: 'Rencana revisi {number} ({kind})',
+      outcome: 'Hasil: {outcome}',
+      noChanges: 'Tidak ada perubahan.',
+      added: 'Ditambah',
+      changed: 'Diubah',
+      removed: 'Dihapus',
+      destructive: 'Penghapusan',
+      drift: 'Diubah di proyek ini sejak impor terakhir',
+      conflicts: 'Konflik',
+      error: 'Gagal: {detail}',
+      resolve: {
+        title: 'Selesaikan objek yang sudah dimiliki proyek ini',
+        help: 'Adopsi yang ada: objek impor adalah objek proyek ini, dan penerapan memperbaruinya. Buat baru: penerapan menambah objek terpisah.',
+        adopt: 'Adopsi yang ada',
+        createNew: 'Buat baru',
+        skip: 'Putuskan nanti',
+        noMatch: 'Tidak ada objek yang cocok menurut nama; timpa atau selesaikan di proyek sumber.',
+        adoptTarget: 'Cocok dengan {target}',
+        save: 'Simpan pilihan dan uji coba lagi',
+        saved: '{count} pilihan disimpan ke peta id.',
+      },
+    },
+    state: {
+      title: 'Status impor',
+      source: 'Sumber: {source}',
+      record: 'Revisi terakhir yang diterapkan: {number} ({at})',
+      lastOutcome: 'Hasil terakhir: {outcome}',
+      none: 'Belum ada yang diimpor.',
     },
   },
 };

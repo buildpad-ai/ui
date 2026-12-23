@@ -286,9 +286,12 @@ export interface WorkflowsTranslations {
       collection: string;
       workflow: string;
       filterRule: string;
+      stateField: string;
       created: string;
     };
     hasFilter: string;
+    /** Shown in the State field column when none is set */
+    noStateField: string;
     noFilter: string;
     /** "Edit assignment for {collection}" */
     editAriaLabel: string;
@@ -329,6 +332,9 @@ export interface WorkflowsTranslations {
       filterRuleDescription: string;
       /** A JSON sample — shown as it is, never interpolated */
       filterRulePlaceholder: string;
+      stateField: string;
+      stateFieldDescription: string;
+      stateFieldPlaceholder: string;
     };
     validation: {
       required: string;
@@ -349,6 +355,9 @@ export interface WorkflowsTranslations {
       updated: string;
       createFailed: string;
       updateFailed: string;
+      fieldsLoadFailed: string;
+      /** Title of the notification listing the server's warnings on save */
+      savedWithWarnings: string;
     };
   };
   instancesManager: {
@@ -635,9 +644,11 @@ export const workflowsDefaults: WorkflowsTranslations = {
       collection: 'Collection',
       workflow: 'Workflow',
       filterRule: 'Filter Rule',
+      stateField: 'State field',
       created: 'Created',
     },
     hasFilter: 'Has filter',
+    noStateField: 'Not set',
     noFilter: 'No filter',
     editAriaLabel: 'Edit assignment for {collection}',
     deleteAriaLabel: 'Delete assignment for {collection}',
@@ -674,6 +685,9 @@ export const workflowsDefaults: WorkflowsTranslations = {
       filterRule: 'Filter Rule (JSON)',
       filterRuleDescription: 'Optional filter to conditionally apply workflow based on item properties',
       filterRulePlaceholder: '{"status": {"_eq": "draft"}}',
+      stateField: 'State field',
+      stateFieldDescription: 'The workflow writes the current state into this field',
+      stateFieldPlaceholder: 'Select a field',
     },
     validation: {
       required: 'Workflow and Collection are required',
@@ -693,6 +707,8 @@ export const workflowsDefaults: WorkflowsTranslations = {
       updated: 'Workflow assignment updated successfully',
       createFailed: 'Failed to create workflow assignment',
       updateFailed: 'Failed to update workflow assignment',
+      fieldsLoadFailed: 'Failed to load the collection fields',
+      savedWithWarnings: 'Saved with warnings',
     },
   },
   instancesManager: {
@@ -972,9 +988,11 @@ export const workflowsId: WorkflowsTranslations = {
       collection: 'Koleksi',
       workflow: 'Alur Kerja',
       filterRule: 'Aturan Filter',
+      stateField: 'Kolom status',
       created: 'Dibuat',
     },
     hasFilter: 'Ada filter',
+    noStateField: 'Belum diatur',
     noFilter: 'Tanpa filter',
     editAriaLabel: 'Ubah penugasan untuk {collection}',
     deleteAriaLabel: 'Hapus penugasan untuk {collection}',
@@ -1012,6 +1030,9 @@ export const workflowsId: WorkflowsTranslations = {
       filterRuleDescription:
         'Filter opsional untuk menerapkan alur kerja secara bersyarat berdasarkan properti item',
       filterRulePlaceholder: '{"status": {"_eq": "draft"}}',
+      stateField: 'Kolom status',
+      stateFieldDescription: 'Alur kerja menulis status saat ini ke kolom ini',
+      stateFieldPlaceholder: 'Pilih kolom',
     },
     validation: {
       required: 'Alur Kerja dan Koleksi wajib diisi',
@@ -1031,6 +1052,8 @@ export const workflowsId: WorkflowsTranslations = {
       updated: 'Penugasan alur kerja berhasil diperbarui',
       createFailed: 'Gagal membuat penugasan alur kerja',
       updateFailed: 'Gagal memperbarui penugasan alur kerja',
+      fieldsLoadFailed: 'Gagal memuat kolom koleksi',
+      savedWithWarnings: 'Tersimpan dengan peringatan',
     },
   },
   instancesManager: {

@@ -35,6 +35,8 @@ export interface WorkflowStateEngineFieldsProps {
   roles: WorkflowRoleOption[] | null;
   /** Calendar keys to choose from (besides the built-in default); null when they cannot be read. */
   calendars: string[] | null;
+  /** Calendar names by key, for the picker labels. */
+  calendarNames?: Record<string, string> | null;
   /** The message of a refused timer field, if any */
   timersError?: string;
   /** Called when the reminder text does not parse (true) or parses again (false) */
@@ -53,6 +55,7 @@ export const WorkflowStateEngineFields: React.FC<WorkflowStateEngineFieldsProps>
   onTimersChange,
   roles,
   calendars,
+  calendarNames,
   timersError,
   onRemindersInvalid,
   t,
@@ -73,7 +76,7 @@ export const WorkflowStateEngineFields: React.FC<WorkflowStateEngineFieldsProps>
   ];
   const calendarOptions = [
     { value: '', label: t.timing.defaultCalendar },
-    ...(calendars ?? []).map((key) => ({ value: key, label: key })),
+    ...(calendars ?? []).map((key) => ({ value: key, label: calendarNames?.[key] ? `${calendarNames[key]} (${key})` : key })),
   ];
   if (timers.calendar && calendars && !calendars.includes(timers.calendar)) {
     calendarOptions.push({ value: timers.calendar, label: timers.calendar });
@@ -122,7 +125,18 @@ export const WorkflowStateEngineFields: React.FC<WorkflowStateEngineFieldsProps>
           max={WORKFLOW_TIMER_MAX_DAYS}
           allowDecimal={false}
           value={timers.dueDays ?? ''}
-          onChange={(value) => onTimersChange({ ...timers, dueDays: toNumberOrEmpty(value) })}
+          onChange={(value) => {
+            const dueDays = toNumberOrEmpty(value);
+            if (dueDays === '') {
+              // No due period means no reminders: a state may have no SLA at all
+              setReminderText('');
+              setReminderInvalid(false);
+              onRemindersInvalid?.(false);
+              onTimersChange({ ...timers, dueDays, remindDaysBefore: [] });
+              return;
+            }
+            onTimersChange({ ...timers, dueDays });
+          }}
           data-testid="workflow-state-due-days"
         />
         <NumberInput

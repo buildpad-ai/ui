@@ -132,3 +132,24 @@ describe('rightsFromEngine / isMissingRightsEndpoint (FB-12)', () => {
     expect(isMissingRightsEndpoint(new Error('x'))).toBe(false);
   });
 });
+
+describe('sharedRequest (FB-11: cards share one call)', () => {
+  it('runs one request for callers in flight at the same time, and asks again once settled', async () => {
+    const { sharedRequest } = await import('../src/item-rights');
+    let calls = 0;
+    let release!: (v: string) => void;
+    const run = () => {
+      calls++;
+      return new Promise<string>((r) => (release = r));
+    };
+    const a = sharedRequest('rights:c:1', run);
+    const b = sharedRequest('rights:c:1', run);
+    expect(calls).toBe(1);
+    release('ok');
+    await expect(Promise.all([a, b])).resolves.toEqual(['ok', 'ok']);
+    const c = sharedRequest('rights:c:1', run);
+    expect(calls).toBe(2);
+    release('again');
+    await expect(c).resolves.toBe('again');
+  });
+});

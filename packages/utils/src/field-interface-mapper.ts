@@ -556,6 +556,7 @@ function getExplicitInterface(
           enableSelect: options?.enableSelect !== false,
           letterbox: options?.letterbox === true,
           preset: options?.preset as string,
+          maxSize: options?.maxSize as number | undefined,
         },
       };
 
@@ -569,6 +570,11 @@ function getExplicitInterface(
         props: {
           folder: options?.folder as string,
           accept: options?.accept as string,
+          // File limits (FB-04): the size and count were dropped here, so
+          // the interface never saw them and any size uploaded.
+          maxSize: options?.maxSize as number | undefined,
+          maxFiles: options?.maxFiles as number | undefined,
+          libraryScope: options?.libraryScope as 'all' | 'related' | undefined,
           limit: options?.limit as number,
           enableCreate: options?.enableCreate !== false,
           enableSelect: options?.enableSelect !== false,
@@ -751,12 +757,15 @@ function getTypeBasedInterface(
   ) {
     let dateType: "datetime" | "date" | "time" | "timestamp" = "datetime";
 
-    if (dataType?.includes("date") && !dataType?.includes("time")) {
-      dateType = "date";
-    } else if (dataType?.includes("time") && !dataType?.includes("date")) {
-      dateType = "time";
-    } else if (dataType?.includes("timestamp")) {
+    // Check `timestamp` first: Postgres reports "timestamp with time zone",
+    // which contains "time" but not "date" and was misread as a time-only
+    // field (only HH:mm:ss shown, parsed from the wrong part of the value).
+    if (type === "timestamp" || dataType?.includes("timestamp")) {
       dateType = "timestamp";
+    } else if (type === "date" || (dataType?.includes("date") && !dataType?.includes("time"))) {
+      dateType = "date";
+    } else if (type === "time" || (dataType?.includes("time") && !dataType?.includes("date"))) {
+      dateType = "time";
     }
 
     return {

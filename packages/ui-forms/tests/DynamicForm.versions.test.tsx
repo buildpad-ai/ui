@@ -18,7 +18,10 @@ const h = vi.hoisted(() => ({
   versionsFail: false,
   item: {} as Record<string, unknown>,
   schema: [] as Array<{ field: string; type: string }>,
-  savedDraft: null as null | { id: string; form_key: string; data: Record<string, unknown> },
+  savedDraft: null as null | { id: string; form_key: string; data: Record<string, unknown>; date_updated?: string },
+  draftLoadError: null as Error | null,
+  loadCalls: [] as unknown[][],
+  removed: [] as string[],
 }));
 
 vi.mock('@buildpad/ui-collections', () => ({
@@ -38,9 +41,15 @@ vi.mock('@buildpad/hooks', () => ({
     getVersion: async (_k: string, n: number) => h.versions.find((v) => v.version === n) ?? null,
   }),
   useFormSubmissionDrafts: () => ({
-    load: async () => h.savedDraft,
+    load: async (...args: unknown[]) => {
+      h.loadCalls.push(args);
+      if (h.draftLoadError) throw h.draftLoadError;
+      return h.savedDraft;
+    },
     save: async (d: unknown) => d,
-    remove: async () => undefined,
+    remove: async (id: string) => {
+      h.removed.push(id);
+    },
   }),
 }));
 
@@ -89,6 +98,9 @@ beforeEach(() => {
   h.item = {};
   h.schema = [{ field: 'fb_form_key', type: 'string' }, { field: 'fb_form_version', type: 'integer' }];
   h.savedDraft = null;
+  h.draftLoadError = null;
+  h.loadCalls = [];
+  h.removed = [];
 });
 
 const rendered = () => h.formProps.current?.definition as FormDefinition;
@@ -141,5 +153,33 @@ describe('DynamicForm versions', () => {
       fb_form_version: 1,
     });
     await waitFor(() => expect(screen.getByTestId('dynamic-form-save-draft')).toBeTruthy());
+    // Said at the top, so the user of a long form knows it is their draft.
+    const notice = screen.getByTestId('dynamic-form-draft-restored');
+    expect(notice.textContent).toMatch(/draft .* restored/i);
+    expect(screen.getByTestId('dynamic-form').firstElementChild).toBe(notice);
+  });
+
+  it('has no restored notice without a saved draft', async () => {
+    renderForm({ enableDrafts: true });
+    await screen.findByTestId('collection-form');
+    expect(screen.queryByTestId('dynamic-form-draft-restored')).toBeNull();
+  });
+
+  it('shows a draft load error instead of swallowing it, and still renders the form (FB-06)', async () => {
+    h.draftLoadError = new Error('API error: 403 - Forbidden');
+    renderForm({ enableDrafts: true });
+    await screen.findByTestId('collection-form');
+    expect(screen.getByTestId('dynamic-form-draft-error').textContent).toMatch(/403/);
+  });
+
+  it('reads the draft for the given user, shows when it was saved, and deletes it after submit (FB-06)', async () => {
+    h.savedDraft = { id: 'd1', form_key: 'app', data: {}, date_updated: '2026-12-16T10:00:00Z' };
+    renderForm({ enableDrafts: true, currentUserId: 'u1' });
+    await screen.findByTestId('collection-form');
+    expect(h.loadCalls[0]).toEqual(['app', { userId: 'u1' }]);
+    expect(screen.getByTestId('dynamic-form-draft-saved').textContent).toMatch(/Draft saved/);
+    (h.formProps.current?.onSuccess as (d?: unknown) => void)({ id: 1 });
+    await waitFor(() => expect(h.removed).toEqual(['d1']));
+    await waitFor(() => expect(screen.queryByTestId('dynamic-form-draft-saved')).toBeNull());
   });
 });

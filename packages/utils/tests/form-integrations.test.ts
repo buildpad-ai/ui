@@ -40,7 +40,9 @@ describe('searchable fields', () => {
     expect(checkSearchableField({ ...ok, type: 'json' as never })).toBe('type_invalid');
     expect(checkSearchableField({ ...ok, label: ' ' })).toBe('label_missing');
     expect(checkSearchableField({ ...ok, collection: '' })).toBe('collection_missing');
-    expect(checkSearchableField(ok, [{ key: 'nric' }])).toBe('key_taken');
+    expect(checkSearchableField(ok, [{ key: 'nric', collection: 'fb_submissions', status: 'active' }])).toBe('key_taken');
+    expect(checkSearchableField(ok, [{ key: 'nric', collection: 'other', status: 'active' }])).toBeNull();
+    expect(checkSearchableField(ok, [{ key: 'nric', collection: 'fb_submissions', status: 'retired' }])).toBeNull();
   });
 
   it('builds an indexed column of the right type', () => {

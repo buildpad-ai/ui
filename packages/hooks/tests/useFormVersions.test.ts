@@ -127,10 +127,11 @@ describe('useFormVersions.publish', () => {
     expect(calls).toEqual([
       'GET /api/permissions/sets/form:application',
       'GET /api/permissions',
+      'GET /api/policies',
       'POST /api/permissions',
       'DELETE /api/permissions/old',
     ]);
-    const posted = JSON.parse(apiRequestMock.mock.calls[2][1].body);
+    const posted = JSON.parse(apiRequestMock.mock.calls[3][1].body);
     expect(posted).toMatchObject({ policy: 'applicant', action: 'read', collection: 'applications', permissions: { status: { _in: ['Draft'] } } });
     expect(out?.draft.managed_permissions).toEqual([{ id: 'new-1', policy: 'applicant', action: 'read' }]);
     // The non-atomic path is said out loud.
@@ -288,6 +289,8 @@ describe('useFormVersions.publish (atomic permission set)', () => {
       ]),
     );
     expect(body.rules).toHaveLength(3);
+    // No stamp columns in SCHEMA: the read rules list none.
+    expect(body.rules.find((r: { action: string }) => r.action === 'read').fields).not.toContain('fb_form_key');
     // No per-rule writes, and the version row came from the set call.
     expect(apiRequestMock.mock.calls.filter(([p, i]) => p === '/api/permissions' && i?.method === 'POST')).toHaveLength(0);
     expect(stores.fb_form_versions.createOne).not.toHaveBeenCalled();
@@ -297,6 +300,38 @@ describe('useFormVersions.publish (atomic permission set)', () => {
     expect(out?.warnings).toEqual([]);
     expect(out?.version).toMatchObject({ id: 'v1', version: 1 });
     expect(out?.draft.managed_permissions?.map((m) => m.id)).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('publishes own-records and my-team cells as the Engine rule shape', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    engine();
+    const scoped: FormDefinition = {
+      ...WF_DRAFT,
+      workflow: { workflow: 'wf', status_field: 'status', team_field: 'team' },
+      state_permissions: [
+        { policy: 'applicant', state: 'Draft', access: 'edit', scope: 'own' },
+        { policy: 'officer', state: 'Submitted', access: 'view', scope: 'team' },
+      ],
+    };
+    await act(async () => {
+      await result.current.publish({ draft: scoped, schema: SCHEMA });
+    });
+    const body = JSON.parse(apiRequestMock.mock.calls.find(([p]) => String(p).endsWith('/apply'))![1].body);
+    expect(body.rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          policy: 'applicant',
+          action: 'update',
+          permissions: { _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }] },
+        }),
+        expect.objectContaining({
+          policy: 'officer',
+          action: 'read',
+          permissions: { _and: [{ status: { _in: ['Submitted'] } }, { team: { _eq: '$CURRENT_USER.team' } }] },
+        }),
+      ]),
+    );
   });
 
   it('writes nothing else when the set call fails (the server rolled it back)', async () => {
@@ -309,6 +344,37 @@ describe('useFormVersions.publish (atomic permission set)', () => {
     expect(apiRequestMock.mock.calls.filter(([, i]) => i?.method === 'DELETE')).toHaveLength(0);
     expect(stores.fb_form_versions.createOne).not.toHaveBeenCalled();
     expect(stores.fb_definitions.updateOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFormVersions.publish (stamp readable, FB-11)', () => {
+  it('generated read rules cover fb_form_key / fb_form_version when the collection has them', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    stores.fb_definitions ??= { readByQuery: vi.fn(), readOne: vi.fn(), createOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn() };
+    apiRequestMock.mockImplementation(async (path: string, init?: { method?: string; body?: string }) => {
+      if (String(path).endsWith('/apply')) {
+        const body = JSON.parse(init!.body!);
+        return { data: { set_key: 'form:application', removed: 0, created: body.rules.map((_: unknown, i: number) => `r${i}`), item: { id: 'v1', ...body.item.data } } };
+      }
+      if (isSetsCall(String(path))) return { data: [] };
+      if (String(path).startsWith('/api/permissions')) return { data: [] };
+      return {};
+    });
+    const draft: FormDefinition = {
+      ...DRAFT,
+      workflow: { workflow: 'wf', status_field: 'status' },
+      state_permissions: [{ policy: 'applicant', state: 'Draft', access: 'edit' }],
+    } as FormDefinition;
+    const schema = [...SCHEMA, { field: 'status', type: 'string' }, { field: 'fb_form_key', type: 'string' }, { field: 'fb_form_version', type: 'integer' }];
+    await act(async () => {
+      await result.current.publish({ draft, schema });
+    });
+    const rules = JSON.parse(apiRequestMock.mock.calls.find(([p]) => String(p).endsWith('/apply'))![1].body).rules;
+    const read = rules.find((r: { action: string }) => r.action === 'read');
+    const update = rules.find((r: { action: string }) => r.action === 'update');
+    expect(read.fields).toEqual(expect.arrayContaining(['fb_form_key', 'fb_form_version']));
+    expect(update.fields).not.toContain('fb_form_key');
   });
 });
 
@@ -361,6 +427,24 @@ describe('useFormDefinitions (backward compatibility)', () => {
     expect(def?.workflow).toEqual({ workflow: 'wf' });
     expect(def?.state_permissions).toEqual([]);
   });
+
+  it('carries api_groups and parent_link through (FB-03, FB-10)', async () => {
+    const { result } = renderHook(() => useFormDefinitions());
+    const api_groups = [{ id: 'g', action: 'lookup', inputs: [], outputs: [] }];
+    const parent_link = { collection: 'applications', field: 'parent' };
+    stores.fb_definitions.readOne.mockResolvedValue({
+      id: 'f1',
+      name: 'A',
+      target_collection: 'applications',
+      definition: { sections: [], api_groups, parent_link },
+    });
+    let def: FormDefinition | undefined;
+    await act(async () => {
+      def = await result.current.get('f1');
+    });
+    expect(def?.api_groups).toEqual(api_groups);
+    expect(def?.parent_link).toEqual(parent_link);
+  });
 });
 
 describe('formPermissionSetKey', () => {
@@ -370,5 +454,72 @@ describe('formPermissionSetKey', () => {
 
   it('refuses a key with uppercase letters instead of folding it onto another form', () => {
     expect(() => formPermissionSetKey('Visit_Request')).toThrow(/lowercase/);
+  });
+});
+
+describe('useFormVersions.publish (FB-04 file limits onto the field)', () => {
+  const FILE_DRAFT: FormDefinition = {
+    ...DRAFT,
+    sections: [
+      {
+        id: 's',
+        fields: [
+          { field: 'full_name' },
+          { field: 'attachments', file_limits: { accept: '.pdf,image/*', max_size: 1048576, max_files: 2 } },
+          { field: 'photo', file_limits: {} },
+        ],
+      },
+    ],
+  };
+  const FILE_SCHEMA = [
+    { field: 'full_name', type: 'string' },
+    { field: 'attachments', type: 'alias' },
+    { field: 'photo', type: 'uuid' },
+  ];
+
+  it('writes the limits to the field options in the Engine spelling, keeping other options', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    stores.fb_form_versions.createOne.mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v1', ...row }));
+    apiRequestMock.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path === '/api/fields/applications/attachments' && !init?.method) {
+        return { data: { field: 'attachments', meta: { options: { file_access: 'record', maxSize: 5 } } } };
+      }
+      return {};
+    });
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: FILE_DRAFT, schema: FILE_SCHEMA });
+    });
+    const patch = apiRequestMock.mock.calls.find(([p, i]) => p === '/api/fields/applications/attachments' && i?.method === 'PATCH');
+    expect(JSON.parse(patch![1].body)).toEqual({
+      meta: {
+        options: {
+          file_access: 'record',
+          file_limits: { accept: '.pdf,image/*', max_size: 1048576, max_files: 2 },
+          accept: '.pdf,image/*',
+          maxSize: 1048576,
+          maxFiles: 2,
+        },
+      },
+    });
+    // Empty builder limits leave the field's own limits alone.
+    expect(apiRequestMock.mock.calls.some(([p]) => String(p).includes('/photo'))).toBe(false);
+    expect(out?.warnings).toEqual([]);
+  });
+
+  it('warns, without failing the publish, when the field cannot be written', async () => {
+    const { result } = renderHook(() => useFormVersions());
+    stores.fb_form_versions.readByQuery.mockResolvedValue({ data: [] });
+    stores.fb_form_versions.createOne.mockImplementation(async (row: Record<string, unknown>) => ({ id: 'v1', ...row }));
+    apiRequestMock.mockImplementation(async (path: string) => {
+      if (path.startsWith('/api/fields/')) throw new Error('forbidden');
+      return {};
+    });
+    let out: Awaited<ReturnType<typeof result.current.publish>> | undefined;
+    await act(async () => {
+      out = await result.current.publish({ draft: FILE_DRAFT, schema: FILE_SCHEMA });
+    });
+    expect(out?.warnings).toEqual([{ code: 'file_limits_sync_failed', fields: ['attachments'] }]);
   });
 });

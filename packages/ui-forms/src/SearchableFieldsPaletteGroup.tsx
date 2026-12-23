@@ -56,7 +56,9 @@ export function SearchableFieldsPaletteGroup({
       </Text>
       {list.length === 0 ? (
         <Text size="xs" c="dimmed" py={4}>
-          {t.searchable.paletteEmpty}
+          {activeSearchableFields(fields).length > 0 && !q
+            ? t.searchable.paletteAllPlaced
+            : t.searchable.paletteEmpty}
         </Text>
       ) : (
         list.map((f) => (

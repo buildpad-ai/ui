@@ -130,6 +130,11 @@ export {
   toReadOnlyDefinition,
   statePermissionFields,
   planStatePermissions,
+  SEEDED_POLICY_IDS,
+  isSystemPolicy,
+  restrictEditableFields,
+  removeHiddenFields,
+  stateScopeFilter,
   type PublishProblem,
   type PermissionDraft,
   type StatePermissionPlan,
@@ -157,6 +162,7 @@ export {
 // File limits of a file field: allowed types, size, count (Dynamic Form Builder)
 export {
   fileLimitsToOptions,
+  withFieldFileLimits,
   matchesAccept,
   checkFileLimits,
   formatFileSize,
@@ -179,6 +185,8 @@ export {
   DEFAULT_SUBMISSIONS_COLLECTION,
   SUBMISSION_STANDARD_FIELDS,
   submissionCollectionSpec,
+  formStampFieldSpecs,
+  missingFormStampFieldSpecs,
   formVersionsCollectionSpec,
   submissionDraftsCollectionSpec,
   formVersionsUniqueIndexSql,
@@ -272,6 +280,7 @@ export {
   type ParsedWorkflowActionParameters,
   type WorkflowParametersProblemCode,
   type ParsedWorkflowFilterRule,
+  humanizeWorkflowKey,
 } from './workflow';
 
 // Engine-only workflow surfaces (versions, timers, owning team, remark, due
@@ -356,3 +365,5 @@ export {
   type TableTranslations,
   type TextDirection,
 } from './i18n';
+
+export { LOCAL_DATE_TIME_OPTIONS, localTimeZone, formatLocalDateTime } from './date-time';

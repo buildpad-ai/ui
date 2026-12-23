@@ -211,6 +211,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
   // keys; null when they cannot be read (the pickers fall back to text)
   const [roleOptions, setRoleOptions] = useState<WorkflowRoleOption[] | null>(null);
   const [calendarKeys, setCalendarKeys] = useState<string[] | null>(null);
+  const [calendarNames, setCalendarNames] = useState<Record<string, string> | null>(null);
   const { canPerform, isAdmin, loading: permsLoading } = usePermissions({
     collections: [workflowsCollection],
   });
@@ -325,7 +326,9 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
     // Calendar CRUD is for administrators; anyone else types the key
     fetchCalendars()
       .then((list) => {
-        if (!cancelled) setCalendarKeys(list.map((calendar) => calendar.key));
+        if (cancelled) return;
+        setCalendarKeys(list.map((calendar) => calendar.key));
+        setCalendarNames(Object.fromEntries(list.filter((c) => c.name).map((c) => [c.key, c.name as string])));
       })
       .catch(() => {
         if (!cancelled) setCalendarKeys(null);
@@ -731,6 +734,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
                   dayCounting={form.workflow_json.day_counting === 'working' ? 'working' : 'calendar'}
                   calendar={form.workflow_json.calendar ?? ''}
                   calendars={calendarKeys}
+                  calendarNames={calendarNames}
                   onChange={({ dayCounting, calendar }) =>
                     setForm((prev) => {
                       const next: WorkflowJson = { ...prev.workflow_json };
@@ -796,6 +800,7 @@ export const WorkflowDetail: React.FC<WorkflowDetailProps> = ({
         engineFeatures={engineFeatures}
         roles={roleOptions}
         calendars={calendarKeys}
+        calendarNames={calendarNames}
         translations={translations}
       />
 

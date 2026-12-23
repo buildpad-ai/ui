@@ -297,6 +297,20 @@ export interface WorkflowAssignmentRecord {
    */
   filter_rule?: WorkflowFilterRule | null;
 
+  /**
+   * The item field the workflow writes the current state into. `null` when
+   * none is set (the Engine then warns `WORKFLOW_STATE_FIELD_UNSET` and the
+   * item's own status never moves). Absent when the grant withholds it.
+   */
+  state_field?: string | null;
+
+  /**
+   * Not a column: the `meta.warnings` the server answered a create or update
+   * with (for example `WORKFLOW_STATE_FIELD_UNSET`). Set by
+   * `useWorkflowAssignments().createAssignment` / `updateAssignment` only.
+   */
+  warnings?: WorkflowServerWarning[];
+
   date_created?: string | null;
   date_updated?: string | null;
   user_created?: string | null;
@@ -416,6 +430,20 @@ export interface WorkflowAssignmentInput {
 
   /** `null` (or absent) assigns the workflow to every item of the collection */
   filter_rule?: WorkflowFilterRule | null;
+
+  /**
+   * Item field the workflow writes the current state into. `null` (or `''`)
+   * clears it on an update; the Engine refuses a name that is no column of
+   * the collection.
+   */
+  state_field?: string | null;
+}
+
+/** One of the `meta.warnings` a DaaS answer carries. */
+export interface WorkflowServerWarning {
+  code: string;
+  message: string;
+  param?: string;
 }
 
 /**
@@ -438,6 +466,15 @@ export interface WorkflowListParams {
 
   /** Free-text search; the searched columns differ per resource. */
   search?: string;
+
+  /** Only rows of this workflow definition (instances list: Engine `workflow_id`). */
+  workflowId?: string;
+
+  /** Only instances of this collection (instances list: Engine `filter[collection]`). */
+  collection?: string;
+
+  /** Only instances of this item (instances list: Engine `filter[item_id]`). */
+  itemId?: string | number;
 }
 
 /** One page of a workflow list. */

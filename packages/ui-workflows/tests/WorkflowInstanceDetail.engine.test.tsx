@@ -34,7 +34,7 @@ vi.mock('@buildpad/hooks', async () => {
       assignInstance: vi.fn(),
     }),
     usePermissions: () => ({ canPerform: () => true, isAdmin: true, loading: false }),
-    useUsers: () => ({ fetchUsers: vi.fn(), getUser: async () => null }),
+    useUsers: () => ({ fetchUsers: async () => ({ users: [], total: 0 }), getUser: async () => null }),
     useRoles: () => ({ getRole: async () => null }),
   };
 });
@@ -84,7 +84,7 @@ describe('WorkflowInstanceDetail with the Engine features', () => {
     expect(within(claim).getByTestId('workflow-instance-detail-history-assignee')).toHaveTextContent('Nobody → u1');
     expect(within(claim).getByTestId('workflow-instance-detail-history-remark')).toHaveTextContent('—');
     const weird = rows[history.length - 1];
-    expect(weird).toHaveTextContent('odd');
+    expect(weird).toHaveTextContent(/odd/i);
     expect(within(weird).getByTestId('workflow-instance-detail-history-assignee')).toHaveTextContent('u1 → Nobody');
   });
 

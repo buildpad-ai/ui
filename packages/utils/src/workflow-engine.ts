@@ -164,11 +164,12 @@ export type WorkflowTimersProblemCode =
 
 /** Why the timer fields cannot be saved, or null. */
 export function findStateTimersProblem(form: WorkflowTimersForm): WorkflowTimersProblemCode | null {
-  const periods = [form.dueDays, form.inactiveDays, ...form.remindDaysBefore].filter(isSet);
+  // Reminders count only against a due period; leftovers without one are dropped on save
+  const reminders = isSet(form.dueDays) ? form.remindDaysBefore : [];
+  const periods = [form.dueDays, form.inactiveDays, ...reminders].filter(isSet);
   if (periods.some((n) => !Number.isInteger(n) || n < 0 || n > WORKFLOW_TIMER_MAX_DAYS)) {
     return 'periodOutOfRange';
   }
-  if (form.remindDaysBefore.length > 0 && !isSet(form.dueDays)) return 'reminderNeedsDue';
   if (isSet(form.dueDays) && form.remindDaysBefore.some((n) => n >= (form.dueDays as number))) {
     return 'reminderNotBeforeDue';
   }
@@ -191,7 +192,9 @@ export function buildStateTimers(
   delete next.calendar;
 
   if (isSet(form.dueDays)) next.due_days = form.dueDays;
-  const reminders = [...new Set(form.remindDaysBefore.filter(isSet))].sort((a, b) => b - a);
+  const reminders = isSet(form.dueDays)
+    ? [...new Set(form.remindDaysBefore.filter(isSet))].sort((a, b) => b - a)
+    : [];
   if (reminders.length > 0) next.remind_days_before = reminders;
   if (isSet(form.inactiveDays)) next.inactive_days = form.inactiveDays;
   if (form.dayCounting) next.day_counting = form.dayCounting;

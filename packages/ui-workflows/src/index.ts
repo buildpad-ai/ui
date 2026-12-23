@@ -77,5 +77,5 @@ export { loadAllWorkflowPolicyOptions } from './workflowPolicies';
 export type { WorkflowPolicyOption, WorkflowPolicyPage } from './workflowPolicies';
 
 // Picker options of the assignment form
-export { loadWorkflowCollectionNames } from './workflowAssignmentOptions';
+export { loadWorkflowCollectionNames, loadWorkflowStateFieldNames, pickStateFieldNames } from './workflowAssignmentOptions';
 export type { WorkflowDefinitionOption } from './workflowAssignmentOptions';

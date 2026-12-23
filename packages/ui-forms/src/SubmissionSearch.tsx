@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Badge,
   Button,
   Group,
@@ -27,13 +28,15 @@ import {
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import { IconAlertCircle, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react';
-import { useSearchableFields, useSubmissionSearch } from '@buildpad/hooks';
+import { useFormDefinitions, useSearchableFields, useSubmissionSearch } from '@buildpad/hooks';
 import { useBuildpadTranslations } from '@buildpad/services';
 import {
   activeSearchableFields,
   buildSearchRequest,
+  formatFieldValue,
   interpolate,
   operatorsForType,
   type DeepPartial,
@@ -41,7 +44,7 @@ import {
   type SearchCondition,
   type SearchOperator,
 } from '@buildpad/utils';
-import type { SearchableField, SearchItemsRow } from '@buildpad/types';
+import type { Field, SearchableField, SearchItemsRow } from '@buildpad/types';
 
 export interface SubmissionSearchProps {
   /** Submission collections to search (1–16). */
@@ -59,8 +62,22 @@ export interface SubmissionSearchProps {
   columnLabels?: Record<string, string>;
   /** Display name per source collection (default the collection name). */
   sourceLabels?: Record<string, string>;
-  /** Sort column. Default `id`. */
+  /** Sort column (need not be shown; it is always requested). Default `id`. */
   sortField?: string;
+  /**
+   * Field holding the form key stamped on each row. Its value is shown as the
+   * form name in the Form column (the key as a tooltip) and it is not shown
+   * as a column of its own. Default `fb_form_key`.
+   */
+  formKeyField?: string;
+  /** Form name per form key. Default: read from the definitions collection. */
+  formNames?: Record<string, string>;
+  /** Definitions collection read for form names (default `fb_definitions`). */
+  formsCollection?: string;
+  /** Short record reference shown per row. Default: first 8 characters of the id. */
+  formatReference?: (row: SearchItemsRow) => string;
+  /** Link of a row (the reference renders as a link to it). */
+  getRowHref?: (row: SearchItemsRow) => string | null | undefined;
   /** Page size (≤ 200). Default 25. */
   pageSize?: number;
   /** Open a result row. */
@@ -70,11 +87,24 @@ export interface SubmissionSearchProps {
   translations?: DeepPartial<FormsTranslations>;
 }
 
-function display(v: unknown, yes: string, no: string): string {
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const SYSTEM_DATETIME_FIELDS = new Set(['created_at', 'updated_at', 'date_created', 'date_updated']);
+
+function display(v: unknown, yes: string, no: string, type?: string): string {
   if (v === null || v === undefined) return '';
   if (typeof v === 'boolean') return v ? yes : no;
+  if (typeof v === 'string' && (type === 'datetime' || (type !== 'date' && ISO_DATETIME.test(v)))) {
+    const out = formatFieldValue(v, { field: '', type: 'timestamp' } as unknown as Field);
+    return out === 'Invalid Date' ? v : out;
+  }
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
+}
+
+/** Default short reference: the first 8 characters of the id. */
+export function shortReference(row: Pick<SearchItemsRow, 'id'>): string {
+  const id = String(row.id ?? '');
+  return id.length > 8 ? id.slice(0, 8) : id;
 }
 
 function coerce(field: SearchableField | undefined, raw: string): unknown {
@@ -95,6 +125,11 @@ export function SubmissionSearch({
   columnLabels,
   sourceLabels,
   sortField = 'id',
+  formKeyField = 'fb_form_key',
+  formNames,
+  formsCollection,
+  formatReference = shortReference,
+  getRowHref,
   pageSize = 25,
   onOpen,
   searchOnMount = true,
@@ -108,7 +143,29 @@ export function SubmissionSearch({
     return all.filter((f) => (seen.has(f.key) ? false : (seen.add(f.key), true)));
   }, [searchableFields, loaded.fields]);
   const byKey = useMemo(() => new Map(fields.map((f) => [f.key, f])), [fields]);
-  const shownColumns = columns ?? fields.map((f) => f.key);
+  const shownColumns = (columns ?? fields.map((f) => f.key)).filter((c) => c !== formKeyField && c !== 'id');
+  // The search API returns id and source on every row and refuses them in fields.
+  const requestedFields = [...new Set([formKeyField, sortField, ...shownColumns])].filter((f) => f !== 'id' && f !== 'source');
+
+  const defs = useFormDefinitions(formsCollection);
+  const [loadedNames, setLoadedNames] = useState<Record<string, string>>({});
+  const listDefs = defs.list;
+  useEffect(() => {
+    if (formNames) return;
+    let live = true;
+    listDefs()
+      .then((all) => {
+        if (!live) return;
+        const map: Record<string, string> = {};
+        for (const d of all) if (d.key) map[d.key] = d.name;
+        setLoadedNames(map);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [formNames, listDefs]);
+  const names = formNames ?? loadedNames;
 
   const [conditions, setConditions] = useState<(SearchCondition & { raw: string })[]>([]);
   const [descending, setDescending] = useState(true);
@@ -121,7 +178,7 @@ export function SubmissionSearch({
       buildSearchRequest({
         sources,
         conditions: conditions.map(({ raw, ...c }) => ({ ...c, value: coerce(byKey.get(c.field), raw) })),
-        fields: shownColumns,
+        fields: requestedFields,
         sort: [`${descending ? '-' : ''}${sortField}`],
         limit: pageSize,
         offset: toPage * pageSize,
@@ -267,6 +324,7 @@ export function SubmissionSearch({
           <Table striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr>
+                <Table.Th>{t.reference}</Table.Th>
                 <Table.Th>{t.source}</Table.Th>
                 {shownColumns.map((c) => (
                   <Table.Th key={c}>{label(c)}</Table.Th>
@@ -276,30 +334,57 @@ export function SubmissionSearch({
             <Table.Tbody>
               {result.data.length === 0 ? (
                 <Table.Tr>
-                  <Table.Td colSpan={shownColumns.length + 1}>
+                  <Table.Td colSpan={shownColumns.length + 2}>
                     <Text size="sm" c="dimmed">
                       {t.noResults}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
               ) : (
-                result.data.map((row) => (
+                result.data.map((row) => {
+                  const href = getRowHref?.(row) ?? undefined;
+                  const formKey = row[formKeyField] == null ? '' : String(row[formKeyField]);
+                  const sourceName = sourceLabels?.[row.source] ?? row.source;
+                  const formName = formKey ? (names[formKey] ?? formKey) : sourceName;
+                  const tip = formKey ? (sources.length > 1 ? `${formKey} · ${sourceName}` : formKey) : row.source;
+                  return (
                   <Table.Tr
                     key={`${row.source}:${row.id}`}
-                    onClick={() => onOpen?.(row)}
-                    style={{ cursor: onOpen ? 'pointer' : undefined }}
+                    onClick={() => {
+                      if (onOpen) onOpen(row);
+                      else if (href && typeof window !== 'undefined') window.location.assign(href);
+                    }}
+                    style={{ cursor: onOpen || href ? 'pointer' : undefined }}
                     data-testid={`search-row-${row.source}-${row.id}`}
                   >
-                    <Table.Td>
-                      <Badge variant="light" size="sm">
-                        {sourceLabels?.[row.source] ?? row.source}
-                      </Badge>
+                    <Table.Td data-testid={`search-ref-${row.source}-${row.id}`}>
+                      <Tooltip label={String(row.id)} withinPortal>
+                        {href ? (
+                          <Anchor href={href} size="sm" ff="monospace" onClick={(e) => e.stopPropagation()}>
+                            {formatReference(row)}
+                          </Anchor>
+                        ) : (
+                          <Text size="sm" ff="monospace">
+                            {formatReference(row)}
+                          </Text>
+                        )}
+                      </Tooltip>
+                    </Table.Td>
+                    <Table.Td data-testid={`search-form-${row.source}-${row.id}`}>
+                      <Tooltip label={tip} withinPortal>
+                        <Badge variant="light" size="sm" title={tip}>
+                          {formName}
+                        </Badge>
+                      </Tooltip>
                     </Table.Td>
                     {shownColumns.map((c) => (
-                      <Table.Td key={c}>{display(row[c], t.yes, t.no)}</Table.Td>
+                      <Table.Td key={c}>
+                        {display(row[c], t.yes, t.no, byKey.get(c)?.type ?? (SYSTEM_DATETIME_FIELDS.has(c) ? 'datetime' : undefined))}
+                      </Table.Td>
                     ))}
                   </Table.Tr>
-                ))
+                  );
+                })
               )}
             </Table.Tbody>
           </Table>

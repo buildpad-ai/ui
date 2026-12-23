@@ -44,6 +44,18 @@ function keySegment(id: PrimaryKey): string {
 /**
  * Items Service — CRUD for collection items
  */
+/**
+ * Optimistic locking: `onEtag` receives the item's `ETag` (null when the
+ * backend sends none). Pass it back as `ifMatch` on `updateOne`; a row
+ * written since then is refused with 409 (`VERSION_CONFLICT`).
+ */
+export interface ItemVersionOptions {
+  onEtag?: (etag: string | null) => void;
+}
+
+const etagReader = (onEtag: (etag: string | null) => void) => (response: Response) =>
+  onEtag(response.headers?.get?.("etag") ?? null);
+
 export class ItemsService {
   private collection: string;
 
@@ -108,10 +120,15 @@ export class ItemsService {
   /**
    * Read a single item by primary key
    */
-  async readOne(id: PrimaryKey, fields?: string[]): Promise<AnyItem> {
+  async readOne(
+    id: PrimaryKey,
+    fields?: string[],
+    options?: ItemVersionOptions
+  ): Promise<AnyItem> {
     const params = fields ? `?fields=${fields.join(",")}` : "";
     const response = await apiRequest<{ data: AnyItem } | AnyItem>(
-      `/api/items/${this.collection}/${keySegment(id)}${params}`
+      `/api/items/${this.collection}/${keySegment(id)}${params}`,
+      options?.onEtag ? { onResponse: etagReader(options.onEtag) } : undefined
     );
 
     // Handle both { data: item } and flat item formats
@@ -155,14 +172,18 @@ export class ItemsService {
    */
   async updateOne(
     id: PrimaryKey,
-    data: Partial<AnyItem>
+    data: Partial<AnyItem>,
+    options?: ItemVersionOptions & { ifMatch?: string | null }
   ): Promise<AnyItem> {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (options?.ifMatch) headers["If-Match"] = options.ifMatch;
     const response = await apiRequest<{ data: AnyItem } | AnyItem>(
       `/api/items/${this.collection}/${keySegment(id)}`,
       {
         method: "PATCH",
         body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
+        headers,
+        ...(options?.onEtag ? { onResponse: etagReader(options.onEtag) } : {}),
       }
     );
 

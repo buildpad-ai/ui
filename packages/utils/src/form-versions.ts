@@ -14,6 +14,8 @@ import type {
   FormManagedPermission,
   FormStampFields,
   FormStatePermission,
+  FormStateScope,
+  FormWorkflowBinding,
   FormVersion,
   Permission,
 } from '@buildpad/types';
@@ -185,33 +187,95 @@ export interface StatePermissionPlan {
 }
 
 /** States per policy and action that the table grants. */
+type ScopeKey = 'all' | 'own' | 'team';
+
 function grantsByPolicy(
   cells: FormStatePermission[],
-): Map<string, { read: Set<string>; update: Set<string> }> {
-  const out = new Map<string, { read: Set<string>; update: Set<string> }>();
+): Map<string, { read: Map<string, ScopeKey>; update: Map<string, ScopeKey> }> {
+  const out = new Map<string, { read: Map<string, ScopeKey>; update: Map<string, ScopeKey> }>();
   for (const c of cells) {
     if (!c.policy || !c.state) continue;
     let entry = out.get(c.policy);
     if (!entry) {
-      entry = { read: new Set(), update: new Set() };
+      entry = { read: new Map(), update: new Map() };
       out.set(c.policy, entry);
     }
-    entry.read.add(c.state);
-    if (c.access === 'edit') entry.update.add(c.state);
+    const scope: ScopeKey = c.scope === 'own' || c.scope === 'team' ? c.scope : 'all';
+    entry.read.set(c.state, scope);
+    if (c.access === 'edit') entry.update.set(c.state, scope);
   }
   return out;
 }
 
-/** The fields a generated rule covers: the primary key, the state column, the form's columns and `extras` when used. */
+/**
+ * The record filter a scope adds beside the state condition. The shapes are
+ * the ones the Engine evaluates (ledger 298): own = `user_created` is the
+ * caller; team = the record's team column equals the caller's team column on
+ * `daas_users`. Null for `all`, or for `team` with no team column set.
+ */
+export function stateScopeFilter(
+  scope: FormStateScope | undefined,
+  workflow: Pick<FormWorkflowBinding, 'team_field' | 'user_team_field'> | null | undefined,
+): Record<string, unknown> | null {
+  if (scope === 'own') return { user_created: { _eq: '$CURRENT_USER' } };
+  if (scope === 'team') {
+    const record = workflow?.team_field?.trim();
+    if (!record) return null;
+    const user = workflow?.user_team_field?.trim() || record;
+    return { [record]: { _eq: `$CURRENT_USER.${user}` } };
+  }
+  return null;
+}
+
+/**
+ * The `permissions` filter of one generated rule. With every state open to
+ * all records it is the plain `{ status: { _in } }`; a scoped state becomes
+ * `{ _and: [{ status: { _in } }, scope] }`, and several scopes are joined
+ * with `_or` (one branch per scope).
+ */
+function stateRuleFilter(
+  states: Map<string, ScopeKey>,
+  statusField: string,
+  workflow: FormWorkflowBinding | null | undefined,
+): Record<string, unknown> {
+  const byScope = new Map<ScopeKey, string[]>();
+  for (const [state, scope] of states) {
+    // A team cell with no team column cannot be expressed: grant nothing
+    // for it rather than every record.
+    if (scope === 'team' && !stateScopeFilter('team', workflow)) continue;
+    const list = byScope.get(scope) ?? [];
+    list.push(state);
+    byScope.set(scope, list);
+  }
+  const branches: Record<string, unknown>[] = [];
+  for (const scope of ['all', 'own', 'team'] as const) {
+    const list = byScope.get(scope);
+    if (!list) continue;
+    const inState = { [statusField]: { _in: list.sort() } };
+    const extra = stateScopeFilter(scope, workflow);
+    branches.push(extra ? { _and: [inState, extra] } : inState);
+  }
+  if (branches.length === 1) return branches[0];
+  if (branches.length === 0) return { [statusField]: { _in: [] } };
+  return { _or: branches };
+}
+
+/**
+ * The fields a generated rule covers: the primary key, the state column, the
+ * form's columns and `extras` when used. A read rule also covers `readFields`
+ * (e.g. the `fb_form_key` / `fb_form_version` stamp, so a non-admin's form
+ * renders the version the record was filled on, not the draft).
+ */
 export function statePermissionFields(
   def: Pick<FormDefinition, 'sections'>,
-  options: { primaryKey?: string; statusField: string; includeExtras?: boolean },
+  options: { primaryKey?: string; statusField: string; includeExtras?: boolean; readFields?: string[] },
   action: 'read' | 'update',
 ): string[] {
   const set = new Set<string>();
   if (action === 'read') {
     set.add(options.primaryKey ?? 'id');
     set.add(options.statusField);
+    for (const f of options.readFields ?? []) set.add(f);
   }
   for (const f of columnFieldsOf(def)) set.add(f);
   const usesExtras = (def.sections ?? []).some((s) =>
@@ -221,6 +285,63 @@ export function statePermissionFields(
   // Moving the record between states is the workflow's job, not an edit.
   if (action === 'update') set.delete(options.statusField);
   return [...set].sort();
+}
+
+/**
+ * Policies every tenant is seeded with (Administrator, User, Project
+ * Developer, Project Viewer: same id as their role). Platform policies, not
+ * app ones: state rules are never generated for them.
+ */
+export const SEEDED_POLICY_IDS: ReadonlySet<string> = new Set([
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003',
+  '00000000-0000-0000-0000-000000000004',
+]);
+
+/**
+ * A platform/system policy: seeded, or with admin access (which bypasses
+ * permission rules, so per-state access means nothing for it).
+ */
+export function isSystemPolicy(policy: { id: string; admin_access?: boolean | null }): boolean {
+  return SEEDED_POLICY_IDS.has(policy.id) || policy.admin_access === true;
+}
+
+/**
+ * The update-rule fields of one policy after its `state_editable_fields`
+ * restriction (absent = unrestricted). `extras` stays when a listed field is
+ * stored there.
+ */
+export function restrictEditableFields(
+  def: Pick<FormDefinition, 'sections' | 'state_editable_fields'>,
+  policy: string,
+  fields: string[],
+): string[] {
+  const allowed = def.state_editable_fields?.[policy];
+  if (!allowed) return fields;
+  const keep = new Set(allowed);
+  const extrasListed = (def.sections ?? []).some((s) =>
+    s.fields.some((f) => f.store === 'extras' && keep.has(f.field)),
+  );
+  return fields.filter((f) => keep.has(f) || (f === 'extras' && extrasListed));
+}
+
+/**
+ * The rule fields of one policy after its `state_hidden_fields` entry
+ * (absent = nothing hidden). Applies to read and update rules. `extras` is
+ * dropped only when every form field stored there is hidden.
+ */
+export function removeHiddenFields(
+  def: Pick<FormDefinition, 'sections' | 'state_hidden_fields'>,
+  policy: string,
+  fields: string[],
+): string[] {
+  const hidden = def.state_hidden_fields?.[policy];
+  if (!hidden || hidden.length === 0) return fields;
+  const drop = new Set(hidden);
+  const extrasFields = (def.sections ?? []).flatMap((s) => s.fields.filter((f) => f.store === 'extras').map((f) => f.field));
+  const extrasHidden = extrasFields.length > 0 && extrasFields.every((f) => drop.has(f));
+  return fields.filter((f) => !drop.has(f) && !(f === 'extras' && extrasHidden));
 }
 
 /**
@@ -235,11 +356,18 @@ export function statePermissionFields(
  */
 export function planStatePermissions(args: {
   collection: string;
-  definition: Pick<FormDefinition, 'sections' | 'state_permissions' | 'workflow'>;
+  definition: Pick<FormDefinition, 'sections' | 'state_permissions' | 'workflow' | 'state_editable_fields' | 'state_hidden_fields'>;
   managed: FormManagedPermission[];
   /** All existing permission rows of `collection` (any policy). */
   existing: Array<Pick<Permission, 'id' | 'policy' | 'action' | 'collection'>>;
   primaryKey?: string;
+  /** Extra fields every generated read rule covers (see `statePermissionFields`). */
+  readFields?: string[];
+  /**
+   * Policies never given generated rules (e.g. those with admin access,
+   * which bypass rules anyway). Seeded policies are always skipped.
+   */
+  skipPolicies?: Iterable<string>;
 }): StatePermissionPlan {
   const { collection, definition, managed, existing } = args;
   const statusField = definition.workflow?.status_field || DEFAULT_FORM_STATUS_FIELD;
@@ -251,9 +379,12 @@ export function planStatePermissions(args: {
   const managedFor = (policy: string, action: 'read' | 'update') =>
     managed.find((m) => m.policy === policy && m.action === action && existingIds.has(m.id));
 
+  const skip = new Set([...SEEDED_POLICY_IDS, ...(args.skipPolicies ?? [])]);
   for (const [policy, entry] of grants) {
+    if (skip.has(policy)) continue;
     for (const action of ['read', 'update'] as const) {
-      const states = [...entry[action]].sort();
+      const scoped = entry[action];
+      const states = [...scoped.keys()].sort();
       const mine = managedFor(policy, action);
       if (states.length === 0) continue;
       const handWritten = existing.find(
@@ -267,12 +398,20 @@ export function planStatePermissions(args: {
         plan.conflicts.push({ policy, action, permission: String(handWritten.id) });
         continue;
       }
+      const allFields = statePermissionFields(definition, { primaryKey: args.primaryKey, statusField, readFields: args.readFields }, action);
+      const fields = removeHiddenFields(
+        definition,
+        policy,
+        action === 'update' ? restrictEditableFields(definition, policy, allFields) : allFields,
+      );
+      // Restricted to no field at all: no rule.
+      if (fields.length === 0) continue;
       const row: PermissionDraft = {
         policy,
         collection,
         action,
-        permissions: { [statusField]: { _in: states } },
-        fields: statePermissionFields(definition, { primaryKey: args.primaryKey, statusField }, action),
+        permissions: stateRuleFilter(scoped, statusField, definition.workflow),
+        fields,
       };
       if (mine) plan.update.push({ id: mine.id, ...row });
       else plan.create.push(row);

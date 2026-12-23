@@ -13,15 +13,19 @@ import { buildApiUrl, getApiHeadersAsync, getGlobalDaaSConfig, type DaaSConfig }
 export interface ApiRequestOptions extends RequestInit {
   /** Optional DaaS config override */
   daasConfig?: DaaSConfig | null;
+  /** Called with the OK response before its body is read (e.g. to read `ETag`). */
+  onResponse?: (response: Response) => void;
 }
 
 /**
  * What `apiRequest` throws for a response that is not OK.
  *
- * `message` keeps the text callers already parse,
- * `API error: <status> - <body>`. The parts are also fields, so a caller can
- * show the backend's own sentence (`detail`) and read per-field validation
- * errors (`errors`) without parsing the message.
+ * `message` is the backend's own sentence (`detail`, e.g. the Engine's
+ * "Validation failed for email: Enter a valid email") so a stock component
+ * that shows `err.message` never shows a raw JSON body. When the body carries
+ * no sentence it falls back to `API error: <status> - <body>`, which is
+ * always kept in `raw`. `status`, `body`, `code`, `errors` and `fields` give
+ * the parts without parsing.
  */
 export class ApiRequestError extends Error {
   /** HTTP status of the response. */
@@ -44,6 +48,15 @@ export class ApiRequestError extends Error {
    * rather than the backend's (e.g. no DaaSProvider is mounted); else null.
    */
   hint: string | null = null;
+  /** `API error: <status> - <body>`, the text older callers parsed. */
+  readonly raw: string;
+  /** `extensions.code` of the first error, when there is one. */
+  readonly code: string | null;
+  /**
+   * Per-field failures of a `FIELD_VALIDATION_FAILED` answer
+   * (`extensions.fields[]`), else `[]`.
+   */
+  readonly fields: Array<{ field: string; rule: string; message: string }>;
 
   constructor(status: number, body: string) {
     super(`API error: ${status} - ${body}`);
@@ -65,6 +78,23 @@ export class ApiRequestError extends Error {
     const candidates = [first?.message, record.error, record.message];
     const sentence = candidates.find((c): c is string => typeof c === 'string' && c.trim() !== '');
     this.detail = sentence ?? null;
+    this.raw = `API error: ${status} - ${body}`;
+    const ext = (first as { extensions?: { code?: unknown; fields?: unknown } } | undefined)?.extensions;
+    this.code = typeof ext?.code === 'string' ? ext.code : null;
+    this.fields = [];
+    for (const e of this.errors ?? []) {
+      const list = (e as { extensions?: { fields?: unknown } } | null)?.extensions?.fields;
+      if (!Array.isArray(list)) continue;
+      for (const f of list as Array<Record<string, unknown>>) {
+        if (!f || typeof f.field !== 'string' || !f.field) continue;
+        this.fields.push({
+          field: f.field,
+          rule: typeof f.rule === 'string' ? f.rule : 'validation',
+          message: typeof f.message === 'string' ? f.message : '',
+        });
+      }
+    }
+    if (this.detail) this.message = this.detail;
   }
 }
 
@@ -94,7 +124,7 @@ export async function apiRequest<T = unknown>(
   path: string,
   options: ApiRequestOptions = {}
 ): Promise<T> {
-  const { daasConfig, ...fetchOptions } = options;
+  const { daasConfig, onResponse, ...fetchOptions } = options;
 
   // Build full DaaS URL from path (e.g. /api/items/orders → https://daas.example.com/api/items/orders)
   const url = buildApiUrl(path, daasConfig);
@@ -138,6 +168,8 @@ export async function apiRequest<T = unknown>(
     }
     throw apiError;
   }
+
+  onResponse?.(response);
 
   // Handle 204 No Content (e.g. DELETE responses)
   if (response.status === 204 || response.headers.get('content-length') === '0') {

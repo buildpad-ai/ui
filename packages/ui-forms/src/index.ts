@@ -26,7 +26,7 @@ export type { FormPrintViewProps } from './FormPrintView';
 export { FormVersionsPanel } from './FormVersionsPanel';
 export type { FormVersionsPanelProps } from './FormVersionsPanel';
 
-export { StatePermissionsEditor, setStateCell } from './StatePermissionsEditor';
+export { StatePermissionsEditor, setStateCell, setStateCellScope } from './StatePermissionsEditor';
 export type { StatePermissionsEditorProps } from './StatePermissionsEditor';
 
 // ---- Builder ----
@@ -118,10 +118,21 @@ export {
   applyItemRights,
   dataFieldsOf,
   fetchItemRights,
+  fetchItemRightsShared,
+  sharedRequest,
   rightsFromEngine,
   isMissingRightsEndpoint,
   type EngineItemRights,
 } from './item-rights';
+
+// Form submissions list (/forms/[id]/submissions)
+export {
+  buildSubmissionListConfig,
+  SUBMISSION_FORM_FIELD_COLUMNS,
+  SUBMISSION_DATE_FIELDS,
+  SUBMISSION_USER_FIELDS,
+  type SubmissionListConfig,
+} from './form-submissions';
 
 // ---- Integrations (SG Enable batch 2): searchable fields, submission search,
 // parent link / related forms, API integration groups ----
@@ -129,7 +140,7 @@ export { SearchableFieldsPaletteGroup } from './SearchableFieldsPaletteGroup';
 export type { SearchableFieldsPaletteGroupProps } from './SearchableFieldsPaletteGroup';
 export { SearchableFieldsManager } from './SearchableFieldsManager';
 export type { SearchableFieldsManagerProps } from './SearchableFieldsManager';
-export { SubmissionSearch } from './SubmissionSearch';
+export { SubmissionSearch, shortReference } from './SubmissionSearch';
 export type { SubmissionSearchProps } from './SubmissionSearch';
 export { RelatedForms } from './RelatedForms';
 export type { RelatedFormsProps } from './RelatedForms';

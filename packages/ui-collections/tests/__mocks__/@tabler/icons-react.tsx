@@ -33,3 +33,5 @@ export const IconArrowDown = makeIcon('IconArrowDown');
 export const IconArrowUp = makeIcon('IconArrowUp');
 export const IconArrowsSort = makeIcon('IconArrowsSort');
 export const IconGripVertical = makeIcon('IconGripVertical');
+export const IconDownload = makeIcon('IconDownload');
+export const IconUpload = makeIcon('IconUpload');

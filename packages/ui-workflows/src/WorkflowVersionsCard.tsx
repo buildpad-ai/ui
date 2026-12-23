@@ -38,7 +38,7 @@ import { IconCircleCheck, IconRocket } from '@tabler/icons-react';
 import { useWorkflowDefinitions } from '@buildpad/hooks';
 import { useBuildpadI18n } from '@buildpad/services';
 import type { WorkflowDayCounting, WorkflowJson, WorkflowVersionRecord } from '@buildpad/types';
-import {
+import { formatLocalDateTime,
   findWorkflowPublishProblems,
   interpolate,
   type WorkflowPublishProblem,
@@ -223,7 +223,8 @@ export const WorkflowVersionsCard: React.FC<WorkflowVersionsCardProps> = ({
   emptyValue,
 }) => {
   const { fetchVersions } = useWorkflowDefinitions();
-  const { formatDateTime } = useBuildpadI18n();
+  const { locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
   const [versions, setVersions] = useState<WorkflowVersionRecord[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [publishOpened, setPublishOpened] = useState(false);
@@ -385,6 +386,8 @@ export interface WorkflowTimingCardProps {
   calendar: string;
   /** Calendar keys to choose from; null when they cannot be read (a text field is shown) */
   calendars: string[] | null;
+  /** Calendar names by key, for the picker labels. */
+  calendarNames?: Record<string, string> | null;
   onChange: (next: { dayCounting: WorkflowDayCounting; calendar: string }) => void;
   readOnly: boolean;
   t: WorkflowsEngineTranslations;
@@ -394,13 +397,14 @@ export const WorkflowTimingCard: React.FC<WorkflowTimingCardProps> = ({
   dayCounting,
   calendar,
   calendars,
+  calendarNames,
   onChange,
   readOnly,
   t,
 }) => {
   const calendarOptions = [
     { value: '', label: t.timing.defaultCalendar },
-    ...(calendars ?? []).map((key) => ({ value: key, label: key })),
+    ...(calendars ?? []).map((key) => ({ value: key, label: calendarNames?.[key] ? `${calendarNames[key]} (${key})` : key })),
   ];
   if (calendar && calendars && !calendars.includes(calendar)) {
     calendarOptions.push({ value: calendar, label: calendar });

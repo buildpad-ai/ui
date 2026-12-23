@@ -22,8 +22,10 @@ import { notifications } from '@mantine/notifications';
 import { IconArrowLeft, IconHistory } from '@tabler/icons-react';
 import { DaaSRequestError, useWorkflowInstances } from '@buildpad/hooks';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
+import { useSessionUserId } from './useSessionUserId';
+import { useUserNames } from './useUserNames';
 import type { WorkflowHistoryRecord, WorkflowInstanceRecord } from '@buildpad/types';
-import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
+import { humanizeWorkflowKey, formatLocalDateTime, interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowDiagram } from './WorkflowDiagram';
 import { WorkflowListEmptyState } from './WorkflowListEmptyState';
 import { WorkflowPageState } from './WorkflowPageState';
@@ -133,15 +135,24 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
   currentUserId,
   translations,
 }) => {
+  // Release and "you" work without the app passing currentUserId.
+  const sessionUserId = useSessionUserId(currentUserId);
   const { getInstance, fetchInstanceHistory } = useWorkflowInstances();
   const t = useBuildpadTranslations((d) => d.workflows, translations);
   const common = useBuildpadTranslations((d) => d.common);
-  const { formatCount, formatDateTime } = useBuildpadI18n();
+  const { formatCount, locale } = useBuildpadI18n();
+  const formatDateTime = (value: string | null | undefined) => formatLocalDateTime(value, locale);
 
   const [instance, setInstance] = useState<WorkflowInstanceRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<LoadFailure | null>(null);
   const [history, setHistory] = useState<HistoryState>({ status: 'loading' });
+  // Who moved or reassigned the record, as names (falls back to the id).
+  const userName = useUserNames(
+    history.status === 'loaded'
+      ? history.rows.flatMap((r) => [r.transitioned_by, r.assignee_from, r.assignee_to])
+      : [],
+  );
 
   const requestRef = useRef(0);
 
@@ -323,7 +334,7 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                 data-testid="workflow-instance-detail-current-state"
               >
                 <Badge variant="filled" color="blue" size="lg" style={{ textTransform: 'none' }}>
-                  {instance.current_state}
+                  {humanizeWorkflowKey(instance.current_state)}
                 </Badge>
               </Field>
 
@@ -386,7 +397,7 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
             <Grid.Col span={{ base: 12, md: 6 }}>
               <WorkflowInstanceAssigneeCard
                 instance={instance}
-                currentUserId={currentUserId}
+                currentUserId={sessionUserId}
                 onChanged={() => void load()}
                 t={t.engine}
                 cancelLabel={common.cancel}
@@ -495,33 +506,33 @@ export const WorkflowInstanceDetail: React.FC<WorkflowInstanceDetailProps> = ({
                         {engineFeatures && record.kind && record.kind !== 'transition' ? (
                           <Stack gap={2} align="flex-start">
                             <Badge variant="light" color="grape" style={{ textTransform: 'none' }}>
-                              {t.engine.instance.history.kinds[record.kind] ?? record.command}
+                              {t.engine.instance.history.kinds[record.kind] ?? humanizeWorkflowKey(record.command)}
                             </Badge>
-                            <Text size="xs" c="dimmed" ff="monospace" data-testid="workflow-instance-detail-history-assignee">
-                              {(record.assignee_from || t.engine.instance.history.nobody) +
+                            <Text size="xs" c="dimmed" data-testid="workflow-instance-detail-history-assignee">
+                              {(userName(record.assignee_from) || t.engine.instance.history.nobody) +
                                 ' → ' +
-                                (record.assignee_to || t.engine.instance.history.nobody)}
+                                (userName(record.assignee_to) || t.engine.instance.history.nobody)}
                             </Text>
                           </Stack>
                         ) : (
                           <Badge variant="light" color="indigo" style={{ textTransform: 'none' }}>
-                            {record.command}
+                            {humanizeWorkflowKey(record.command)}
                           </Badge>
                         )}
                       </Table.Td>
                       <Table.Td>
                         <Badge variant="outline" style={{ textTransform: 'none' }}>
-                          {record.from_state}
+                          {humanizeWorkflowKey(record.from_state)}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
                         <Badge variant="filled" color="blue" style={{ textTransform: 'none' }}>
-                          {record.to_state}
+                          {humanizeWorkflowKey(record.to_state)}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
-                        <Text size="sm" ff="monospace">
-                          {record.transitioned_by || t.emptyValue}
+                        <Text size="sm" data-testid="workflow-instance-detail-history-by">
+                          {userName(record.transitioned_by) || t.emptyValue}
                         </Text>
                       </Table.Td>
                       {engineFeatures && (

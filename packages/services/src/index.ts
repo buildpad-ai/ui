@@ -8,6 +8,31 @@
 
 export { apiRequest, ApiRequestError, NO_PROVIDER_HINT, type ApiRequestOptions } from "./api-request";
 export {
+  exportCollection,
+  downloadExport,
+  type ExportFormat,
+  type ExportRequest,
+  type ExportedFile,
+} from "./export";
+export {
+  configTransfer,
+  importRequestFromExport,
+  localObjectConflicts,
+  idMapEntryFor,
+  type ConfigIdMapEntry,
+  type ConfigIdMapProposal,
+  type LocalObjectConflict,
+  type ConfigTransferClient,
+  type ConfigRevision,
+  type ConfigRevisionSummary,
+  type ImportedConfigRevision,
+  type ConfigPlan,
+  type ConfigPlanEntry,
+  type ConfigImportRun,
+  type ConfigImportState,
+  type ConfigRunOptions,
+} from "./config-transfer";
+export {
   CollectionsService,
   createCollectionsService,
   FORM_BUILDER_COLLECTION_PREFIX,
@@ -25,6 +50,7 @@ export {
   createItemsService,
   type ItemsQuery,
   type ItemsResponse,
+  type ItemVersionOptions,
 } from "./items";
 export {
   PermissionsService,
@@ -49,6 +75,9 @@ export {
   buildApiUrl,
   getApiHeaders,
   getApiHeadersAsync,
+  BUILDPAD_CLIENT_HEADER,
+  buildpadClientValue,
+  shouldSendClientHeader,
   getGlobalDaaSConfig,
   setGlobalDaaSConfig,
   useDaaSContext,

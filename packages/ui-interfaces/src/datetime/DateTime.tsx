@@ -131,7 +131,12 @@ export const DateTime: React.FC<DateTimeProps> = ({
       
       switch (type) {
         case 'datetime':
-          parsedDate = dayjs(value, 'YYYY-MM-DDTHH:mm:ss');
+          // A full ISO value with a zone (e.g. "…T11:24:00.328259Z") must be
+          // parsed as an instant and shown in local time; the naive format
+          // is only for zone-less values.
+          parsedDate = /([zZ]|[+-]\d{2}:?\d{2})$/.test(String(value))
+            ? dayjs(value)
+            : dayjs(value, 'YYYY-MM-DDTHH:mm:ss');
           break;
         case 'date':
           parsedDate = dayjs(value, 'YYYY-MM-DD');

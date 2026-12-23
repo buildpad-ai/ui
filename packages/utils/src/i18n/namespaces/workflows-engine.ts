@@ -129,6 +129,8 @@ export interface WorkflowsEngineTranslations {
     assignee: {
       title: string;
       owningRole: string;
+      /** Shown when the owning role cannot be read (never its id) */
+      owningRoleUnknown: string;
       owningScope: string;
       root: string;
       anyScope: string;
@@ -191,6 +193,32 @@ export interface WorkflowsEngineTranslations {
     age: string;
     /** "{collection} · {id}" */
     record: string;
+    /** Filters (WorkflowInbox `showFilters`) */
+    filters: { state: string; workflow: string; collection: string; any: string };
+    /** Bulk reassign (WorkflowInbox `enableBulkReassign`) */
+    bulk: {
+      selectRow: string;
+      selectAll: string;
+      /** "{count} selected" */
+      selected: string;
+      open: string;
+      title: string;
+      modeSelected: string;
+      modeMatching: string;
+      /** Explains "matching": the current state/workflow filters plus the from-assignee */
+      matchingDescription: string;
+      fromAssignee: string;
+      toAssignee: string;
+      toAssigneeDescription: string;
+      needFilter: string;
+      /** Shown in "matching" mode while a collection filter is set: the bulk endpoint cannot narrow by collection */
+      collectionBlocksMatching: string;
+      submit: string;
+      cancel: string;
+      /** "{reassigned} reassigned, {unchanged} unchanged, {skipped} skipped" */
+      result: string;
+      failed: string;
+    };
   };
   calendars: {
     title: string;
@@ -331,11 +359,13 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
   stateModal: {
     ownerSection: 'Owning team',
     ownerRole: 'Owning role',
-    ownerRoleDescription: "The team is this role held at the record's scope node.",
+    ownerRoleDescription:
+      "Who owns the record while it is in this state: the people holding this role for the record's team (its scope node, or a parent of it). They see it in their team inbox and can claim it.",
     ownerRolePlaceholder: 'No owning team',
     rolesUnavailable: 'The role list could not be read. Paste a role id.',
     scopeField: 'Scope field',
-    scopeFieldDescription: 'Record field that holds the scope node. Empty: any holder of the role.',
+    scopeFieldDescription:
+      'The column on the record that says which team (scope node, e.g. /sg/hq/finance) it belongs to. The owners are the role holders at that node or above it. Leave empty: everyone holding the role, wherever they sit.',
     timersSection: 'Timers',
     dueDays: 'Due after (days)',
     dueDaysDescription: 'Counted from entering the state.',
@@ -385,6 +415,7 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
     assignee: {
       title: 'Assignment',
       owningRole: 'Owning Role',
+      owningRoleUnknown: 'Owning team',
       owningScope: 'Scope',
       root: 'Root',
       anyScope: 'Any scope',
@@ -444,6 +475,28 @@ export const workflowsEngineDefaults: WorkflowsEngineTranslations = {
     noDue: 'No due date',
     age: '{days} d',
     record: '{collection} · {id}',
+    filters: { state: 'State', workflow: 'Workflow', collection: 'Collection', any: 'Any' },
+    bulk: {
+      selectRow: 'Select row',
+      selectAll: 'Select all rows',
+      selected: '{count} selected',
+      open: 'Reassign…',
+      title: 'Reassign work',
+      modeSelected: 'Selected rows',
+      modeMatching: 'All matching',
+      matchingDescription:
+        'Every live instance matching the state and workflow filters above and the current assignee below (at least one). The Engine checks each instance like a single assign.',
+      fromAssignee: 'Current assignee',
+      toAssignee: 'New assignee',
+      toAssigneeDescription: 'Leave empty to unassign.',
+      needFilter: 'Set a state or workflow filter, or a current assignee.',
+      collectionBlocksMatching:
+        'All matching cannot be limited to one collection: it would also move instances of other collections. Clear the collection filter, or select the rows instead.',
+      submit: 'Reassign',
+      cancel: 'Cancel',
+      result: '{reassigned} reassigned, {unchanged} unchanged, {skipped} skipped',
+      failed: 'Reassign failed',
+    },
   },
   calendars: {
     title: 'Working Calendars',
@@ -580,11 +633,13 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
   stateModal: {
     ownerSection: 'Tim pemilik',
     ownerRole: 'Peran pemilik',
-    ownerRoleDescription: 'Tim adalah peran ini yang dipegang pada node cakupan rekaman.',
+    ownerRoleDescription:
+      'Siapa pemilik rekaman selama berada di status ini: pemegang peran ini untuk tim rekaman (node cakupannya, atau induknya). Mereka melihatnya di kotak masuk tim dan dapat mengambilnya.',
     ownerRolePlaceholder: 'Tanpa tim pemilik',
     rolesUnavailable: 'Daftar peran tidak dapat dibaca. Tempel ID peran.',
     scopeField: 'Bidang cakupan',
-    scopeFieldDescription: 'Bidang rekaman yang memuat node cakupan. Kosong: pemegang peran mana pun.',
+    scopeFieldDescription:
+      'Kolom pada rekaman yang menyatakan tim (node cakupan, mis. /sg/hq/finance) pemiliknya. Pemilik adalah pemegang peran pada node itu atau di atasnya. Kosongkan: semua pemegang peran, di mana pun posisinya.',
     timersSection: 'Pewaktu',
     dueDays: 'Jatuh tempo setelah (hari)',
     dueDaysDescription: 'Dihitung sejak memasuki status.',
@@ -634,6 +689,7 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
     assignee: {
       title: 'Penugasan',
       owningRole: 'Peran Pemilik',
+      owningRoleUnknown: 'Tim pemilik',
       owningScope: 'Cakupan',
       root: 'Akar',
       anyScope: 'Cakupan mana pun',
@@ -693,6 +749,28 @@ export const workflowsEngineId: WorkflowsEngineTranslations = {
     noDue: 'Tanpa jatuh tempo',
     age: '{days} h',
     record: '{collection} · {id}',
+    filters: { state: 'Status', workflow: 'Alur kerja', collection: 'Koleksi', any: 'Semua' },
+    bulk: {
+      selectRow: 'Pilih baris',
+      selectAll: 'Pilih semua baris',
+      selected: '{count} dipilih',
+      open: 'Tugaskan ulang…',
+      title: 'Tugaskan ulang pekerjaan',
+      modeSelected: 'Baris terpilih',
+      modeMatching: 'Semua yang cocok',
+      matchingDescription:
+        'Setiap instans aktif yang cocok dengan filter status dan alur kerja di atas serta penerima tugas saat ini di bawah (minimal satu). Engine memeriksa setiap instans seperti penugasan tunggal.',
+      fromAssignee: 'Penerima tugas saat ini',
+      toAssignee: 'Penerima tugas baru',
+      toAssigneeDescription: 'Kosongkan untuk melepas penugasan.',
+      needFilter: 'Isi filter status atau alur kerja, atau penerima tugas saat ini.',
+      collectionBlocksMatching:
+        'Semua yang cocok tidak dapat dibatasi ke satu koleksi: instans dari koleksi lain juga akan dipindahkan. Kosongkan filter koleksi, atau pilih barisnya.',
+      submit: 'Tugaskan ulang',
+      cancel: 'Batal',
+      result: '{reassigned} ditugaskan ulang, {unchanged} tidak berubah, {skipped} dilewati',
+      failed: 'Gagal menugaskan ulang',
+    },
   },
   calendars: {
     title: 'Kalender Kerja',

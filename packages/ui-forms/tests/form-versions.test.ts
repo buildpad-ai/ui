@@ -16,6 +16,7 @@ import {
   nextVersionNumber,
   pickCurrentVersion,
   planStatePermissions,
+  removeHiddenFields,
   snapshotFieldTypes,
   toReadOnlyDefinition,
 } from '@buildpad/utils';
@@ -136,6 +137,66 @@ describe('toReadOnlyDefinition', () => {
   });
 });
 
+describe('planStatePermissions (own records / my team, Engine ledger 298 shape)', () => {
+  const scoped = (cells: FormDefinition['state_permissions'], workflow: FormDefinition['workflow'] = { workflow: 'wf1', status_field: 'status' }): FormDefinition => ({
+    ...DEF,
+    workflow,
+    state_permissions: cells,
+  });
+  const rule = (def: FormDefinition, policy: string, action: string) =>
+    planStatePermissions({ collection: 'applications', definition: def, managed: [], existing: [] }).create.find(
+      (r) => r.policy === policy && r.action === action,
+    );
+
+  it('own records only wraps the state in _and with user_created = $CURRENT_USER', () => {
+    const def = scoped([{ policy: 'applicant', state: 'Draft', access: 'edit', scope: 'own' }]);
+    const expected = { _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }] };
+    expect(rule(def, 'applicant', 'read')?.permissions).toEqual(expected);
+    expect(rule(def, 'applicant', 'update')?.permissions).toEqual(expected);
+  });
+
+  it('my team compares the record team column with $CURRENT_USER.<user column>', () => {
+    const def = scoped(
+      [{ policy: 'officer', state: 'In Review', access: 'edit', scope: 'team' }],
+      { workflow: 'wf1', status_field: 'status', team_field: 'team', user_team_field: 'unit' },
+    );
+    expect(rule(def, 'officer', 'update')?.permissions).toEqual({
+      _and: [{ status: { _in: ['In Review'] } }, { team: { _eq: '$CURRENT_USER.unit' } }],
+    });
+  });
+
+  it('the user team column defaults to the record team column', () => {
+    const def = scoped(
+      [{ policy: 'officer', state: 'In Review', access: 'view', scope: 'team' }],
+      { workflow: 'wf1', status_field: 'status', team_field: 'team' },
+    );
+    expect(rule(def, 'officer', 'read')?.permissions).toEqual({
+      _and: [{ status: { _in: ['In Review'] } }, { team: { _eq: '$CURRENT_USER.team' } }],
+    });
+  });
+
+  it('mixed scopes of one role join with _or, one branch per scope', () => {
+    const def = scoped([
+      { policy: 'applicant', state: 'Draft', access: 'edit', scope: 'own' },
+      { policy: 'applicant', state: 'Approved', access: 'view' },
+    ]);
+    expect(rule(def, 'applicant', 'read')?.permissions).toEqual({
+      _or: [
+        { status: { _in: ['Approved'] } },
+        { _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }] },
+      ],
+    });
+    expect(rule(def, 'applicant', 'update')?.permissions).toEqual({
+      _and: [{ status: { _in: ['Draft'] } }, { user_created: { _eq: '$CURRENT_USER' } }],
+    });
+  });
+
+  it('a team cell with no team column grants nothing rather than every record', () => {
+    const def = scoped([{ policy: 'officer', state: 'In Review', access: 'view', scope: 'team' }]);
+    expect(rule(def, 'officer', 'read')?.permissions).toEqual({ status: { _in: [] } });
+  });
+});
+
 describe('planStatePermissions', () => {
   const withTable: FormDefinition = {
     ...DEF,
@@ -214,5 +275,90 @@ describe('planStatePermissions', () => {
     });
     expect(plan.create).toHaveLength(1);
     expect(plan.delete).toEqual([]);
+  });
+});
+
+describe('planStatePermissions: system policies and editable fields', () => {
+  const def: FormDefinition = {
+    ...DEF,
+    workflow: { workflow: 'wf1', status_field: 'status' },
+    state_permissions: [
+      { policy: 'officer', state: 'Screening', access: 'edit' },
+      { policy: 'adm', state: 'Screening', access: 'edit' },
+      { policy: '00000000-0000-0000-0000-000000000001', state: 'Screening', access: 'edit' },
+    ],
+  };
+
+  it('never writes rules for seeded or admin-access policies', () => {
+    const plan = planStatePermissions({
+      collection: 'applications',
+      definition: def,
+      managed: [],
+      existing: [],
+      skipPolicies: ['adm'],
+    });
+    expect(new Set(plan.create.map((r) => r.policy))).toEqual(new Set(['officer']));
+  });
+
+  it('restricts update rule fields per policy and leaves read rules alone', () => {
+    const plan = planStatePermissions({
+      collection: 'applications',
+      definition: { ...def, state_editable_fields: { officer: ['nric'] } },
+      managed: [],
+      existing: [],
+      skipPolicies: ['adm'],
+    });
+    expect(plan.create.find((r) => r.action === 'update')?.fields).toEqual(['nric']);
+    expect(plan.create.find((r) => r.action === 'read')?.fields).toContain('full_name');
+  });
+
+  it('writes no update rule when the restriction leaves no field', () => {
+    const plan = planStatePermissions({
+      collection: 'applications',
+      definition: { ...def, state_editable_fields: { officer: ['gone'] } },
+      managed: [],
+      existing: [],
+      skipPolicies: ['adm'],
+    });
+    expect(plan.create.filter((r) => r.action === 'update')).toEqual([]);
+  });
+});
+
+describe('planStatePermissions: hidden fields', () => {
+  const def: FormDefinition = {
+    ...DEF,
+    workflow: { workflow: 'wf1', status_field: 'status' },
+    state_permissions: [
+      { policy: 'officer', state: 'Screening', access: 'edit' },
+      { policy: 'applicant', state: 'Screening', access: 'edit' },
+      { policy: '00000000-0000-0000-0000-000000000001', state: 'Screening', access: 'view' },
+    ],
+  };
+  const plan = (d: FormDefinition) =>
+    planStatePermissions({ collection: 'applications', definition: d, managed: [], existing: [], skipPolicies: [] });
+  const rule = (p: ReturnType<typeof plan>, policy: string, action: string) =>
+    p.create.find((r) => r.policy === policy && r.action === action);
+
+  it('removes hidden fields from the read and update rules of that policy only', () => {
+    const p = plan({ ...def, state_hidden_fields: { applicant: ['nric'] } });
+    expect(rule(p, 'applicant', 'read')?.fields).not.toContain('nric');
+    expect(rule(p, 'applicant', 'update')?.fields).not.toContain('nric');
+    expect(rule(p, 'applicant', 'read')?.fields).toContain('full_name');
+    expect(rule(p, 'officer', 'read')?.fields).toContain('nric');
+    expect(rule(p, 'officer', 'update')?.fields).toContain('nric');
+  });
+
+  it('combines with editable fields', () => {
+    const p = plan({ ...def, state_editable_fields: { applicant: ['nric', 'full_name'] }, state_hidden_fields: { applicant: ['nric'] } });
+    expect(rule(p, 'applicant', 'update')?.fields).toEqual(['full_name']);
+  });
+
+  it('still skips seeded policies', () => {
+    const p = plan({ ...def, state_hidden_fields: { '00000000-0000-0000-0000-000000000001': ['nric'] } });
+    expect(p.create.some((r) => r.policy === '00000000-0000-0000-0000-000000000001')).toBe(false);
+  });
+
+  it('removeHiddenFields leaves fields alone without an entry', () => {
+    expect(removeHiddenFields(def, 'officer', ['a', 'b'])).toEqual(['a', 'b']);
   });
 });

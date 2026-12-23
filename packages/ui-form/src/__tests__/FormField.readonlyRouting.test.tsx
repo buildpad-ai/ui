@@ -158,6 +158,14 @@ describe('FormField error message', () => {
         expect(getByText('Must contain @')).toBeInTheDocument();
     });
 
+    it('draws the message exactly once (no second alert line under the interface)', () => {
+        const { getAllByText, queryByRole } = render(
+            wrap(<FormField field={validated} value="bad" primaryKey="1" validationError={{ field: 'title', type: 'validation', code: 'FAILED_VALIDATION' }} />),
+        );
+        expect(getAllByText('Must contain @')).toHaveLength(1);
+        expect(queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('keeps the required message for a missing required value', () => {
         const { getByText, queryByText } = render(
             wrap(<FormField field={validated} value={null} primaryKey="1" validationError={{ field: 'title', type: 'required' }} />),

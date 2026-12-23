@@ -87,7 +87,7 @@ describe('state timers', () => {
   it('refuses periods out of range and reminders that do not precede the due date', () => {
     expect(findStateTimersProblem({ ...EMPTY_TIMERS_FORM, dueDays: 3651 })).toBe('periodOutOfRange');
     expect(findStateTimersProblem({ ...EMPTY_TIMERS_FORM, dueDays: -1 })).toBe('periodOutOfRange');
-    expect(findStateTimersProblem({ ...EMPTY_TIMERS_FORM, remindDaysBefore: [1] })).toBe('reminderNeedsDue');
+    expect(findStateTimersProblem({ ...EMPTY_TIMERS_FORM, remindDaysBefore: [1] })).toBeNull();
     expect(findStateTimersProblem({ ...EMPTY_TIMERS_FORM, dueDays: 3, remindDaysBefore: [3] })).toBe('reminderNotBeforeDue');
     expect(findStateTimersProblem({ ...EMPTY_TIMERS_FORM, dueDays: 3, remindDaysBefore: [2, 1] })).toBeNull();
     expect(findStateTimersProblem(EMPTY_TIMERS_FORM)).toBeNull();
@@ -95,6 +95,8 @@ describe('state timers', () => {
 
   it('builds the stored object on the original, dropping what is not set', () => {
     expect(buildStateTimers(null, EMPTY_TIMERS_FORM)).toBeNull();
+    // Leftover reminders without a due period are dropped: a state may have no SLA
+    expect(buildStateTimers({ due_days: 4, remind_days_before: [1] }, { ...EMPTY_TIMERS_FORM, remindDaysBefore: [1] })).toBeNull();
     expect(
       buildStateTimers({ due_days: 4, custom: 'kept' }, { ...EMPTY_TIMERS_FORM, dueDays: 5, remindDaysBefore: [1, 2, 2] }),
     ).toEqual({ custom: 'kept', due_days: 5, remind_days_before: [2, 1] });

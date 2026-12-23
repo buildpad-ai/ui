@@ -161,6 +161,7 @@ export {
   useFormVersions,
   FormPublishRefusedError,
   applyStatePermissionPlan,
+  syncFileLimits,
   rowToFormVersion,
   type PublishFormParams,
   type PublishFormResult,
@@ -194,8 +195,35 @@ export {
   useFormAction,
   callFormAction,
   FormActionError,
+  fetchFormActionServices,
+  fetchFormActionServiceOptions,
+  toFormActionServiceOption,
+  type FormActionServiceOption,
+  useFormActionServices,
   type UseFormActionReturn,
 } from './useFormAction';
+export {
+  useExport,
+  exportCollection,
+  downloadExport,
+  type ExportFormat,
+  type ExportRequest,
+  type ExportedFile,
+  type UseExportReturn,
+} from './useExport';
+export {
+  useConfigTransfer,
+  importRequestFromExport,
+  type ConfigRevision,
+  type ConfigRevisionSummary,
+  type ImportedConfigRevision,
+  type ConfigPlan,
+  type ConfigPlanEntry,
+  type ConfigImportRun,
+  type ConfigImportState,
+  type ConfigRunOptions,
+  type UseConfigTransferReturn,
+} from './useConfigTransfer';
 export {
   useRelatedForms,
   type UseRelatedFormsOptions,

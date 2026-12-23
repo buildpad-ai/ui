@@ -400,6 +400,7 @@ describe('WorkflowAssignmentDetail', () => {
         workflow: mockWorkflows[1].id,
         collection: 'tickets',
         filter_rule: null,
+        state_field: null,
       });
     });
 
@@ -553,6 +554,7 @@ describe('WorkflowAssignmentDetail', () => {
         workflow: mockWorkflows[1].id,
         collection: 'pages',
         filter_rule: { status: { _eq: 'draft' } },
+        state_field: null,
       });
       expect(onSaved).toHaveBeenCalledWith(stored({ id: 'new-assignment-1' }));
       expect(show).toHaveBeenCalledWith(
@@ -572,7 +574,31 @@ describe('WorkflowAssignmentDetail', () => {
         workflow: mockWorkflows[1].id,
         collection: 'pages',
         filter_rule: null,
+        state_field: null,
       });
+    });
+
+    it('defaults the State field to status, sends it, and shows the server warnings', async () => {
+      const loadStateFields = vi.fn().mockResolvedValue(['status', 'title']);
+      mocks.createAssignment.mockResolvedValue(
+        stored({ id: 'new-assignment-1', warnings: [{ code: 'X_WARN', message: 'Heads up' }] }),
+      );
+      renderDetail({ id: 'new', loadStateFields });
+      await optionsLoaded();
+      await fillRequired();
+      await waitFor(() => expect(loadStateFields).toHaveBeenCalledWith('pages'));
+      await waitFor(() =>
+        expect((screen.getByTestId('workflow-assignment-detail-state-field') as HTMLInputElement).value).toBe('status'),
+      );
+      expect(screen.getByText('The workflow writes the current state into this field')).toBeInTheDocument();
+      fireEvent.click(saveButton());
+      await waitFor(() => expect(mocks.createAssignment).toHaveBeenCalledTimes(1));
+      expect(mocks.createAssignment).toHaveBeenCalledWith(expect.objectContaining({ state_field: 'status' }));
+      await waitFor(() =>
+        expect(show).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Saved with warnings', message: 'Heads up', color: 'yellow' }),
+        ),
+      );
     });
 
     it('a refused create shows the server\'s sentence and keeps the form', async () => {

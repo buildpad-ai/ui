@@ -7,6 +7,7 @@ import {
   Breadcrumbs,
   Button,
   Group,
+  Loader,
   LoadingOverlay,
   Paper,
   Select,
@@ -38,16 +39,22 @@ import {
   type WorkflowsTranslations,
 } from '@buildpad/utils';
 import { WorkflowPageState } from './WorkflowPageState';
-import { loadWorkflowCollectionNames, type WorkflowDefinitionOption } from './workflowAssignmentOptions';
+import {
+  loadWorkflowCollectionNames,
+  loadWorkflowStateFieldNames,
+  type WorkflowDefinitionOption,
+} from './workflowAssignmentOptions';
 
 /** What the form edits. The rule is edited as text and stored as JSON. */
 interface AssignmentForm {
   workflow: string;
   collection: string;
   filterRuleText: string;
+  /** Item field the workflow writes the state into; '' for none */
+  stateField: string;
 }
 
-const EMPTY_FORM: AssignmentForm = { workflow: '', collection: '', filterRuleText: '' };
+const EMPTY_FORM: AssignmentForm = { workflow: '', collection: '', filterRuleText: '', stateField: '' };
 
 /**
  * The assignment as loaded (or last saved), to tell what was edited. A
@@ -58,9 +65,11 @@ interface StoredAssignment {
   workflow: string;
   collection: string;
   filterRule: WorkflowFilterRule | null | undefined;
+  /** `undefined` when the grant withholds it: never sent back then */
+  stateField: string | undefined;
 }
 
-const EMPTY_STORED: StoredAssignment = { workflow: '', collection: '', filterRule: null };
+const EMPTY_STORED: StoredAssignment = { workflow: '', collection: '', filterRule: null, stateField: '' };
 
 /** Why there is no assignment to edit. */
 type LoadFailure =
@@ -133,6 +142,11 @@ export interface WorkflowAssignmentDetailProps {
   collections?: string[];
   /** Loads the collection names the Collection picker offers, in place of the default loader. */
   loadCollections?: () => Promise<string[]>;
+  /**
+   * Loads the fields of a collection the State field picker offers (string
+   * fields, `status` first). Default: `GET /api/fields/:collection`.
+   */
+  loadStateFields?: (collection: string) => Promise<string[]>;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
 }
@@ -195,6 +209,7 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
   loadWorkflows,
   collections,
   loadCollections,
+  loadStateFields,
   translations,
 }) => {
   const newRoute = id === 'new' || id === '+';
@@ -245,8 +260,13 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
   const filterRuleEdited =
     !filterRuleWithheld &&
     (!parsedRule.valid || JSON.stringify(parsedRule.rule) !== JSON.stringify(initial.filterRule ?? null));
+  const stateFieldWithheld = initial.stateField === undefined;
+  const stateFieldEdited = !stateFieldWithheld && form.stateField !== initial.stateField;
   const hasEdits =
-    form.workflow !== initial.workflow || form.collection.trim() !== initial.collection || filterRuleEdited;
+    form.workflow !== initial.workflow ||
+    form.collection.trim() !== initial.collection ||
+    filterRuleEdited ||
+    stateFieldEdited;
 
   const requestRef = useRef(0);
 
@@ -276,11 +296,13 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
         workflow: fetched.workflow ?? '',
         collection: fetched.collection ?? '',
         filterRule: fetched.filter_rule,
+        stateField: fetched.state_field === undefined ? undefined : (fetched.state_field ?? ''),
       });
       setForm({
         workflow: fetched.workflow ?? '',
         collection: fetched.collection ?? '',
         filterRuleText: filterRuleText(fetched.filter_rule),
+        stateField: fetched.state_field ?? '',
       });
     } catch (err) {
       if (request !== requestRef.current) return;
@@ -369,6 +391,56 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
     return data;
   }, [workflows, workflowOptions.items, form.workflow, record]);
 
+  // The State field picker: the fields of the chosen collection, asked for
+  // each time the collection changes. A new assignment (or one with none set)
+  // defaults to a field named `status`.
+  const [stateFieldOptions, setStateFieldOptions] = useState<Options<string> & { collection: string }>({
+    status: 'idle',
+    items: [],
+    collection: '',
+  });
+  const fieldsCollection = form.collection.trim();
+  useEffect(() => {
+    if (!editable || !fieldsCollection) {
+      setStateFieldOptions({ status: 'idle', items: [], collection: '' });
+      return;
+    }
+    let live = true;
+    setStateFieldOptions({ status: 'loading', items: [], collection: fieldsCollection });
+    const timer = setTimeout(() => {
+      (loadStateFields ?? loadWorkflowStateFieldNames)(fieldsCollection).then(
+        (items) => {
+          if (!live) return;
+          setStateFieldOptions({ status: 'loaded', items, collection: fieldsCollection });
+          if (items.includes('status')) {
+            setForm((prev) =>
+              prev.stateField || prev.collection.trim() !== fieldsCollection ? prev : { ...prev, stateField: 'status' },
+            );
+          }
+        },
+        (err: unknown) => {
+          if (!live) return;
+          setStateFieldOptions({ status: 'failed', items: [], collection: fieldsCollection });
+          notifications.show({
+            title: t.assignmentDetail.notifications.fieldsLoadFailed,
+            message: messageOf(err, t.assignmentDetail.notifications.fieldsLoadFailed),
+            color: 'red',
+          });
+        },
+      );
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [editable, fieldsCollection, loadStateFields, t]);
+
+  const stateFieldData = useMemo(() => {
+    const data = [...stateFieldOptions.items];
+    if (form.stateField && !data.includes(form.stateField)) data.unshift(form.stateField);
+    return data;
+  }, [stateFieldOptions.items, form.stateField]);
+
   const collectionData = useMemo(() => {
     const data = [...(collections ?? collectionOptions.items)];
     if (form.collection && !data.includes(form.collection)) data.unshift(form.collection);
@@ -431,7 +503,12 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
     try {
       let saved: WorkflowAssignmentRecord;
       if (isNew) {
-        saved = await createAssignment({ workflow: form.workflow, collection, filter_rule: filterRule });
+        saved = await createAssignment({
+          workflow: form.workflow,
+          collection,
+          filter_rule: filterRule,
+          state_field: form.stateField || null,
+        });
       } else {
         // Only the keys that changed: a grant that withholds a field refuses a
         // write that names it, changed or not
@@ -439,6 +516,7 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
         if (form.workflow !== initial.workflow) edits.workflow = form.workflow;
         if (collection !== initial.collection) edits.collection = collection;
         if (filterRuleEdited) edits.filter_rule = filterRule;
+        if (stateFieldEdited) edits.state_field = form.stateField || null;
         saved = await updateAssignment(assignmentId, edits);
       }
 
@@ -447,6 +525,15 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
         message: isNew ? t.assignmentDetail.notifications.created : t.assignmentDetail.notifications.updated,
         color: 'green',
       });
+      // What the server warned about (a binding with no state field, …)
+      if (saved.warnings?.length) {
+        notifications.show({
+          title: t.assignmentDetail.notifications.savedWithWarnings,
+          message: saved.warnings.map((w) => w.message || w.code).join('\n'),
+          color: 'yellow',
+          autoClose: 10000,
+        });
+      }
 
       if (stillShown()) {
         // What was sent is what is stored now
@@ -454,6 +541,7 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
           workflow: form.workflow,
           collection,
           filterRule: filterRuleWithheld ? undefined : filterRule,
+          stateField: stateFieldWithheld && !isNew ? undefined : form.stateField,
         });
         // The collection is shown the way it was sent (trimmed) — unless it
         // was edited since the request left (the request takes a while, and
@@ -482,6 +570,8 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
     filterRuleWithheld,
     filterRuleEdited,
     filterRuleProblem,
+    stateFieldWithheld,
+    stateFieldEdited,
     assignmentId,
     isNew,
     createAssignment,
@@ -600,7 +690,7 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
               value={form.collection}
               onChange={(e) => {
                 const collection = e.currentTarget.value;
-                setForm((prev) => ({ ...prev, collection }));
+                setForm((prev) => ({ ...prev, collection, stateField: prev.collection === collection ? prev.stateField : '' }));
                 setMissing((prev) => ({ ...prev, collection: false }));
               }}
               error={missing.collection}
@@ -616,7 +706,9 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
               data={collectionData}
               value={form.collection || null}
               onChange={(value) => {
-                setForm((prev) => ({ ...prev, collection: value ?? '' }));
+                setForm((prev) =>
+                  prev.collection === (value ?? '') ? prev : { ...prev, collection: value ?? '', stateField: '' },
+                );
                 setMissing((prev) => ({ ...prev, collection: false }));
               }}
               allowDeselect={false}
@@ -625,6 +717,23 @@ export const WorkflowAssignmentDetail: React.FC<WorkflowAssignmentDetailProps> =
               searchable
               readOnly={viewOnly}
               data-testid="workflow-assignment-detail-collection"
+            />
+          )}
+
+          {(isNew || !stateFieldWithheld) && (
+            <Select
+              label={t.assignmentDetail.fields.stateField}
+              description={t.assignmentDetail.fields.stateFieldDescription}
+              placeholder={t.assignmentDetail.fields.stateFieldPlaceholder}
+              data={stateFieldData}
+              value={form.stateField || null}
+              onChange={(value) => setForm((prev) => ({ ...prev, stateField: value ?? '' }))}
+              clearable
+              searchable
+              disabled={!viewOnly && !form.collection.trim()}
+              rightSection={stateFieldOptions.status === 'loading' ? <Loader size={14} /> : undefined}
+              readOnly={viewOnly}
+              data-testid="workflow-assignment-detail-state-field"
             />
           )}
 

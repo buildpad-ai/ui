@@ -45,6 +45,8 @@ export interface WorkflowStateModalProps {
   roles?: WorkflowRoleOption[] | null;
   /** Calendar keys the timers' calendar picker offers; null shows a text field. */
   calendars?: string[] | null;
+  /** Calendar names by key, for the picker labels. */
+  calendarNames?: Record<string, string> | null;
   /** Per-instance overrides of the `workflows` dictionary namespace (prop > provider > defaults). */
   translations?: DeepPartial<WorkflowsTranslations>;
 }
@@ -71,6 +73,7 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
   engineFeatures = false,
   roles = null,
   calendars = null,
+  calendarNames = null,
   translations,
 }) => {
   const t = useBuildpadTranslations((d) => d.workflows, translations);
@@ -204,6 +207,7 @@ export const WorkflowStateModal: React.FC<WorkflowStateModalProps> = ({
             }}
             roles={roles}
             calendars={calendars}
+            calendarNames={calendarNames}
             timersError={timersError}
             onRemindersInvalid={setRemindersInvalid}
             t={t.engine}

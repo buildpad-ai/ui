@@ -178,3 +178,19 @@ describe('server-side field validation errors (FB-09)', () => {
     expect(fieldValidationErrors({ errors: [{ extensions: { code: 'FORBIDDEN' } }] })).toEqual({});
   });
 });
+
+describe('file limits reach the files interface (FB-04)', () => {
+  it('maps maxSize / maxFiles / libraryScope onto the files and file-image interfaces', async () => {
+    const { getFieldInterface } = await import('../src/field-interface-mapper');
+    const files = { collection: 'c', field: 'docs', type: 'alias', meta: { interface: 'files', options: { accept: '.pdf', maxSize: 1048576, maxFiles: 2, libraryScope: 'related' } } } as unknown as Field;
+    expect(getFieldInterface(files).props).toMatchObject({ accept: '.pdf', maxSize: 1048576, maxFiles: 2, libraryScope: 'related' });
+    const image = { collection: 'c', field: 'pic', type: 'uuid', meta: { interface: 'file-image', options: { maxSize: 500 } } } as unknown as Field;
+    expect(getFieldInterface(image).props).toMatchObject({ maxSize: 500 });
+  });
+
+  it('turns library into libraryScope / enableSelect', () => {
+    expect(fileLimitsToOptions({ library: 'related' })).toEqual({ libraryScope: 'related' });
+    expect(fileLimitsToOptions({ library: 'none' })).toEqual({ enableSelect: false });
+    expect(fileLimitsToOptions({ library: 'all' })).toEqual({});
+  });
+});

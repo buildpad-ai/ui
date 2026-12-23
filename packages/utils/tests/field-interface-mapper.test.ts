@@ -458,3 +458,17 @@ describe('isNonFlatRelationalField', () => {
     expect(isNonFlatRelationalField(makeField())).toBe(false);
   });
 });
+
+describe('getFieldInterface — timestamp with null interface', () => {
+  it('maps "timestamp with time zone" to a timestamp (date + time), not time-only', () => {
+    const config = getFieldInterface(
+      makeField({
+        type: 'timestamp',
+        schema: { data_type: 'timestamp with time zone' } as Field['schema'],
+        meta: { interface: null } as unknown as Field['meta'],
+      }),
+    );
+    expect(config.type).toBe('datetime');
+    expect(config.props?.type).toBe('timestamp');
+  });
+});

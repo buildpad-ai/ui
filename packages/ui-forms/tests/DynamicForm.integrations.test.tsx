@@ -107,7 +107,9 @@ describe('DynamicForm API integration groups', () => {
     act(() => (h.formProps.current?.onValuesChange as (v: Record<string, unknown>) => void)({ uen: '123' }));
     fireEvent.click(screen.getByTestId('api-integration-run-g'));
     await waitFor(() => expect(h.formProps.current?.valuesPatch).toBeTruthy());
-    expect(calls).toEqual([{ service: 'uen-lookup', body: { collection: 'appeals', values: { uen: '123' } } }]);
+    expect(calls).toEqual([
+      { service: 'uen-lookup', body: { collection: 'appeals', values: { uen: '123' }, form: 'f1' } },
+    ]);
     expect(h.formProps.current?.valuesPatch).toEqual({ seq: 1, values: { company_name: 'Acme' } });
   });
 
@@ -120,6 +122,33 @@ describe('DynamicForm API integration groups', () => {
     fireEvent.click(screen.getByTestId('api-integration-run-g'));
     expect(await screen.findByTestId('api-integration-error-g')).toHaveTextContent('Lookup service unavailable');
     expect(h.formProps.current?.valuesPatch).toBeNull();
+  });
+
+  it('sends the form key', async () => {
+    h.draft.key = 'grant-appeal';
+    const bodies: unknown[] = [];
+    h.call = async (_s, body) => {
+      bodies.push(body);
+      return {};
+    };
+    renderForm();
+    await screen.findByTestId('collection-form');
+    fireEvent.click(screen.getByTestId('api-integration-run-g'));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ form: 'grant-appeal' });
+  });
+
+  it("puts a $error.field refusal under that field, and drops it when the field changes", async () => {
+    h.call = async () => {
+      throw Object.assign(new Error('UEN not found'), { field: 'uen' });
+    };
+    renderForm();
+    await screen.findByTestId('collection-form');
+    fireEvent.click(screen.getByTestId('api-integration-run-g'));
+    await waitFor(() => expect(h.formProps.current?.externalFieldErrors).toEqual({ uen: 'UEN not found' }));
+    expect(screen.queryByTestId('api-integration-error-g')).toBeNull();
+    act(() => (h.formProps.current?.onValuesChange as (v: Record<string, unknown>) => void)({ uen: '999' }));
+    await waitFor(() => expect(h.formProps.current?.externalFieldErrors).toEqual({}));
   });
 
   it('has no button on a read-only view', async () => {

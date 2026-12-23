@@ -169,12 +169,22 @@ export interface FormsTranslations {
     width: { title: string; half: string; full: string };
     overrides: { required: string; readonly: string; hidden: string };
     noteOverride: { label: string; description: string };
+    /** Validation rule of a plain column field (FB-09), versioned with the form */
+    rule: {
+      title: string;
+      description: string;
+      type: { label: string; none: string; regex: string; gte: string; lte: string };
+      value: string;
+      message: { label: string; description: string };
+      invalidRegex: string;
+    };
     /** File limits of a file / files / image field (FB-04) */
     fileLimits: {
       title: string;
       accept: { label: string; description: string };
       maxSize: { label: string; description: string };
       maxFiles: { label: string; description: string };
+      library: { label: string; description: string; all: string; related: string; none: string };
     };
   };
   formBuilder: {
@@ -284,9 +294,19 @@ export interface FormsTranslations {
       nonAtomicPublish: { title: string; message: string };
       /** Removing rules made by an older publish failed after the atomic publish */
       legacyCleanupFailed: { title: string; message: string };
+      /** {fields} */
+      fileLimitsSyncFailed: { title: string; message: string };
       draftSaved: { title: string; message: string };
       draftSaveFailed: { title: string };
+      /** The saved draft could not be read (shown on the form) */
+      draftLoadFailed: { title: string };
+      /** The draft could not be removed after the submission */
+      draftRemoveFailed: { title: string };
     };
+    /** {time} — small indicator next to Save draft */
+    draftSavedAt: string;
+    /** Notice at the top of a form filled from the user's saved draft (FB-06) */
+    draftRestored: string;
     problems: {
       /** {field} */
       missing: string;
@@ -306,11 +326,46 @@ export interface FormsTranslations {
       intro: string;
       workflow: { label: string; placeholder: string; none: string };
       statusField: { label: string; description: string };
-      policies: { label: string; placeholder: string };
+      policies: { label: string; description: string; placeholder: string; showAll: string };
+      /** Admin / platform policy column: rules are not generated */
+      systemPolicy: { cell: string; notice: string };
+      /** Saved cells for states the workflow no longer has */
+      orphaned: { notice: string; remove: string };
+      /** Per-policy editable fields */
+      editableFields: { label: string; placeholder: string; help: string };
+      /** Per-policy hidden fields */
+      hiddenFields: { label: string; placeholder: string; help: string };
       stateColumn: string;
       none: string;
       view: string;
       edit: string;
+      /** Which records a cell covers */
+      scope: { label: string; all: string; own: string; team: string; help: string };
+      teamField: { label: string; description: string };
+      userTeamField: { label: string; description: string };
+      /** Shown when a cell is scoped to team but no team column is set */
+      teamFieldMissing: string;
+      ownFieldMissing: string;
+      /** {field} {collection}: the chosen state column is not a column of the collection */
+      statusFieldMissing: string;
+      /** Disclosure that shows the two team pickers */
+      setUpTeam: string;
+      /** What the records choice means (not the assignee). */
+      scopeHelp: string;
+      assignment: {
+        /** {collection} {workflow} */
+        conflict: string;
+        /** {workflow} */
+        useAssigned: string;
+        /** {collection} */
+        missing: string;
+        create: string;
+        /** {collection} {workflow} */
+        created: string;
+        /** {collection} */
+        adminOnly: string;
+        createFailed: string;
+      };
       noStates: string;
       loadFailed: string;
     };
@@ -322,6 +377,22 @@ export interface FormsTranslations {
       draftDefinition: string;
       print: string;
     };
+  };
+  /** Submissions list of a form (`/forms/[id]/submissions`) and links to it. */
+  submissions: {
+    title: string;
+    /** {form} {collection} */
+    subtitle: string;
+    button: string;
+    record: string;
+    submittedAt: string;
+    submittedBy: string;
+    /** {collection} */
+    allRows: string;
+    instances: string;
+    /** {collection} */
+    collectionSubmissions: string;
+    loadFailed: string;
   };
   formElements: {
     /** Palette group heading */
@@ -526,11 +597,26 @@ export const formsDefaults: FormsTranslations = {
       label: 'Label / help override',
       description: 'Leave blank to use the schema display name',
     },
+    rule: {
+      title: 'Validation rule',
+      description: 'Checked by the form before saving and, for a column, by the server against this form version.',
+      type: { label: 'Rule', none: 'None', regex: 'Matches regex', gte: 'At least', lte: 'At most' },
+      value: 'Value',
+      message: { label: 'Error message', description: 'Shown under the field when the rule fails' },
+      invalidRegex: 'Not a valid regular expression',
+    },
     fileLimits: {
       title: 'File limits',
       accept: { label: 'Allowed types', description: 'MIME types or extensions, comma-separated (image/*, .pdf). Empty allows any type.' },
       maxSize: { label: 'Max size (MB)', description: 'Largest file accepted. Empty means no limit.' },
       maxFiles: { label: 'Max files', description: 'Most files the field holds. Empty means no limit.' },
+      library: {
+        label: 'Add existing',
+        description: 'Which existing files the user may attach.',
+        all: 'Whole file library',
+        related: "Only the user's own files and files on records they can read",
+        none: 'Off (upload only)',
+      },
     },
   },
   formBuilder: {
@@ -662,9 +748,17 @@ export const formsDefaults: FormsTranslations = {
         title: 'Old state rules were not removed',
         message: '{count} rule(s) made by an earlier publish could not be removed. Remove them in Access Control.',
       },
+      fileLimitsSyncFailed: {
+        title: 'File limits not saved on the field',
+        message: 'The limits of {fields} could not be written to the field, so only the browser checks them. Set them in the data model or publish again.',
+      },
       draftSaved: { title: 'Draft saved', message: 'You can come back and finish it later.' },
       draftSaveFailed: { title: 'Could not save the draft' },
+      draftLoadFailed: { title: 'Your saved draft could not be loaded' },
+      draftRemoveFailed: { title: 'The draft could not be removed after submitting' },
     },
+    draftSavedAt: 'Draft saved {time}',
+    draftRestored: 'Your saved draft from {time} has been restored. Continue where you left off.',
     problems: {
       missing: 'Column "{field}" does not exist in the collection.',
       typeChanged: 'Column "{field}" is {actual}; the last version recorded {expected}.',
@@ -681,12 +775,68 @@ export const formsDefaults: FormsTranslations = {
     permissionsEditor: {
       intro: 'Rules are generated on publish and filter on the status column. They never grant more than this table, and hand-written rules are left alone.',
       workflow: { label: 'Workflow', placeholder: 'Pick a workflow', none: 'No workflow' },
-      statusField: { label: 'Status column', description: 'Column of the collection holding the workflow state' },
-      policies: { label: 'Roles', placeholder: 'Pick the roles (policies) to grant' },
+      statusField: {
+        label: 'Column that stores the state',
+        description: 'The field in {collection} where the workflow writes the current state (for example status). Not a state name.',
+      },
+      policies: {
+        label: 'Policies',
+        description:
+          'Access policies, as attached to roles, that get per-state access. Everyone holding a role with one of these policies gets the access you set below.',
+        placeholder: 'Pick the policies to grant',
+        showAll: 'Show all policies (including platform and admin ones)',
+      },
+      systemPolicy: {
+        cell: 'Not applicable: admin access bypasses permission rules',
+        notice:
+          'This form includes admin or platform policies ({policies}). They already have full access, so publishing writes no rules for them.',
+      },
+      orphaned: {
+        notice: 'Saved access for states no longer in this workflow: {states}. It has no effect until removed.',
+        remove: 'Remove',
+      },
+      editableFields: {
+        label: 'Editable fields',
+        placeholder: 'All form fields',
+        help: 'Fields this policy may change in states set to Edit. Empty means every form field.',
+      },
+      hiddenFields: {
+        label: 'Hidden fields',
+        placeholder: 'No hidden fields',
+        help: 'Fields this policy can neither see nor change, in every state. Empty means none are hidden.',
+      },
       stateColumn: 'State',
       none: '—',
       view: 'View',
       edit: 'Edit',
+      scope: { label: 'Records', all: 'All records', own: 'Own records only', team: 'My team',
+        help: 'All records: every row in this state. Own records only: rows the user created themselves (needs a user_created field). My team: rows whose team column matches the user\'s team.' },
+      teamField: {
+        label: 'Team column on the record (optional)',
+        description: 'Only needed for "My team". The field in {collection} that says which team the record belongs to.',
+      },
+      userTeamField: {
+        label: 'Team column on users (optional)',
+        description: 'The field on each user that says their team. Leave empty if it has the same name as above.',
+      },
+      teamFieldMissing: 'Set the team column, or the "My team" cells grant nothing.',
+      ownFieldMissing:
+        '{collection} has no user_created field, so "Own records only" cells match no records. Add a user_created field or pick another scope.',
+      statusFieldMissing:
+        '"{field}" is not a field of {collection}. Pick the field that stores the state (for example status), not a state name.',
+      setUpTeam: 'Set up "My team"',
+      scopeHelp:
+        'Records: "All records" = every row in that state. "Own records only" = only rows the user created themselves (read from the user_created field). "My team" = rows whose team column matches the user\'s team. This is not the assignee: the assignee is who must act next in the workflow inbox.',
+      assignment: {
+        conflict: 'Records in {collection} follow {workflow}. Rules for other states will match no records.',
+        useAssigned: 'Use {workflow}',
+        missing:
+          'No workflow runs on {collection} yet: choosing a workflow here only sets up these permission rules, it does not start the workflow on new records.',
+        create: 'Create workflow assignment',
+        created: 'Records in {collection} now follow {workflow}.',
+        adminOnly: 'Ask an administrator to create a workflow assignment for {collection} (Workflow assignments).',
+        createFailed: 'Could not create the workflow assignment.',
+      },
       noStates: 'The workflow has no states.',
       loadFailed: 'Could not load workflows or policies.',
     },
@@ -696,6 +846,18 @@ export const formsDefaults: FormsTranslations = {
       draftDefinition: 'Shown with the form draft. Read-only.',
       print: 'Print',
     },
+  },
+  submissions: {
+    title: 'Submissions',
+    subtitle: 'Responses to {form}, newest first. Stored in {collection}.',
+    button: 'Submissions',
+    record: 'Submission',
+    submittedAt: 'Submitted',
+    submittedBy: 'Submitted by',
+    allRows: 'This collection does not record which form a row came from, so every row of {collection} is listed.',
+    instances: 'Instances of this workflow',
+    collectionSubmissions: 'Submissions in {collection}',
+    loadFailed: 'Could not load the form.',
   },
   formElements: {
     title: 'Form elements',
@@ -901,11 +1063,26 @@ export const formsId: FormsTranslations = {
       label: 'Penimpaan label / bantuan',
       description: 'Kosongkan untuk memakai nama tampilan dari skema',
     },
+    rule: {
+      title: 'Aturan validasi',
+      description: 'Diperiksa oleh formulir sebelum disimpan dan, untuk kolom, oleh server sesuai versi formulir ini.',
+      type: { label: 'Aturan', none: 'Tidak ada', regex: 'Cocok dengan regex', gte: 'Paling sedikit', lte: 'Paling banyak' },
+      value: 'Nilai',
+      message: { label: 'Pesan galat', description: 'Ditampilkan di bawah kolom saat aturan gagal' },
+      invalidRegex: 'Bukan ekspresi reguler yang valid',
+    },
     fileLimits: {
       title: 'Batas berkas',
       accept: { label: 'Tipe yang diizinkan', description: 'Tipe MIME atau ekstensi, dipisah koma (image/*, .pdf). Kosong mengizinkan semua tipe.' },
       maxSize: { label: 'Ukuran maks. (MB)', description: 'Berkas terbesar yang diterima. Kosong berarti tanpa batas.' },
       maxFiles: { label: 'Jumlah berkas maks.', description: 'Jumlah berkas terbanyak pada kolom ini. Kosong berarti tanpa batas.' },
+      library: {
+        label: 'Tambah yang ada',
+        description: 'Berkas yang sudah ada yang boleh dilampirkan pengguna.',
+        all: 'Seluruh pustaka berkas',
+        related: 'Hanya berkas milik pengguna dan berkas pada data yang dapat dibacanya',
+        none: 'Nonaktif (hanya unggah)',
+      },
     },
   },
   formBuilder: {
@@ -1037,9 +1214,17 @@ export const formsId: FormsTranslations = {
         title: 'Aturan status lama tidak dihapus',
         message: '{count} aturan dari penerbitan sebelumnya tidak dapat dihapus. Hapus di Kontrol Akses.',
       },
+      fileLimitsSyncFailed: {
+        title: 'Batas file tidak disimpan di field',
+        message: 'Batas {fields} tidak dapat ditulis ke field, jadi hanya browser yang memeriksanya. Atur di model data atau terbitkan lagi.',
+      },
       draftSaved: { title: 'Draf disimpan', message: 'Anda dapat kembali dan menyelesaikannya nanti.' },
       draftSaveFailed: { title: 'Tidak dapat menyimpan draf' },
+      draftLoadFailed: { title: 'Draf tersimpan Anda tidak dapat dimuat' },
+      draftRemoveFailed: { title: 'Draf tidak dapat dihapus setelah dikirim' },
     },
+    draftSavedAt: 'Draf disimpan {time}',
+    draftRestored: 'Draf tersimpan Anda dari {time} telah dipulihkan. Lanjutkan dari bagian terakhir.',
     problems: {
       missing: 'Kolom "{field}" tidak ada di koleksi.',
       typeChanged: 'Kolom "{field}" bertipe {actual}; versi terakhir mencatat {expected}.',
@@ -1056,12 +1241,68 @@ export const formsId: FormsTranslations = {
     permissionsEditor: {
       intro: 'Aturan dibuat saat diterbitkan dan menyaring kolom status. Aturan tidak pernah memberi lebih dari tabel ini, dan aturan buatan tangan dibiarkan.',
       workflow: { label: 'Alur kerja', placeholder: 'Pilih alur kerja', none: 'Tanpa alur kerja' },
-      statusField: { label: 'Kolom status', description: 'Kolom koleksi yang menyimpan status alur kerja' },
-      policies: { label: 'Peran', placeholder: 'Pilih peran (kebijakan) yang diberi akses' },
+      statusField: {
+        label: 'Kolom yang menyimpan status',
+        description: 'Field di {collection} tempat alur kerja menulis status saat ini (misalnya status). Bukan nama status.',
+      },
+      policies: {
+        label: 'Kebijakan',
+        description:
+          'Kebijakan akses, sebagaimana dilekatkan pada peran, yang mendapat akses per status. Semua pemegang peran dengan salah satu kebijakan ini mendapat akses yang diatur di bawah.',
+        placeholder: 'Pilih kebijakan yang diberi akses',
+        showAll: 'Tampilkan semua kebijakan (termasuk kebijakan platform dan admin)',
+      },
+      systemPolicy: {
+        cell: 'Tidak berlaku: akses admin melewati aturan izin',
+        notice:
+          'Formulir ini memuat kebijakan admin atau platform ({policies}). Kebijakan itu sudah punya akses penuh, jadi publikasi tidak menulis aturan untuknya.',
+      },
+      orphaned: {
+        notice: 'Akses tersimpan untuk status yang tidak lagi ada di alur kerja ini: {states}. Tidak berpengaruh sampai dihapus.',
+        remove: 'Hapus',
+      },
+      editableFields: {
+        label: 'Kolom yang dapat diubah',
+        placeholder: 'Semua kolom formulir',
+        help: 'Kolom yang boleh diubah kebijakan ini pada status Edit. Kosong berarti semua kolom formulir.',
+      },
+      hiddenFields: {
+        label: 'Kolom tersembunyi',
+        placeholder: 'Tidak ada kolom tersembunyi',
+        help: 'Kolom yang tidak dapat dilihat maupun diubah kebijakan ini, di semua status. Kosong berarti tidak ada yang disembunyikan.',
+      },
       stateColumn: 'Status',
       none: '—',
       view: 'Lihat',
       edit: 'Ubah',
+      scope: { label: 'Data', all: 'Semua data', own: 'Hanya data sendiri', team: 'Tim saya',
+        help: 'Semua data: setiap baris pada status ini. Hanya data sendiri: baris yang dibuat oleh pengguna itu sendiri (perlu kolom user_created). Tim saya: baris yang kolom timnya sama dengan tim pengguna.' },
+      teamField: {
+        label: 'Kolom tim pada data (opsional)',
+        description: 'Hanya untuk "Tim saya". Field di {collection} yang menyebut tim pemilik data.',
+      },
+      userTeamField: {
+        label: 'Kolom tim pada pengguna (opsional)',
+        description: 'Field pada setiap pengguna yang menyebut timnya. Kosongkan jika namanya sama dengan di atas.',
+      },
+      teamFieldMissing: 'Isi kolom tim, atau sel "Tim saya" tidak memberi akses apa pun.',
+      ownFieldMissing:
+        '{collection} tidak punya kolom user_created, jadi sel "Hanya data sendiri" tidak cocok dengan data apa pun. Tambahkan kolom user_created atau pilih cakupan lain.',
+      statusFieldMissing:
+        '"{field}" bukan field di {collection}. Pilih field yang menyimpan status (misalnya status), bukan nama status.',
+      setUpTeam: 'Atur "Tim saya"',
+      scopeHelp:
+        'Data: Semua data / Hanya data sendiri: baris yang dibuat pengguna ini / Tim saya: baris yang kolom timnya sama dengan tim pengguna. Ini bukan penanggung jawab (assignee): penanggung jawab adalah orang yang harus bertindak berikutnya di kotak masuk alur kerja.',
+      assignment: {
+        conflict: 'Data di {collection} mengikuti {workflow}. Aturan untuk status lain tidak akan cocok dengan data apa pun.',
+        useAssigned: 'Gunakan {workflow}',
+        missing:
+          'Belum ada alur kerja yang berjalan di {collection}: memilih alur kerja di sini hanya menyiapkan aturan izin ini, tidak menjalankan alur kerja pada data baru.',
+        create: 'Buat penetapan alur kerja',
+        created: 'Data di {collection} sekarang mengikuti {workflow}.',
+        adminOnly: 'Minta administrator membuat penetapan alur kerja untuk {collection} (Penetapan alur kerja).',
+        createFailed: 'Tidak dapat membuat penetapan alur kerja.',
+      },
       noStates: 'Alur kerja tidak memiliki status.',
       loadFailed: 'Tidak dapat memuat alur kerja atau kebijakan.',
     },
@@ -1071,6 +1312,18 @@ export const formsId: FormsTranslations = {
       draftDefinition: 'Ditampilkan dengan draf formulir. Hanya baca.',
       print: 'Cetak',
     },
+  },
+  submissions: {
+    title: 'Kiriman',
+    subtitle: 'Jawaban untuk {form}, terbaru di atas. Disimpan di {collection}.',
+    button: 'Kiriman',
+    record: 'Kiriman',
+    submittedAt: 'Dikirim',
+    submittedBy: 'Dikirim oleh',
+    allRows: 'Koleksi ini tidak mencatat formulir asal setiap baris, jadi semua baris {collection} ditampilkan.',
+    instances: 'Instans alur kerja ini',
+    collectionSubmissions: 'Kiriman di {collection}',
+    loadFailed: 'Tidak dapat memuat formulir.',
   },
   formElements: {
     title: 'Elemen formulir',

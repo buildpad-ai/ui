@@ -78,7 +78,7 @@ describe('WorkflowDiagram wiring', () => {
     it('hands React Flow one edge per command, each carrying its state and command', () => {
       renderDiagram({ workflowJson: dashedWorkflowJson });
       expect((flowProps().edges ?? []).map((e) => [e.source, e.target, e.label, e.data])).toEqual([
-        ['draft-a', 'review-b', 'Go-review', { state: 'draft-a', command: 'Go-review' }],
+        ['draft-a', 'review-b', 'Go-review', { state: 'draft-a', command: 'Go-review', lane: 0, lanes: 1 }],
       ]);
     });
 

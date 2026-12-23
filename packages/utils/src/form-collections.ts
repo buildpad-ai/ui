@@ -63,6 +63,23 @@ export const SUBMISSION_STANDARD_FIELDS: readonly FieldSpec[] = [
   { field: 'extras', type: 'json', interface: 'input-code', label: 'Answers (JSON)', options: { language: 'json' } },
 ];
 
+/**
+ * The two stamp columns every submission is filled with (`fb_form_key`,
+ * `fb_form_version`), as on the shared submission collection. The form
+ * builder adds them to a collection it creates, and to a bound collection
+ * that lacks them; submission search reads them for the form name/version.
+ */
+export function formStampFieldSpecs(): FieldSpec[] {
+  const stamp = new Set<string>(Object.values(DEFAULT_FORM_STAMP_FIELDS));
+  return SUBMISSION_STANDARD_FIELDS.filter((f) => stamp.has(f.field)).map((f) => ({ ...f }));
+}
+
+/** The stamp column specs `existing` (field names) lacks. */
+export function missingFormStampFieldSpecs(existing: Iterable<string>): FieldSpec[] {
+  const have = new Set(existing);
+  return formStampFieldSpecs().filter((f) => !have.has(f.field));
+}
+
 /** The submission collection (several forms may share it; `fb_form_key` tells them apart). */
 export function submissionCollectionSpec(collection = DEFAULT_SUBMISSIONS_COLLECTION): CollectionSpec {
   return {

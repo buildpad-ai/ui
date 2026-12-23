@@ -82,6 +82,19 @@ describe('useWorkflowInstances.fetchInstances', () => {
     expect(lastPath()).toBe('/api/workflow-instances?page=4&limit=10&search=Review');
   });
 
+  it('filters by collection and item when asked', async () => {
+    apiRequestMock.mockResolvedValueOnce({ data: [], count: 0, totalCount: 0, totalPages: 0 });
+    const { result } = renderHook(() => useWorkflowInstances());
+
+    await act(async () => {
+      await result.current.fetchInstances({ limit: 1, collection: 'apps', itemId: 'a 1' });
+    });
+
+    expect(lastPath()).toBe(
+      '/api/workflow-instances?page=1&limit=1&collection=apps&item_id=a%201',
+    );
+  });
+
   it.each([
     [
       'the top-level counts of the Next.js backend',

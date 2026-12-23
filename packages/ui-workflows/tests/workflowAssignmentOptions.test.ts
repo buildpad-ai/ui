@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DaaSRequestError } from '../../hooks/src/daasRequest';
-import { loadWorkflowCollectionNames } from '../src/workflowAssignmentOptions';
+import { loadWorkflowCollectionNames, loadWorkflowStateFieldNames } from '../src/workflowAssignmentOptions';
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
 
@@ -56,5 +56,27 @@ describe('loadWorkflowCollectionNames', () => {
       status: 403,
       message: 'Admin access required',
     });
+  });
+});
+
+describe('loadWorkflowStateFieldNames', () => {
+  it('offers string fields only, status first, without aliases', async () => {
+    apiRequestMock.mockResolvedValue({
+      data: [
+        { field: 'id', type: 'uuid' },
+        { field: 'title', type: 'string' },
+        { field: 'status', type: 'string' },
+        { field: 'notes', type: 'text' },
+        { field: 'count', type: 'integer' },
+        { field: 'divider', type: 'alias', meta: { special: ['alias', 'no-data'] } },
+      ],
+    });
+    await expect(loadWorkflowStateFieldNames('posts')).resolves.toEqual(['status', 'notes', 'title']);
+    expect(apiRequestMock).toHaveBeenCalledWith('/api/fields/posts');
+  });
+
+  it('rejects a failed load', async () => {
+    apiRequestMock.mockRejectedValue(new Error('boom'));
+    await expect(loadWorkflowStateFieldNames('posts')).rejects.toBeInstanceOf(DaaSRequestError);
   });
 });

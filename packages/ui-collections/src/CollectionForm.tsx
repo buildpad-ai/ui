@@ -170,6 +170,21 @@ export interface CollectionFormProps {
    * user still saves them as usual.
    */
   valuesPatch?: { seq: number; values: Record<string, unknown> } | null;
+  /**
+   * Messages to show under fields, set from outside the form (e.g. a form
+   * action's `$error.field`). Keyed by field name; shown with the form's own
+   * validation errors.
+   */
+  externalFieldErrors?: Record<string, string>;
+  /**
+   * Optimistic locking, live: in edit mode the form reads the record's ETag
+   * again when the window regains focus and every this many milliseconds
+   * while the tab is visible, and says so when someone else changed it
+   * (before a save fails with 409). Default 60000; 0 checks on focus only;
+   * a negative value turns the live check off. Only for a backend that sends
+   * ETags.
+   */
+  staleCheckIntervalMs?: number;
 }
 
 /** Permission state exposed to parent components */
@@ -272,6 +287,44 @@ function filesJunctionOf(collection: string, field: Field): FilesJunctionInfo {
   };
 }
 
+/** A relation row of `/api/relations`, as far as the junction lookup reads it. */
+interface RelationRow {
+  collection: string;
+  field: string;
+  related_collection: string | null;
+  meta: { one_field?: string | null; one_collection?: string | null; junction_field?: string | null } | null;
+}
+
+/**
+ * The junction of a `files` field from the relation metadata: the relation
+ * whose `one_collection.one_field` is this field. Null when there is none
+ * (then the options or the `<collection>_daas_files` convention apply).
+ * Exported for tests.
+ */
+export function filesJunctionFromRelations(
+  relations: RelationRow[],
+  collection: string,
+  field: string,
+): FilesJunctionInfo | null {
+  const rel = relations.find(
+    (r) =>
+      r.meta?.junction_field &&
+      r.meta.one_field === field &&
+      (r.meta.one_collection === collection || r.related_collection === collection),
+  );
+  if (!rel?.meta?.junction_field) return null;
+  return {
+    junctionCollection: rel.collection,
+    junctionFieldCurrent: rel.field,
+    junctionFieldRelated: rel.meta.junction_field,
+  };
+}
+
+function isFilesField(f: Field): boolean {
+  const special = f.meta?.special;
+  return isSelfPersistingInterface(f.meta?.interface) || (Array.isArray(special) && special.includes("files"));
+}
+
 /** A file's id from a files value entry or a junction FK (an id, or an object with one). */
 function fileIdOf(value: unknown): string | null {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -368,6 +421,8 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   readOnly = false,
   onValuesChange,
   valuesPatch,
+  externalFieldErrors,
+  staleCheckIntervalMs = 60_000,
 }) => {
   // Strings: component prop > provider dictionary > English defaults.
   const t = useBuildpadTranslations((d) => d.collections, translations);
@@ -408,6 +463,15 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // Optimistic locking: the item's ETag from the last read/save (null when
+  // the backend sends none: then no If-Match is sent, as before), and whether
+  // the last save got a 409 because the row changed since.
+  const etagRef = useRef<string | null>(null);
+  const fetchedFieldsRef = useRef<string[] | undefined>(undefined);
+  const [stale, setStale] = useState(false);
+  // Changed elsewhere, seen by the live check (no save has failed yet).
+  const [staleLive, setStaleLive] = useState(false);
+  const [reloadingStale, setReloadingStale] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // The fields' own rules (meta.required, meta.validation) the item failed
   // when a save was asked for; shown per field by VForm. Nothing is sent
@@ -641,6 +705,40 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           editableFields = buildFieldsFromDefinition(editableFields, stableDefinition);
         }
 
+        // A files field whose options do not name its junction: read it from
+        // the relation metadata, so a junction not called
+        // `<collection>_daas_files` still loads and saves its attachments
+        // (the form's save and the files interface both read these options).
+        const unresolvedFiles = editableFields.filter(
+          (f) => isFilesField(f) && !(f.meta?.options as Record<string, unknown> | null | undefined)?.junction_collection,
+        );
+        if (unresolvedFiles.length > 0) {
+          try {
+            const relResp = await apiRequest<{ data?: RelationRow[] }>("/api/relations");
+            if (cancelled) return;
+            const relations = relResp?.data ?? [];
+            editableFields = editableFields.map((f) => {
+              if (!unresolvedFiles.includes(f)) return f;
+              const j = filesJunctionFromRelations(relations, collection, f.field);
+              if (!j) return f;
+              return {
+                ...f,
+                meta: {
+                  ...f.meta!,
+                  options: {
+                    ...((f.meta?.options as Record<string, unknown> | null) ?? {}),
+                    junction_collection: j.junctionCollection,
+                    junction_field_current: j.junctionFieldCurrent,
+                    junction_field_related: j.junctionFieldRelated,
+                  },
+                },
+              };
+            });
+          } catch {
+            // Non-fatal: the naming convention applies.
+          }
+        }
+
         setFields(editableFields);
 
         // Resolve junction metadata for M2M alias fields so handleSave can
@@ -762,8 +860,15 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
           if (!fetchableFields.includes(resolvedPkField)) {
             fetchableFields.unshift(resolvedPkField);
           }
-          const item = await itemsService.readOne(id, fetchableFields);
+          fetchedFieldsRef.current = fetchableFields;
+          let etag: string | null = null;
+          const item = await itemsService.readOne(id, fetchableFields, {
+            onEtag: (e) => {
+              etag = e;
+            },
+          });
           if (cancelled) return;
+          etagRef.current = etag;
           initialData = { ...initialData, ...item };
         }
 
@@ -1048,6 +1153,8 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
   // =========================================================================
   const handleSave = async (afterSave?: "stay" | "add-new" | "copy") => {
     setSaving(true);
+    setStale(false);
+    setStaleLive(false);
     setError(null);
     setSuccess(false);
     setFieldErrors({});
@@ -1169,7 +1276,16 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         // round-trip (the backend skips the DB write and returns 200, but
         // the network call still costs latency).
         if (Object.keys(changedData).length > 0) {
-          await itemsService.updateOne(id, changedData);
+          if (etagRef.current) {
+            await itemsService.updateOne(id, changedData, {
+              ifMatch: etagRef.current,
+              onEtag: (e) => {
+                etagRef.current = e;
+              },
+            });
+          } else {
+            await itemsService.updateOne(id, changedData);
+          }
         }
 
         // Flush M2M changes via junction collection APIs
@@ -1311,8 +1427,20 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         );
       }
       const detail = err && typeof err === "object" ? (err as { detail?: unknown }).detail : undefined;
-      if (Object.keys(perFieldErrors).length > 0) {
-        setFieldErrors(perFieldErrors);
+      const status = err && typeof err === "object" ? (err as { status?: unknown }).status : undefined;
+      if (status === 409 && mode === "edit" && etagRef.current) {
+        // Stale If-Match: keep the user's input and offer a reload.
+        setStale(true);
+        setError(null);
+      } else if (Object.keys(perFieldErrors).length > 0) {
+        // A field the server named in FIELD_VALIDATION_FAILED already shows
+        // its message under the input; listing it again below the form
+        // showed the same error twice.
+        const shown = new Set(fields.map((f) => f.field));
+        const inline = new Set(serverFailures.map((f) => f.field).filter((f) => shown.has(f)));
+        setFieldErrors(
+          Object.fromEntries(Object.entries(perFieldErrors).filter(([field]) => !inline.has(field))),
+        );
         setError(t.form.errors.validationFailed);
       } else if (typeof detail === "string" && detail.trim()) {
         setError(detail);
@@ -1323,6 +1451,71 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
       setSaving(false);
     }
   };
+
+  // After a 409: read the latest row (and its ETag), make it the baseline and
+  // put the user's edits back over it, so nothing typed is lost.
+  const reloadStale = async () => {
+    if (!id) return;
+    setReloadingStale(true);
+    try {
+      const edits: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(formData)) {
+        if (initialFormData[key] !== value) edits[key] = value;
+      }
+      let etag: string | null = null;
+      const latest = await new ItemsService(collection).readOne(id, fetchedFieldsRef.current, {
+        onEtag: (e) => {
+          etag = e;
+        },
+      });
+      etagRef.current = etag;
+      const baseline = flattenExtras({ ...initialFormData, ...latest }, EXTRAS_COLUMN);
+      setInitialFormData(baseline);
+      setFormData({ ...baseline, ...edits });
+      setStale(false);
+      setStaleLive(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.form.errors.loadFailed);
+    } finally {
+      setReloadingStale(false);
+    }
+  };
+
+  // Live stale check: re-read only the ETag (the primary key column) on
+  // focus and on an interval while visible.
+  useEffect(() => {
+    if (mode !== "edit" || id == null || staleCheckIntervalMs < 0 || typeof window === "undefined") return undefined;
+    let cancelled = false;
+    const check = async () => {
+      const known = etagRef.current;
+      if (!known || saving) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        let latest: string | null = null;
+        await new ItemsService(collection).readOne(id, [fetchedFieldsRef.current?.[0] ?? "id"], {
+          onEtag: (e) => {
+            latest = e;
+          },
+        });
+        if (!cancelled && latest && etagRef.current === known && latest !== known) setStaleLive(true);
+      } catch {
+        // A failed check says nothing; the save still catches a 409.
+      }
+    };
+    const onFocus = () => void check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = staleCheckIntervalMs > 0 ? window.setInterval(() => void check(), staleCheckIntervalMs) : undefined;
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [mode, id, collection, staleCheckIntervalMs, saving]);
 
   // Submit form (primary save)
   //
@@ -1445,6 +1638,31 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
         </Alert>
       )}
 
+      {(stale || staleLive) && (
+        <Alert
+          icon={<IconAlertCircle size={16} />}
+          color="yellow"
+          mb="md"
+          data-testid="form-stale"
+        >
+          <Group justify="space-between" gap="sm">
+            <Text size="sm" data-testid={stale ? "form-stale-message" : "form-stale-live"}>
+              {stale ? t.form.errors.staleItem : t.form.errors.staleLive}
+            </Text>
+            <Button
+              size="xs"
+              variant="light"
+              color="yellow"
+              loading={reloadingStale}
+              onClick={reloadStale}
+              data-testid="form-stale-reload"
+            >
+              {t.form.errors.staleReload}
+            </Button>
+          </Group>
+        </Alert>
+      )}
+
       {permissionsFailed && (
         <Alert
           icon={<IconAlertCircle size={16} />}
@@ -1513,7 +1731,22 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({
                     onUpdate={handleFormUpdate}
                     primaryKey={primaryKey}
                     locale={locale}
-                    validationErrors={ruleErrors}
+                    validationErrors={
+                      externalFieldErrors && Object.keys(externalFieldErrors).length > 0
+                        ? [
+                            ...ruleErrors,
+                            ...Object.entries(externalFieldErrors)
+                              .filter(([field]) => !ruleErrors.some((e) => e.field === field))
+                              .map(([field, message]) => ({
+                                collection,
+                                field,
+                                type: "validation",
+                                code: FIELD_VALIDATION_FAILED,
+                                message,
+                              })),
+                          ]
+                        : ruleErrors
+                    }
                     disabled={readOnly || saving || !saveAllowed}
                     // NOT `loading={saving}`: VForm renders a skeleton while
                     // loading, which unmounts every field and remounts them when

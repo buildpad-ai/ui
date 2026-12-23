@@ -12,6 +12,8 @@ export interface FormIntegrationsTranslations {
     /** Palette group heading */
     paletteTitle: string;
     paletteEmpty: string;
+    /** Every active searchable field is already placed in this form */
+    paletteAllPlaced: string;
     /** Badge on a placed searchable field */
     badge: string;
     manager: {
@@ -60,6 +62,8 @@ export interface FormIntegrationsTranslations {
     newestFirst: string;
     oldestFirst: string;
     source: string;
+    /** Record reference column heading */
+    reference: string;
     noResults: string;
     /** {total} */
     total: string;
@@ -105,6 +109,7 @@ export interface FormIntegrationsTranslations {
     label: string;
     service: string;
     serviceHelp: string;
+    noServices: string;
     fields: string;
     buttonLabel: string;
     defaultButton: string;
@@ -125,6 +130,7 @@ export const formIntegrationsDefaults: FormIntegrationsTranslations = {
   searchable: {
     paletteTitle: 'Searchable fields',
     paletteEmpty: 'No searchable fields set up yet',
+    paletteAllPlaced: 'All searchable fields are already in this form',
     badge: 'searchable',
     manager: {
       title: 'Searchable fields',
@@ -171,6 +177,7 @@ export const formIntegrationsDefaults: FormIntegrationsTranslations = {
     newestFirst: 'newest first',
     oldestFirst: 'oldest first',
     source: 'Form',
+    reference: 'Reference',
     noResults: 'No submissions match.',
     total: '{total} results',
     skipped: 'Left out (no access): {sources}',
@@ -212,8 +219,10 @@ export const formIntegrationsDefaults: FormIntegrationsTranslations = {
     add: 'Add API group',
     remove: 'Remove group',
     label: 'Heading',
-    service: 'Service name',
-    serviceHelp: 'An active custom service whose meta has form_action: true.',
+    service: 'Service to call',
+    serviceHelp:
+      'The lookup this group runs, such as a company registry check. Only services set up for forms in the data service are listed.',
+    noServices: 'No service is set up for forms yet. Ask an administrator to enable one for forms.',
     fields: 'Fields it fills',
     buttonLabel: 'Button text',
     defaultButton: 'Fetch details',
@@ -233,6 +242,7 @@ export const formIntegrationsId: FormIntegrationsTranslations = {
   searchable: {
     paletteTitle: 'Field yang dapat dicari',
     paletteEmpty: 'Belum ada field yang dapat dicari',
+    paletteAllPlaced: 'Semua field yang dapat dicari sudah ada di formulir ini',
     badge: 'dapat dicari',
     manager: {
       title: 'Field yang dapat dicari',
@@ -279,6 +289,7 @@ export const formIntegrationsId: FormIntegrationsTranslations = {
     newestFirst: 'terbaru dahulu',
     oldestFirst: 'terlama dahulu',
     source: 'Formulir',
+    reference: 'Referensi',
     noResults: 'Tidak ada pengajuan yang cocok.',
     total: '{total} hasil',
     skipped: 'Tidak disertakan (tanpa akses): {sources}',
@@ -320,8 +331,10 @@ export const formIntegrationsId: FormIntegrationsTranslations = {
     add: 'Tambah grup API',
     remove: 'Hapus grup',
     label: 'Judul',
-    service: 'Nama layanan',
-    serviceHelp: 'Layanan kustom aktif yang meta-nya memiliki form_action: true.',
+    service: 'Layanan yang dipanggil',
+    serviceHelp:
+      'Pencarian yang dijalankan grup ini, misalnya pengecekan registri perusahaan. Hanya layanan yang disiapkan untuk formulir di layanan data yang ditampilkan.',
+    noServices: 'Belum ada layanan yang disiapkan untuk formulir. Minta administrator mengaktifkannya untuk formulir.',
     fields: 'Field yang diisi',
     buttonLabel: 'Teks tombol',
     defaultButton: 'Ambil detail',

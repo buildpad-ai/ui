@@ -92,6 +92,9 @@ import {
   type DeepPartial,
   type FormsTranslations,
   createSearchableFieldConfig,
+  DEFAULT_FORM_STAMP_FIELDS,
+  formStampFieldSpecs,
+  missingFormStampFieldSpecs,
 } from '@buildpad/utils';
 import type {
   Field,
@@ -110,7 +113,7 @@ import type {
 } from '@buildpad/types';
 import { FormVersionsPanel } from './FormVersionsPanel';
 import { FormIntegrationsPanel } from './FormIntegrationsPanel';
-import { StatePermissionsEditor } from './StatePermissionsEditor';
+import { StatePermissionsEditor, statusFieldProblem } from './StatePermissionsEditor';
 import {
   FieldPalette,
   PALETTE_ID_PREFIX,
@@ -194,6 +197,9 @@ const PALETTE_EXCLUDE = new Set([
   // The `extras` jsonb tail is storage plumbing for `store:'extras'` fields, not
   // a field an author places directly.
   EXTRAS_COLUMN,
+  // Submission stamp columns: filled on submit, never placed by an author.
+  DEFAULT_FORM_STAMP_FIELDS.key,
+  DEFAULT_FORM_STAMP_FIELDS.version,
 ]);
 
 /**
@@ -364,15 +370,34 @@ export function FormBuilder({
   const { formatCount } = useBuildpadI18n();
 
   const [schemaFields, setSchemaFields] = useState<Field[]>([]);
+  const stateColumnOptions = useMemo(
+    () => (schemaFields.length ? schemaFields.map((f) => ({ field: f.field, label: f.meta?.name ?? null })) : undefined),
+    [schemaFields],
+  );
   // Effective target collection: the prop for new screens, or the loaded
   // definition's `target_collection` when editing.
   const [collection, setCollection] = useState(targetCollection ?? '');
   const [name, setName] = useState('');
   const [screenKey, setScreenKey] = useState('');
   const [sections, setSections] = useState<FormSection[]>([]);
+  // Fields offered by the per-policy "Editable fields" picker.
+  const editableFieldOptions = useMemo(
+    () =>
+      sections.flatMap((sec) =>
+        (sec.fields ?? [])
+          .filter((f) => !isDisplayElement(f))
+          .map((f) => ({
+            field: f.field,
+            label: f.extra?.label ?? stateColumnOptions?.find((c) => c.field === f.field)?.label ?? null,
+          })),
+      ),
+    [sections, stateColumnOptions],
+  );
   // Permission by workflow state (carried on the draft; applied on publish).
   const [workflow, setWorkflow] = useState<FormWorkflowBinding | null>(null);
   const [statePermissions, setStatePermissions] = useState<FormStatePermission[]>([]);
+  const [stateEditableFields, setStateEditableFields] = useState<Record<string, string[]> | undefined>(undefined);
+  const [stateHiddenFields, setStateHiddenFields] = useState<Record<string, string[]> | undefined>(undefined);
   const [managedPermissions, setManagedPermissions] = useState<FormDefinition['managed_permissions']>(undefined);
   // Integrations (carried on the draft; written only once used).
   const [parentLink, setParentLink] = useState<FormParentLink | null>(null);
@@ -466,6 +491,8 @@ export function FormBuilder({
             setSections(def.sections ?? []);
             setWorkflow(def.workflow ?? null);
             setStatePermissions(def.state_permissions ?? []);
+            setStateEditableFields(def.state_editable_fields);
+            setStateHiddenFields(def.state_hidden_fields);
             setManagedPermissions(def.managed_permissions);
             setParentLink(def.parent_link ?? null);
             setApiGroups(def.api_groups ?? []);
@@ -1081,11 +1108,13 @@ export function FormBuilder({
     const out: Partial<FormDefinition> = {};
     if (workflow) out.workflow = workflow;
     if (workflow || statePermissions.length > 0) out.state_permissions = statePermissions;
+    if (stateEditableFields && Object.keys(stateEditableFields).length > 0) out.state_editable_fields = stateEditableFields;
+    if (stateHiddenFields && Object.keys(stateHiddenFields).length > 0) out.state_hidden_fields = stateHiddenFields;
     if (managedPermissions !== undefined) out.managed_permissions = managedPermissions;
     if (parentLink?.collection) out.parent_link = parentLink;
     if (apiGroups.length > 0) out.api_groups = apiGroups;
     return out;
-  }, [workflow, statePermissions, managedPermissions, parentLink, apiGroups]);
+  }, [workflow, statePermissions, stateEditableFields, stateHiddenFields, managedPermissions, parentLink, apiGroups]);
 
   const draft = useMemo<FormDefinition>(
     () => ({
@@ -1100,6 +1129,25 @@ export function FormBuilder({
   );
 
   const handleSave = useCallback(async () => {
+    // A state column that is not a column of the collection (e.g. a state
+    // name typed in) would make every state rule match nothing.
+    if (
+      schemaFields.length > 0 &&
+      statusFieldProblem(workflow, [
+        ...schemaFields.map((f) => f.field),
+        ...sections.flatMap((sec) => sec.fields.map((f) => f.field)),
+      ])
+    ) {
+      notifications.show({
+        color: 'red',
+        title: t.formVersions.permissionsEditor.statusField.label,
+        message: interpolate(t.formVersions.permissionsEditor.statusFieldMissing, {
+          field: workflow?.status_field ?? '',
+          collection,
+        }),
+      });
+      return null;
+    }
     setSaving(true);
     // Distinguishes a target-provisioning failure (keep the builder) from a
     // definitions-store failure (show the create-collection empty state).
@@ -1159,9 +1207,12 @@ export function FormBuilder({
 
         // `full` strategy → system fields + all real columns, no `extras`. The
         // service applies the `fb_` prefix; use the returned name as the target.
+        // The submission stamp columns (`fb_form_key`, `fb_form_version`) come
+        // with it: submissions are stamped with them and search reads them.
         const created = await new CollectionsService().createCollection({
           collection: toCollectionName(screenName),
           strategy: 'full',
+          fields: formStampFieldSpecs(),
         });
         resolvedCollection = created.collection ?? toCollectionName(screenName);
         setCollection(resolvedCollection);
@@ -1171,6 +1222,28 @@ export function FormBuilder({
       // for both the auto-create AND bound-collection paths (Req 10.7). Replace
       // each synth field with the real one and drop it from the pending map.
       const fieldsService = new FieldsService();
+
+      // A bound collection that lacks the submission stamp columns gets them
+      // (idempotent: only the missing ones, checked against the live schema).
+      if (!autoCreate && canProvisionSchema) {
+        const known = schemaFields.map((f) => f.field);
+        if (missingFormStampFieldSpecs(known).length > 0) {
+          const live = await fieldsService.readAll(resolvedCollection);
+          const added: Field[] = [];
+          for (const spec of missingFormStampFieldSpecs(live.map((f) => f.field))) {
+            added.push(await fieldsService.createField(resolvedCollection, spec));
+          }
+          const liveByKey = new Map([...live, ...added].map((f) => [f.field, f]));
+          setSchemaFields((prev) => {
+            const have = new Set(prev.map((f) => f.field));
+            const stamps = Object.values(DEFAULT_FORM_STAMP_FIELDS)
+              .filter((k) => !have.has(k) && liveByKey.has(k))
+              .map((k) => liveByKey.get(k)!);
+            return stamps.length ? [...prev, ...stamps] : prev;
+          });
+        }
+      }
+
       const provisioned: Field[] = [];
       for (const s of sections) {
         for (const f of s.fields) {
@@ -1263,6 +1336,8 @@ export function FormBuilder({
     onSaved,
     t,
     formatCount,
+    workflow,
+    schemaFields,
   ]);
 
   // ---- Published versions ----
@@ -1331,18 +1406,19 @@ export function FormBuilder({
         });
       }
       for (const w of result.warnings ?? []) {
-        notifications.show({
-          color: 'yellow',
-          autoClose: false,
-          title:
-            w.code === 'non_atomic_permissions'
-              ? t.formVersions.notify.nonAtomicPublish.title
-              : t.formVersions.notify.legacyCleanupFailed.title,
-          message:
-            w.code === 'non_atomic_permissions'
-              ? t.formVersions.notify.nonAtomicPublish.message
-              : interpolate(t.formVersions.notify.legacyCleanupFailed.message, { count: w.ids.length }),
-        });
+        const n =
+          w.code === 'non_atomic_permissions'
+            ? t.formVersions.notify.nonAtomicPublish
+            : w.code === 'file_limits_sync_failed'
+              ? {
+                  title: t.formVersions.notify.fileLimitsSyncFailed.title,
+                  message: interpolate(t.formVersions.notify.fileLimitsSyncFailed.message, { fields: w.fields.join(', ') }),
+                }
+              : {
+                  title: t.formVersions.notify.legacyCleanupFailed.title,
+                  message: interpolate(t.formVersions.notify.legacyCleanupFailed.message, { count: w.ids.length }),
+                };
+        notifications.show({ color: 'yellow', autoClose: false, title: n.title, message: n.message });
       }
       onPublished?.(result.version);
     } catch (err) {
@@ -1712,6 +1788,13 @@ export function FormBuilder({
               value={statePermissions}
               onWorkflowChange={setWorkflow}
               onChange={setStatePermissions}
+              editableFields={stateEditableFields}
+              onEditableFieldsChange={setStateEditableFields}
+              hiddenFields={stateHiddenFields}
+              onHiddenFieldsChange={setStateHiddenFields}
+              formFields={editableFieldOptions}
+              collection={collection || undefined}
+              collectionFields={stateColumnOptions}
               translations={translations}
             />
           </Tabs.Panel>

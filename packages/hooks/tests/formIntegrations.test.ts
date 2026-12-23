@@ -51,7 +51,7 @@ import {
   SearchableFieldRefusedError,
 } from '../src/useSearchableFields';
 import { searchItems } from '../src/useSubmissionSearch';
-import { callFormAction, FormActionError } from '../src/useFormAction';
+import { callFormAction, FormActionError, fetchFormActionServiceOptions, toFormActionServiceOption } from '../src/useFormAction';
 import { useRelatedForms } from '../src/useRelatedForms';
 import { markConfigCollections } from '../src/configCollections';
 
@@ -88,18 +88,48 @@ describe('createSearchableField', () => {
     expect(apiRequestMock.mock.calls.some((c) => c[1]?.method)).toBe(false);
   });
 
-  it('adopts a column of the same type by locking its type', async () => {
+  it('adopts a column of the same type by locking its type and indexing it', async () => {
     apiRequestMock.mockImplementation(async (_p: string, opts?: { method?: string }) =>
-      opts?.method ? {} : { data: { field: 'nric', type: 'string', meta: { note: 'x' } } },
+      opts?.method ? {} : { data: { field: 'nric', type: 'string', meta: { note: 'x' }, schema: { has_index: false } } },
     );
     await createSearchableField(INPUT);
     const patch = apiRequestMock.mock.calls.find((c) => c[1]?.method === 'PATCH');
-    expect(JSON.parse(patch?.[1].body)).toEqual({ meta: { note: 'x', type_locked: true } });
+    expect(JSON.parse(patch?.[1].body)).toEqual({ meta: { note: 'x', type_locked: true }, add_index: true });
   });
 
-  it('refuses a taken key', async () => {
+  it('adopts an already indexed column without asking for a second index', async () => {
+    apiRequestMock.mockImplementation(async (_p: string, opts?: { method?: string }) =>
+      opts?.method ? {} : { data: { field: 'nric', type: 'string', meta: {}, schema: { has_index: true } } },
+    );
+    await createSearchableField(INPUT);
+    const patch = apiRequestMock.mock.calls.find((c) => c[1]?.method === 'PATCH');
+    expect(JSON.parse(patch?.[1].body)).toEqual({ meta: { type_locked: true } });
+  });
+
+  it('allows a key used by another collection or only by a retired row (reactivating it)', async () => {
+    apiRequestMock.mockImplementation(async (_p: string, opts?: { method?: string }) => {
+      if (!opts?.method) throw new ApiRequestErrorMock(404, '');
+      return {};
+    });
     stores.fb_searchable_fields = {
-      readByQuery: vi.fn().mockResolvedValue({ data: [{ key: 'nric', type: 'string', status: 'retired' }] }),
+      readByQuery: vi.fn().mockResolvedValue({
+        data: [
+          { id: 3, key: 'nric', type: 'string', status: 'active', collection: 'other_cases' },
+          { id: 4, key: 'nric', type: 'string', status: 'retired', collection: 'fb_submissions' },
+        ],
+      }),
+      createOne: vi.fn(),
+      updateOne: vi.fn(async (id: number, d: Record<string, unknown>) => ({ id, key: 'nric', collection: 'fb_submissions', ...d })),
+    };
+    const created = await createSearchableField(INPUT);
+    expect(stores.fb_searchable_fields.updateOne).toHaveBeenCalledWith(4, expect.objectContaining({ status: 'active' }));
+    expect(stores.fb_searchable_fields.createOne).not.toHaveBeenCalled();
+    expect(created.status).toBe('active');
+  });
+
+  it('refuses a key active in the same collection', async () => {
+    stores.fb_searchable_fields = {
+      readByQuery: vi.fn().mockResolvedValue({ data: [{ key: 'nric', type: 'string', status: 'active', collection: 'fb_submissions' }] }),
       createOne: vi.fn(),
       updateOne: vi.fn(),
     };
@@ -148,6 +178,18 @@ describe('callFormAction', () => {
     expect(err).toBeInstanceOf(FormActionError);
     expect(err).toMatchObject({ status: 502, code: 'FORM_ACTION_FAILED', message: 'Lookup failed' });
   });
+
+  it("keeps the service's $error.field", async () => {
+    apiRequestMock.mockRejectedValue(
+      new ApiRequestErrorMock(
+        422,
+        JSON.stringify({ errors: [{ message: 'Unknown UEN', extensions: { code: 'FORM_ACTION_REJECTED', field: 'uen' } }] }),
+      ),
+    );
+    const err = await callFormAction('x', { collection: 'c', values: {}, form: 'grant' }).catch((e) => e);
+    expect(err).toMatchObject({ status: 422, field: 'uen', message: 'Unknown UEN' });
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1].body).form).toBe('grant');
+  });
 });
 
 describe('useRelatedForms', () => {
@@ -185,6 +227,35 @@ describe('markConfigCollections', () => {
     expect(res).toEqual([
       { collection: 'fb_form_versions', ok: true },
       { collection: 'fb_searchable_fields', ok: false, error: '403' },
+    ]);
+  });
+});
+
+describe('form action service options', () => {
+  beforeEach(() => apiRequestMock.mockReset());
+
+  it('uses the readable name and description, falling back to the key', () => {
+    expect(toFormActionServiceOption({ name: 'uen_lookup', meta: { label: 'Company registry check', description: 'Looks up a UEN' } })).toEqual({
+      name: 'uen_lookup',
+      label: 'Company registry check',
+      description: 'Looks up a UEN',
+    });
+    expect(toFormActionServiceOption({ name: 'plain' })).toEqual({ name: 'plain', label: 'plain', description: null });
+  });
+
+  it('lists only active form-action services, sorted by label', async () => {
+    apiRequestMock.mockResolvedValue({
+      data: [
+        { name: 'b_svc', status: 'active', form_action: true, description: 'Zeta' , title: 'Zeta lookup' },
+        { name: 'a_svc', status: 'active', meta: { form_action: true, title: 'Alpha lookup' } },
+        { name: 'off', status: 'inactive', form_action: true },
+        { name: 'other', status: 'active' },
+      ],
+    });
+    const list = await fetchFormActionServiceOptions();
+    expect(list.map((o) => [o.name, o.label])).toEqual([
+      ['a_svc', 'Alpha lookup'],
+      ['b_svc', 'Zeta lookup'],
     ]);
   });
 });

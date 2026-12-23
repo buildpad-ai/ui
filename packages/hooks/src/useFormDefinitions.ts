@@ -88,6 +88,10 @@ function rowToDefinition(row: AnyItem): FormDefinition {
     ...(body.managed_permissions !== undefined
       ? { managed_permissions: body.managed_permissions }
       : {}),
+    // Integrations (FB-03 API groups, FB-10 parent link): a publish freezes
+    // what this returns, so dropping them here dropped them from every version.
+    ...(body.api_groups !== undefined ? { api_groups: body.api_groups } : {}),
+    ...(body.parent_link !== undefined ? { parent_link: body.parent_link } : {}),
   };
 }
 

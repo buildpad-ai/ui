@@ -11,7 +11,9 @@ import type {
   Permission,
 } from '@buildpad/types';
 import {
+  withFieldFileLimits,
   checkPublishable,
+  DEFAULT_FORM_STAMP_FIELDS,
   DEFAULT_FORM_VERSIONS_COLLECTION,
   formKeyOf,
   nextVersionNumber,
@@ -87,7 +89,12 @@ export type PublishWarning =
   /** No atomic permission-set endpoint: the rules were written one call at a time. */
   | { code: 'non_atomic_permissions' }
   /** Rules from an earlier, non-atomic publish could not be removed (ids). */
-  | { code: 'legacy_cleanup_failed'; ids: string[] };
+  | { code: 'legacy_cleanup_failed'; ids: string[] }
+  /**
+   * File limits set in the builder could not be written to these fields'
+   * options, so the Engine does not enforce them there (browser check only).
+   */
+  | { code: 'file_limits_sync_failed'; fields: string[] };
 
 /** Result of `publish`. */
 export interface PublishFormResult {
@@ -100,6 +107,43 @@ export interface PublishFormResult {
   atomic: boolean;
   /** Things the user should know (empty when all went as planned). */
   warnings: PublishWarning[];
+}
+
+/**
+ * Write each column-stored field's builder file limits into its
+ * `daas_fields.options` (Engine spelling plus browser spelling, other options
+ * kept). A field whose builder limits are empty is left alone, so limits set
+ * on the field in Studio survive. Returns the fields that could not be written.
+ */
+export async function syncFileLimits(
+  draft: Pick<FormDefinition, 'sections' | 'target_collection'>,
+  schema: Pick<Field, 'field'>[],
+): Promise<string[]> {
+  const failed: string[] = [];
+  const inSchema = new Set(schema.map((s) => s.field));
+  for (const section of draft.sections ?? []) {
+    for (const config of section.fields ?? []) {
+      const limits = config.file_limits;
+      if (!limits || config.store === 'extras' || !inSchema.has(config.field)) continue;
+      if (!limits.accept?.trim() && !limits.max_size && !limits.max_files) continue;
+      const path = `/api/fields/${encodeURIComponent(draft.target_collection)}/${encodeURIComponent(config.field)}`;
+      try {
+        const current = await apiRequest<{ data?: Field } | Field>(path);
+        const field = ((current as { data?: Field })?.data ?? current) as Field | undefined;
+        const options = (field?.meta?.options ?? null) as Record<string, unknown> | null;
+        const next = withFieldFileLimits(options, limits);
+        if (JSON.stringify(next) === JSON.stringify(options ?? {})) continue;
+        await apiRequest(path, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ meta: { options: next } }),
+        });
+      } catch {
+        failed.push(config.field);
+      }
+    }
+  }
+  return failed;
 }
 
 /** What a permission set key may be (the Engine refuses anything else). */
@@ -310,6 +354,24 @@ async function readCollectionPermissions(
   return (res?.data ?? []).map((p) => ({ ...p, id: String(p.id) }));
 }
 
+/**
+ * Ids of the given policies that have admin access (they bypass rules, so no
+ * state rule is generated for them). Unreadable policies: none known.
+ */
+async function readAdminPolicies(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  try {
+    const q = new URLSearchParams();
+    q.set('filter', JSON.stringify({ _and: [{ id: { _in: ids } }, { admin_access: { _eq: true } }] }));
+    q.set('fields', 'id');
+    q.set('limit', String(MAX_ROWS));
+    const res = await apiRequest<{ data?: { id: string }[] }>(`/api/policies?${q.toString()}`);
+    return (res?.data ?? []).map((p) => String(p.id));
+  } catch {
+    return [];
+  }
+}
+
 export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVersionsReturn {
   const versionsCollection = options.versionsCollection ?? DEFAULT_FORM_VERSIONS_COLLECTION;
   const formsCollection = options.formsCollection ?? DEFAULT_FORMS_COLLECTION;
@@ -371,6 +433,11 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
     (params: PublishFormParams) =>
       run(async () => {
         const { draft, schema } = params;
+        // The submission stamp, when the target collection has it, stays
+        // readable so a non-admin loads the version the record was filled on.
+        const stampReadFields = Object.values(DEFAULT_FORM_STAMP_FIELDS).filter((f) =>
+          schema.some((s) => s.field === f),
+        );
         if (draft.id == null) throw new Error('Save the form before publishing it');
         const existing = await readAll(draft.id);
         const previous = existing[0]?.definition ?? null;
@@ -395,6 +462,9 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
           setKey = formPermissionSetKey(formKey);
           const tagged = await readPermissionSet(setKey);
           const existingRows = await readCollectionPermissions(draft.target_collection);
+          const skipPolicies = await readAdminPolicies([
+            ...new Set((draft.state_permissions ?? []).map((c) => c.policy)),
+          ]);
           if (tagged) {
             const taggedIds = new Set(tagged.map((t) => t.id));
             const existingIds = new Set(existingRows.map((e) => e.id));
@@ -410,6 +480,8 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
               ],
               existing: existingRows,
               primaryKey: params.primaryKey,
+              readFields: stampReadFields,
+              skipPolicies,
             });
           } else {
             setKey = null;
@@ -420,6 +492,8 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
               managed,
               existing: existingRows,
               primaryKey: params.primaryKey,
+              readFields: stampReadFields,
+              skipPolicies,
             });
             managed = await applyStatePermissionPlan(plan, { managed, onCreated: persist });
             await persist(managed);
@@ -511,6 +585,11 @@ export function useFormVersions(options: UseFormVersionsOptions = {}): UseFormVe
           if (failed.length) warnings.push({ code: 'legacy_cleanup_failed', ids: failed });
           await persist(managed);
         }
+        // FB-04: limits set in the builder go onto the field itself
+        // (`options.file_limits`), where the Engine enforces them for every
+        // writer, not only this form in the browser.
+        const failedLimits = await syncFileLimits(draft, schema);
+        if (failedLimits.length) warnings.push({ code: 'file_limits_sync_failed', fields: failedLimits });
         return {
           version: rowToFormVersion(row),
           permissions: plan,

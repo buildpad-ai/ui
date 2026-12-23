@@ -8,7 +8,7 @@ import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
 import type { WorkflowInstanceRecord } from '@buildpad/types';
 import { VTable } from '@buildpad/ui-table';
 import type { Header, HeaderRaw, Item } from '@buildpad/ui-table';
-import { interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
+import { humanizeWorkflowKey, formatLocalDateTime, interpolate, type DeepPartial, type WorkflowsTranslations } from '@buildpad/utils';
 import { WorkflowListEmptyState } from './WorkflowListEmptyState';
 import { WorkflowListFooter } from './WorkflowListFooter';
 import { WorkflowPageState } from './WorkflowPageState';
@@ -25,6 +25,8 @@ export interface WorkflowInstancesManagerProps {
   pageSize?: number;
   /** Choices offered by the footer page-size selector. Default: [10, 25, 50, 100]. */
   pageSizeOptions?: number[];
+  /** Only the instances of this workflow definition. */
+  workflowId?: string;
   /** Hide the built-in heading + subtitle for embedded surfaces. Default: false. */
   hideHeader?: boolean;
   /**
@@ -86,10 +88,16 @@ const WorkflowInstancesManagerBody: React.FC<WorkflowInstancesManagerProps> = ({
   urlParams = true,
   urlParamPrefix = '',
   translations,
+  workflowId,
 }) => {
-  const { fetchInstances } = useWorkflowInstances();
+  const { fetchInstances: fetchAll } = useWorkflowInstances();
+  const fetchInstances = useCallback(
+    (params: Parameters<typeof fetchAll>[0]) => fetchAll({ ...params, workflowId }),
+    [fetchAll, workflowId],
+  );
   const t = useBuildpadTranslations((d) => d.workflows, translations);
-  const { formatCount, formatDate } = useBuildpadI18n();
+  const { formatCount, locale } = useBuildpadI18n();
+  const formatDate = useCallback((value: string | null | undefined) => formatLocalDateTime(value, locale), [locale]);
 
   const headers = useMemo<HeaderRaw[]>(
     () => [
@@ -140,7 +148,7 @@ const WorkflowInstancesManagerBody: React.FC<WorkflowInstancesManagerProps> = ({
         case 'currentState':
           return (
             <Badge variant="filled" color="blue" style={{ textTransform: 'none' }}>
-              {instance.current_state}
+              {humanizeWorkflowKey(instance.current_state)}
             </Badge>
           );
         case 'version':

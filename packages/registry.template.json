@@ -144,6 +144,10 @@
           "target": "lib/buildpad/form-collections.ts"
         },
         {
+          "source": "utils/src/date-time.ts",
+          "target": "lib/buildpad/date-time.ts"
+        },
+        {
           "source": "utils/src/form-integrations.ts",
           "target": "lib/buildpad/form-integrations.ts"
         },
@@ -523,6 +527,14 @@
           "target": "lib/buildpad/services/items.ts"
         },
         {
+          "source": "services/src/export.ts",
+          "target": "lib/buildpad/services/export.ts"
+        },
+        {
+          "source": "services/src/config-transfer.ts",
+          "target": "lib/buildpad/services/config-transfer.ts"
+        },
+        {
           "source": "services/src/module-access-keys.ts",
           "target": "lib/buildpad/services/module-access-keys.ts"
         },
@@ -711,6 +723,14 @@
         {
           "source": "hooks/src/useFormAction.ts",
           "target": "lib/buildpad/hooks/useFormAction.ts"
+        },
+        {
+          "source": "hooks/src/useExport.ts",
+          "target": "lib/buildpad/hooks/useExport.ts"
+        },
+        {
+          "source": "hooks/src/useConfigTransfer.ts",
+          "target": "lib/buildpad/hooks/useConfigTransfer.ts"
         },
         {
           "source": "hooks/src/useRelatedForms.ts",
@@ -1225,7 +1245,7 @@
     },
     "forms-routes": {
       "name": "forms-routes",
-      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), and /forms/[id]/fill (render the definition with DynamicForm to create a real item). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
+      "description": "Dynamic form builder module pages \u2014 /forms (list of form definitions), /forms/new (create a definition), /forms/[id] (visual FormBuilder editor), /forms/[id]/fill (render the definition with DynamicForm to create a real item), and /forms/[id]/submissions[/itemId] (the form's responses, newest first, and one response: read-only on the form version it was filled on, Edit only with update rights, its workflow instance panel with state, commands, assignee and due date, and its revision history). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the form-builder component.",
       "files": [
         {
           "source": "cli/templates/app/forms/page.tsx",
@@ -1242,6 +1262,14 @@
         {
           "source": "cli/templates/app/forms/[id]/fill/page.tsx",
           "target": "app/[lang]/(authenticated)/forms/[id]/fill/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/forms/[id]/submissions/page.tsx",
+          "target": "app/[lang]/(authenticated)/forms/[id]/submissions/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/forms/[id]/submissions/[itemId]/page.tsx",
+          "target": "app/[lang]/(authenticated)/forms/[id]/submissions/[itemId]/page.tsx"
         }
       ],
       "internalDependencies": [
@@ -1249,7 +1277,11 @@
         "hooks"
       ],
       "registryDependencies": [
-        "form-builder"
+        "form-builder",
+        "collection-list",
+        "collection-form",
+        "revision-history",
+        "workflow-management"
       ],
       "navItems": [
         {
@@ -1262,7 +1294,7 @@
     },
     "workflows-routes": {
       "name": "workflows-routes",
-      "description": "Workflow administration module pages \u2014 /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id] (definitions list + editor, assignments list + form, read-only instances list + detail). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
+      "description": "Workflow administration module pages \u2014 /workflows, /workflows/[id], /workflow-assignments, /workflow-assignments/[id], /workflow-instances, /workflow-instances/[id], /workflow-inbox, /workflow-inbox/[id] (definitions list + editor, assignments list + form, read-only instances list + detail, and the inbox with filters and bulk reassign; claim/release on the instance page use the session user). Installs under the (authenticated) route group so the pages inherit DaaSProviderWrapper and the AuthenticatedShell. Requires the workflow-management component.",
       "files": [
         {
           "source": "cli/templates/app/workflows/page.tsx",
@@ -1287,6 +1319,14 @@
         {
           "source": "cli/templates/app/workflow-instances/[id]/page.tsx",
           "target": "app/[lang]/(authenticated)/workflow-instances/[id]/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/page.tsx"
+        },
+        {
+          "source": "cli/templates/app/workflow-inbox/[id]/page.tsx",
+          "target": "app/[lang]/(authenticated)/workflow-inbox/[id]/page.tsx"
         }
       ],
       "internalDependencies": [
@@ -3447,6 +3487,66 @@
       ]
     },
     {
+      "name": "revision-history",
+      "title": "RevisionHistory",
+      "description": "The change history of one item (who, when, action, changed fields) from /api/revisions with its activity; place it on an item page next to CollectionForm. Needs read on daas_revisions and daas_activity.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/RevisionHistory.tsx",
+          "target": "components/ui/revision-history.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
+      "name": "export-button",
+      "title": "ExportButton",
+      "description": "Permission-checked export of a collection (POST /api/utils/export/:collection) as CSV or JSON, then download of the stored file. The Engine exports only rows the user may read, writes an export activity entry, and lets only the user and administrators open the file.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ExportButton.tsx",
+          "target": "components/ui/export-button.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
+      "name": "config-transfer",
+      "title": "ConfigTransferPanel",
+      "description": "Project configuration export / import screen (/api/config-transfer): published revisions with publish and download, import of a revision file, dry run and apply with the plan (changes, removals, drift, conflicts), and the import state. Publishing needs a project administrator or the config:transfer key; import, dry run and apply need a project administrator.",
+      "category": "collection",
+      "files": [
+        {
+          "source": "ui-collections/src/ConfigTransferPanel.tsx",
+          "target": "components/ui/config-transfer-panel.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [
+        "services",
+        "utils"
+      ]
+    },
+    {
       "name": "save-options",
       "title": "SaveOptions",
       "description": "Dropdown menu for additional save actions (save & stay, save & add new, save as copy, discard)",
@@ -3928,6 +4028,10 @@
           "target": "components/ui/form-builder/item-rights.ts"
         },
         {
+          "source": "ui-forms/src/form-submissions.ts",
+          "target": "components/ui/form-builder/form-submissions.ts"
+        },
+        {
           "source": "ui-forms/src/FormsEmptyState.tsx",
           "target": "components/ui/form-builder/forms-empty-state.tsx"
         },
@@ -4026,6 +4130,14 @@
         {
           "source": "ui-workflows/src/WorkflowInbox.tsx",
           "target": "components/ui/workflow-management/workflow-inbox.tsx"
+        },
+        {
+          "source": "ui-workflows/src/useSessionUserId.ts",
+          "target": "components/ui/workflow-management/use-session-user-id.ts"
+        },
+        {
+          "source": "ui-workflows/src/useUserNames.ts",
+          "target": "components/ui/workflow-management/use-user-names.ts"
         },
         {
           "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",

@@ -27,6 +27,7 @@ import {
   Divider,
   NumberInput,
   SegmentedControl,
+  Select,
   Stack,
   Switch,
   Text,
@@ -42,6 +43,44 @@ import type { Field, FieldCondition, FormFieldConfig, FormFileLimits } from '@bu
 export const FILE_INTERFACES: ReadonlySet<string> = new Set(['file', 'files', 'file-image']);
 
 const MB = 1024 * 1024;
+
+/** The rule kinds the panel edits on a plain column field. */
+export type FieldRuleKind = '_regex' | '_gte' | '_lte';
+const RULE_KINDS: FieldRuleKind[] = ['_regex', '_gte', '_lte'];
+
+/**
+ * The single-operator rule of `config.validation` for this field
+ * (`{ [field]: { _regex: '…' } }`), else null (none, or a rule shape this
+ * panel does not edit).
+ */
+export function fieldRuleOf(
+  field: string,
+  validation: Record<string, unknown> | null | undefined,
+): { kind: FieldRuleKind; value: string } | null {
+  const own = validation?.[field];
+  if (!own || typeof own !== 'object' || Array.isArray(own)) return null;
+  const entries = Object.entries(own as Record<string, unknown>);
+  if (entries.length !== 1) return null;
+  const [op, v] = entries[0];
+  if (!RULE_KINDS.includes(op as FieldRuleKind)) return null;
+  return { kind: op as FieldRuleKind, value: v == null ? '' : String(v) };
+}
+
+/** The `validation` filter for a rule (numbers for `_gte`/`_lte`). */
+export function fieldRule(field: string, kind: FieldRuleKind, value: string): Record<string, unknown> {
+  const n = Number(value);
+  const v = kind === '_regex' || value.trim() === '' || Number.isNaN(n) ? value : n;
+  return { [field]: { [kind]: v } };
+}
+
+function regexError(pattern: string): boolean {
+  try {
+    new RegExp(pattern);
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 export interface FieldSettingsPanelProps {
   /** The schema field backing the selected config (for label/type display). */
@@ -90,6 +129,11 @@ export function FieldSettingsPanel({
   const iface = schemaField.meta?.interface ?? '';
   const isFileField = FILE_INTERFACES.has(iface);
   const limits = config.file_limits ?? {};
+  // A field the panel can give a rule: a real column that is not a file,
+  // group or relation (form elements have their own format settings).
+  const ruleable = !config.kind && !isFileField && schemaField.type !== 'alias';
+  const rule = fieldRuleOf(config.field, config.validation);
+  const customRule = !!config.validation && !rule;
   const setLimits = (patch: Partial<FormFileLimits>) => {
     const next: FormFileLimits = { ...limits, ...patch };
     (Object.keys(next) as Array<keyof FormFileLimits>).forEach((k) => {
@@ -230,6 +274,82 @@ export function FieldSettingsPanel({
                 setLimits({ max_files: typeof v === 'number' && v > 0 ? Math.floor(v) : undefined })
               }
               data-testid="settings-file-max-files"
+            />
+          )}
+          {iface === 'files' && (
+            <Select
+              size="xs"
+              label={s.fileLimits.library.label}
+              description={s.fileLimits.library.description}
+              data={[
+                { value: 'all', label: s.fileLimits.library.all },
+                { value: 'related', label: s.fileLimits.library.related },
+                { value: 'none', label: s.fileLimits.library.none },
+              ]}
+              value={limits.library ?? 'all'}
+              allowDeselect={false}
+              onChange={(v) =>
+                setLimits({ library: v === 'related' || v === 'none' ? v : undefined })
+              }
+              data-testid="settings-file-library"
+            />
+          )}
+        </Stack>
+      )}
+
+      {ruleable && (
+        <Stack gap={6} data-testid="settings-rule">
+          <Divider my="xs" />
+          <Text size="xs" fw={500}>
+            {s.rule.title}
+          </Text>
+          <Text size="10px" c="dimmed">
+            {s.rule.description}
+          </Text>
+          {customRule ? (
+            <Text size="xs" c="dimmed" data-testid="settings-rule-custom">
+              {JSON.stringify(config.validation)}
+            </Text>
+          ) : (
+            <>
+              <Select
+                size="xs"
+                label={s.rule.type.label}
+                data={[
+                  { value: 'none', label: s.rule.type.none },
+                  { value: '_regex', label: s.rule.type.regex },
+                  { value: '_gte', label: s.rule.type.gte },
+                  { value: '_lte', label: s.rule.type.lte },
+                ]}
+                value={rule?.kind ?? 'none'}
+                allowDeselect={false}
+                onChange={(v) =>
+                  !v || v === 'none'
+                    ? onChange({ validation: undefined, validation_message: undefined })
+                    : onChange({ validation: fieldRule(config.field, v as FieldRuleKind, rule?.value ?? '') })
+                }
+                data-testid="settings-rule-kind"
+              />
+              {rule && (
+                <TextInput
+                  size="xs"
+                  label={s.rule.value}
+                  value={rule.value}
+                  onChange={(e) => onChange({ validation: fieldRule(config.field, rule.kind, e.currentTarget.value) })}
+                  error={rule.kind === '_regex' && regexError(rule.value) ? s.rule.invalidRegex : undefined}
+                  data-testid="settings-rule-value"
+                />
+              )}
+            </>
+          )}
+          {config.validation && (
+            <TextInput
+              size="xs"
+              label={s.rule.message.label}
+              description={s.rule.message.description}
+              value={config.validation_message ?? ''}
+              onChange={(e) => onChange({ validation_message: e.currentTarget.value || undefined })}
+              data-testid="settings-rule-message"
             />
           )}
         </Stack>
