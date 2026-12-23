@@ -1,5 +1,29 @@
 # @buildpad/ui-chat
 
+## 3.13.0
+
+### Patch Changes
+
+- Updated dependencies [4bf0e5b]
+- Updated dependencies [d533605]
+- Updated dependencies [ce7e5dd]
+- Updated dependencies [4fa068e]
+- Updated dependencies [8f75b09]
+- Updated dependencies [0f2de67]
+- Updated dependencies [4f6f1f1]
+- Updated dependencies [218c25e]
+- Updated dependencies [a640b46]
+- Updated dependencies [67b27fc]
+- Updated dependencies [f553907]
+- Updated dependencies [bced3c8]
+- Updated dependencies [abdf220]
+- Updated dependencies [3f4bb15]
+- Updated dependencies [8462dce]
+- Updated dependencies [1010c29]
+- Updated dependencies [30d34eb]
+  - @buildpad/utils@3.13.0
+  - @buildpad/services@3.13.0
+
 ## 3.12.0
 
 ### Patch Changes
