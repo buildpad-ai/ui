@@ -86,7 +86,8 @@
       "speech-rule-engine>@xmldom/xmldom": "^0.9.12",
       "zod@>=4.0.0 <4.6.6": "^4.6.6",
       "body-parser@>=2.0.0 <2.4.0": "^2.4.0",
-      "parse5@>=7.0.0 <8.1.1": "^8.1.1"
+      "parse5@>=7.0.0 <8.1.1": "^8.1.1",
+      "es-toolkit@>=1.26.0 <1.53.1": "^1.53.1"
     },
     "auditConfig": {
       "ignoreGhsas": [
