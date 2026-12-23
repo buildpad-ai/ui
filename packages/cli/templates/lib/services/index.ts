@@ -5,7 +5,7 @@
  * This file is copied to your project and can be customized.
  */
 
-export { apiRequest, type ApiRequestOptions } from "./api-request";
+export { apiRequest, ApiRequestError, type ApiRequestOptions } from "./api-request";
 export {
   CollectionsService,
   createCollectionsService,

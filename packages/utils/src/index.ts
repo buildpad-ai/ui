@@ -114,6 +114,107 @@ export {
   MISSING_FIELD_MARKER,
 } from './build-fields-from-definition';
 
+// Form versions, submission stamps, permission by workflow state (Dynamic Form Builder)
+export {
+  DEFAULT_FORM_VERSIONS_COLLECTION,
+  DEFAULT_FORM_DRAFTS_COLLECTION,
+  DEFAULT_FORM_STAMP_FIELDS,
+  DEFAULT_FORM_STATUS_FIELD,
+  formKeyOf,
+  columnFieldsOf,
+  checkPublishable,
+  snapshotFieldTypes,
+  nextVersionNumber,
+  pickCurrentVersion,
+  buildSubmissionStamp,
+  toReadOnlyDefinition,
+  statePermissionFields,
+  planStatePermissions,
+  type PublishProblem,
+  type PermissionDraft,
+  type StatePermissionPlan,
+} from './form-versions';
+
+// Form elements: decimal, phone, repeating group, instruction, divider (Dynamic Form Builder)
+export {
+  FORM_ELEMENT_KINDS,
+  REPEATER_INTERFACE,
+  PHONE_PATTERN,
+  E164_PHONE_PATTERN,
+  EMAIL_PATTERN,
+  isDisplayElement,
+  isFormElementKind,
+  phoneValidationRule,
+  emailValidationRule,
+  formatPatternOf,
+  formatValidationRule,
+  createFormElement,
+  validateRepeaterRows,
+  type CreateFormElementOptions,
+  type RepeaterRowProblem,
+} from './form-elements';
+
+// File limits of a file field: allowed types, size, count (Dynamic Form Builder)
+export {
+  fileLimitsToOptions,
+  matchesAccept,
+  checkFileLimits,
+  formatFileSize,
+  type FileLimitOptions,
+  type FileLike,
+  type FileRejection,
+  type FileLimitCheck,
+} from './file-limits';
+
+// Server-side field validation errors (FIELD_VALIDATION_FAILED)
+export {
+  FIELD_VALIDATION_FAILED,
+  fieldValidationFailures,
+  fieldValidationErrors,
+  type FieldValidationFailure,
+} from './field-validation-errors';
+
+// Standard form collections: submissions, versions, drafts (Dynamic Form Builder)
+export {
+  DEFAULT_SUBMISSIONS_COLLECTION,
+  SUBMISSION_STANDARD_FIELDS,
+  submissionCollectionSpec,
+  formVersionsCollectionSpec,
+  submissionDraftsCollectionSpec,
+  formVersionsUniqueIndexSql,
+} from './form-collections';
+
+// Form integrations: searchable fields, structured search, parent link,
+// API integration groups, config collections (form builder, SG Enable batch 2)
+export {
+  DEFAULT_SEARCHABLE_FIELDS_COLLECTION,
+  SEARCHABLE_FIELD_KEY_PATTERN,
+  SEARCHABLE_FIELD_TYPES,
+  searchableDaaSType,
+  searchableTypeMatches,
+  checkSearchableField,
+  searchableFieldSpec,
+  activeSearchableFields,
+  createSearchableFieldConfig,
+  SEARCH_MAX_SOURCES,
+  SEARCH_MAX_LIMIT,
+  operatorsForType,
+  buildSearchFilter,
+  buildSearchRequest,
+  DEFAULT_PARENT_FIELD,
+  parentFieldOf,
+  withParentField,
+  parentDefaults,
+  FORM_ACTION_SERVICE_PATTERN,
+  mergeFormActionResult,
+  checkApiGroup,
+  FB_CONFIG_COLLECTIONS,
+  configCollectionMeta,
+  type SearchableFieldProblem,
+  type SearchOperator,
+  type SearchCondition,
+} from './form-integrations';
+
 // Field/Collection provisioning spec → DaaS payload mapper (DDL)
 export {
   fieldSpecToDaaSField,
@@ -172,6 +273,10 @@ export {
   type WorkflowParametersProblemCode,
   type ParsedWorkflowFilterRule,
 } from './workflow';
+
+// Engine-only workflow surfaces (versions, timers, owning team, remark, due
+// status, working calendars)
+export * from './workflow-engine';
 
 // Page arithmetic for paged lists
 export { clampPage, pageAfterRemoval } from './list-page';
@@ -232,6 +337,7 @@ export {
   type FilesTranslations,
   type UsersTranslations,
   type WorkflowsTranslations,
+  type WorkflowsEngineTranslations,
   type CronTranslations,
   type ChatTranslations,
   type CommentsTranslations,

@@ -190,4 +190,49 @@ describe('WorkflowStateModal', () => {
     renderModal({ translations: { stateModal: { fields: { name: 'Nama Status' } } } });
     expect(screen.getByText('Nama Status')).toBeInTheDocument();
   });
+
+  describe('with the Engine fields', () => {
+    it('refuses unreadable reminders and reminders not before the due date, then saves owner and timers', () => {
+      const { onSave } = renderModal({ engineFeatures: true });
+      expect(screen.getByTestId('workflow-state-engine-fields')).toBeInTheDocument();
+      fireEvent.change(nameInput(), { target: { value: 'Archived' } });
+      fireEvent.change(screen.getByTestId('workflow-state-owner-role'), { target: { value: 'r1' } });
+      fireEvent.change(screen.getByTestId('workflow-state-due-days'), { target: { value: '5' } });
+
+      fireEvent.change(screen.getByTestId('workflow-state-remind-days'), { target: { value: '2, soon' } });
+      save();
+      expect(screen.getByTestId('workflow-state-timers-error')).toHaveTextContent(
+        'Reminders are whole numbers of days, separated by commas.',
+      );
+      expect(onSave).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByTestId('workflow-state-remind-days'), { target: { value: '7' } });
+      // A timer change clears the refusal
+      expect(screen.queryByTestId('workflow-state-timers-error')).not.toBeInTheDocument();
+      save();
+      expect(screen.getByTestId('workflow-state-timers-error')).toHaveTextContent(
+        'Every reminder must be fewer days than the due period.',
+      );
+      expect(onSave).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByTestId('workflow-state-remind-days'), { target: { value: '2' } });
+      save();
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Archived',
+          owner: { role: 'r1' },
+          timers: { due_days: 5, remind_days_before: [2] },
+        }),
+        true,
+        false,
+      );
+    });
+
+    it('saves a state without owner or timers exactly as before', () => {
+      const { onSave } = renderModal({ engineFeatures: true, roles: [], calendars: [] });
+      fireEvent.change(nameInput(), { target: { value: 'Plain' } });
+      save();
+      expect(onSave).toHaveBeenCalledWith({ name: 'Plain', commands: [], isEndState: false }, true, false);
+    });
+  });
 });

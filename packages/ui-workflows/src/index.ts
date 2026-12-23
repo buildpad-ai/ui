@@ -48,6 +48,30 @@ export type { WorkflowInstancesManagerProps } from './WorkflowInstancesManager';
 export { WorkflowInstanceDetail } from './WorkflowInstanceDetail';
 export type { WorkflowInstanceDetailProps } from './WorkflowInstanceDetail';
 
+// Engine-only surfaces (versions and Publish, the instance's actions,
+// assignment and timers, the Inbox, working calendars)
+export { WorkflowVersionsCard, WorkflowTimingCard, WorkflowPublishModal } from './WorkflowVersionsCard';
+export type {
+  WorkflowVersionsCardProps,
+  WorkflowTimingCardProps,
+  WorkflowPublishModalProps,
+} from './WorkflowVersionsCard';
+
+export {
+  WorkflowInstanceCommandsCard,
+  WorkflowInstanceAssigneeCard,
+  WorkflowInstanceTimersCard,
+} from './WorkflowInstanceEnginePanels';
+
+export { WorkflowInbox } from './WorkflowInbox';
+export type { WorkflowInboxProps } from './WorkflowInbox';
+
+export { WorkflowCalendarsManager } from './WorkflowCalendarsManager';
+export type { WorkflowCalendarsManagerProps } from './WorkflowCalendarsManager';
+
+export { WorkflowStateEngineFields } from './WorkflowStateEngineFields';
+export type { WorkflowRoleOption } from './WorkflowStateEngineFields';
+
 // Policy options of the Command dialog
 export { loadAllWorkflowPolicyOptions } from './workflowPolicies';
 export type { WorkflowPolicyOption, WorkflowPolicyPage } from './workflowPolicies';

@@ -32,6 +32,8 @@ export default defineConfig({
         'src/_daasStory.tsx',
         'src/_mockApi.tsx',
         'src/css.d.ts',
+        // Pure re-export barrel (as in packages/cli)
+        'src/index.ts',
         '.storybook/**',
         'tests/**',
         'dist/**',

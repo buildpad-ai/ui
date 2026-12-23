@@ -124,6 +124,30 @@
           "target": "lib/buildpad/build-fields-from-definition.ts"
         },
         {
+          "source": "utils/src/form-versions.ts",
+          "target": "lib/buildpad/form-versions.ts"
+        },
+        {
+          "source": "utils/src/form-elements.ts",
+          "target": "lib/buildpad/form-elements.ts"
+        },
+        {
+          "source": "utils/src/file-limits.ts",
+          "target": "lib/buildpad/file-limits.ts"
+        },
+        {
+          "source": "utils/src/field-validation-errors.ts",
+          "target": "lib/buildpad/field-validation-errors.ts"
+        },
+        {
+          "source": "utils/src/form-collections.ts",
+          "target": "lib/buildpad/form-collections.ts"
+        },
+        {
+          "source": "utils/src/form-integrations.ts",
+          "target": "lib/buildpad/form-integrations.ts"
+        },
+        {
           "source": "utils/src/field-spec-mapper.ts",
           "target": "lib/buildpad/field-spec-mapper.ts"
         },
@@ -138,6 +162,10 @@
         {
           "source": "utils/src/workflow.ts",
           "target": "lib/buildpad/workflow.ts"
+        },
+        {
+          "source": "utils/src/workflow-engine.ts",
+          "target": "lib/buildpad/workflow-engine.ts"
         },
         {
           "source": "utils/src/list-page.ts",
@@ -184,6 +212,10 @@
           "target": "lib/buildpad/i18n/namespaces/workflows.ts"
         },
         {
+          "source": "utils/src/i18n/namespaces/workflows-engine.ts",
+          "target": "lib/buildpad/i18n/namespaces/workflows-engine.ts"
+        },
+        {
           "source": "utils/src/i18n/namespaces/cron.ts",
           "target": "lib/buildpad/i18n/namespaces/cron.ts"
         },
@@ -202,6 +234,10 @@
         {
           "source": "utils/src/i18n/namespaces/forms.ts",
           "target": "lib/buildpad/i18n/namespaces/forms.ts"
+        },
+        {
+          "source": "utils/src/i18n/namespaces/forms-integrations.ts",
+          "target": "lib/buildpad/i18n/namespaces/forms-integrations.ts"
         },
         {
           "source": "utils/src/i18n/namespaces/hooks.ts",
@@ -340,6 +376,10 @@
           "target": "lib/buildpad/i18n/namespaces/interfaces/tags.ts"
         },
         {
+          "source": "utils/src/i18n/namespaces/interfaces/repeater.ts",
+          "target": "lib/buildpad/i18n/namespaces/interfaces/repeater.ts"
+        },
+        {
           "source": "utils/src/i18n/namespaces/interfaces/textarea.ts",
           "target": "lib/buildpad/i18n/namespaces/interfaces/textarea.ts"
         },
@@ -429,6 +469,10 @@
           "target": "lib/buildpad/types/form-definition.ts"
         },
         {
+          "source": "types/src/form-integrations.ts",
+          "target": "lib/buildpad/types/form-integrations.ts"
+        },
+        {
           "source": "types/src/field-spec.ts",
           "target": "lib/buildpad/types/field-spec.ts"
         },
@@ -469,6 +513,10 @@
         {
           "source": "services/src/collections.ts",
           "target": "lib/buildpad/services/collections.ts"
+        },
+        {
+          "source": "services/src/form-collections.ts",
+          "target": "lib/buildpad/services/form-collections.ts"
         },
         {
           "source": "services/src/items.ts",
@@ -645,6 +693,34 @@
           "target": "lib/buildpad/hooks/useFormDefinitions.ts"
         },
         {
+          "source": "hooks/src/useFormVersions.ts",
+          "target": "lib/buildpad/hooks/useFormVersions.ts"
+        },
+        {
+          "source": "hooks/src/useFormSubmissionDrafts.ts",
+          "target": "lib/buildpad/hooks/useFormSubmissionDrafts.ts"
+        },
+        {
+          "source": "hooks/src/useSearchableFields.ts",
+          "target": "lib/buildpad/hooks/useSearchableFields.ts"
+        },
+        {
+          "source": "hooks/src/useSubmissionSearch.ts",
+          "target": "lib/buildpad/hooks/useSubmissionSearch.ts"
+        },
+        {
+          "source": "hooks/src/useFormAction.ts",
+          "target": "lib/buildpad/hooks/useFormAction.ts"
+        },
+        {
+          "source": "hooks/src/useRelatedForms.ts",
+          "target": "lib/buildpad/hooks/useRelatedForms.ts"
+        },
+        {
+          "source": "hooks/src/configCollections.ts",
+          "target": "lib/buildpad/hooks/configCollections.ts"
+        },
+        {
           "source": "hooks/src/parseDaaSError.ts",
           "target": "lib/buildpad/hooks/parseDaaSError.ts"
         },
@@ -679,6 +755,10 @@
         {
           "source": "hooks/src/useWorkflowInstances.ts",
           "target": "lib/buildpad/hooks/useWorkflowInstances.ts"
+        },
+        {
+          "source": "hooks/src/useWorkflowCalendars.ts",
+          "target": "lib/buildpad/hooks/useWorkflowCalendars.ts"
         },
         {
           "source": "hooks/src/useCronJobs.ts",
@@ -1730,6 +1810,10 @@
           "target": "components/ui/system-token.tsx"
         },
         {
+          "source": "ui-interfaces/src/system-token/systemTokenKind.ts",
+          "target": "components/ui/system-token-kind.ts"
+        },
+        {
           "source": "ui-interfaces/src/system-token/SystemToken.css",
           "target": "components/ui/SystemToken.css"
         }
@@ -2738,6 +2822,38 @@
       }
     },
     {
+      "name": "repeater",
+      "title": "Repeater",
+      "description": "Repeating group: rows of child fields (text, long text, number, yes/no, date) saved as a JSON list; read-only mode shows a table. Rendered for the `repeater` interface (the form builder's repeating group).",
+      "category": "input",
+      "files": [
+        {
+          "source": "ui-interfaces/src/repeater/Repeater.tsx",
+          "target": "components/ui/repeater.tsx"
+        }
+      ],
+      "dependencies": [
+        "@mantine/core",
+        "@tabler/icons-react"
+      ],
+      "internalDependencies": [],
+      "interface": {
+        "id": "repeater",
+        "name": "Repeater",
+        "icon": "IconRepeat",
+        "types": [
+          "json"
+        ],
+        "localTypes": [
+          "standard"
+        ],
+        "group": "standard",
+        "order": 40,
+        "supported": true,
+        "hasOptions": true
+      }
+    },
+    {
       "name": "notice",
       "title": "Notice",
       "description": "Alert/notice component (info, success, warning, danger)",
@@ -3133,6 +3249,7 @@
         "list-m2a",
         "divider",
         "notice",
+        "repeater",
         "group-detail",
         "group-accordion",
         "group-raw",
@@ -3755,6 +3872,62 @@
           "target": "components/ui/form-builder/dynamic-form.tsx"
         },
         {
+          "source": "ui-forms/src/FormPrintView.tsx",
+          "target": "components/ui/form-builder/form-print-view.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormPrintView.css",
+          "target": "components/ui/form-builder/form-print-view.css"
+        },
+        {
+          "source": "ui-forms/src/FormVersionsPanel.tsx",
+          "target": "components/ui/form-builder/form-versions-panel.tsx"
+        },
+        {
+          "source": "ui-forms/src/StatePermissionsEditor.tsx",
+          "target": "components/ui/form-builder/state-permissions-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsPaletteGroup.tsx",
+          "target": "components/ui/form-builder/searchable-fields-palette-group.tsx"
+        },
+        {
+          "source": "ui-forms/src/SearchableFieldsManager.tsx",
+          "target": "components/ui/form-builder/searchable-fields-manager.tsx"
+        },
+        {
+          "source": "ui-forms/src/SubmissionSearch.tsx",
+          "target": "components/ui/form-builder/submission-search.tsx"
+        },
+        {
+          "source": "ui-forms/src/RelatedForms.tsx",
+          "target": "components/ui/form-builder/related-forms.tsx"
+        },
+        {
+          "source": "ui-forms/src/ParentLinkSettings.tsx",
+          "target": "components/ui/form-builder/parent-link-settings.tsx"
+        },
+        {
+          "source": "ui-forms/src/ApiGroupsEditor.tsx",
+          "target": "components/ui/form-builder/api-groups-editor.tsx"
+        },
+        {
+          "source": "ui-forms/src/ApiIntegrationGroup.tsx",
+          "target": "components/ui/form-builder/api-integration-group.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormIntegrationsPanel.tsx",
+          "target": "components/ui/form-builder/form-integrations-panel.tsx"
+        },
+        {
+          "source": "ui-forms/src/FormElementSettings.tsx",
+          "target": "components/ui/form-builder/form-element-settings.tsx"
+        },
+        {
+          "source": "ui-forms/src/item-rights.ts",
+          "target": "components/ui/form-builder/item-rights.ts"
+        },
+        {
           "source": "ui-forms/src/FormsEmptyState.tsx",
           "target": "components/ui/form-builder/forms-empty-state.tsx"
         },
@@ -3839,6 +4012,26 @@
           "target": "components/ui/workflow-management/workflow-instance-detail.tsx"
         },
         {
+          "source": "ui-workflows/src/WorkflowVersionsCard.tsx",
+          "target": "components/ui/workflow-management/workflow-versions-card.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInstanceEnginePanels.tsx",
+          "target": "components/ui/workflow-management/workflow-instance-engine-panels.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowStateEngineFields.tsx",
+          "target": "components/ui/workflow-management/workflow-state-engine-fields.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowInbox.tsx",
+          "target": "components/ui/workflow-management/workflow-inbox.tsx"
+        },
+        {
+          "source": "ui-workflows/src/WorkflowCalendarsManager.tsx",
+          "target": "components/ui/workflow-management/workflow-calendars-manager.tsx"
+        },
+        {
           "source": "ui-workflows/src/WorkflowManagerTable.css",
           "target": "components/ui/workflow-management/workflow-manager-table.css"
         },
@@ -3910,6 +4103,10 @@
         {
           "source": "ui-cron/src/CronJobDetail.tsx",
           "target": "components/ui/cron-management/cron-job-detail.tsx"
+        },
+        {
+          "source": "ui-cron/src/CronManagedBadge.tsx",
+          "target": "components/ui/cron-management/cron-managed-badge.tsx"
         },
         {
           "source": "ui-cron/src/CronCodeEditor.tsx",

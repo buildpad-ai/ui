@@ -34,6 +34,9 @@ vi.mock('@buildpad/hooks', async () => {
     }),
     usePolicies: () => ({ fetchPolicies: mocks.fetchPolicies }),
     usePermissions: mocks.usePermissions,
+    // Engine-only pickers (owning role, working calendar): nothing to offer here
+    useRoles: () => ({ fetchRoles: async () => ({ roles: [], total: 0 }) }),
+    useWorkflowCalendars: () => ({ fetchCalendars: async () => [] }),
   };
 });
 

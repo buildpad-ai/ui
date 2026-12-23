@@ -21,7 +21,7 @@ import {
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
-import type { DeepPartial, FormsTranslations } from '@buildpad/utils';
+import { isDisplayElement, type DeepPartial, type FormsTranslations } from '@buildpad/utils';
 import type { Field, FormFieldConfig } from '@buildpad/types';
 
 export interface BuilderFieldRowProps {
@@ -68,9 +68,11 @@ export function BuilderFieldRow({
   };
 
   const isExtra = config.store === 'extras';
+  // A display-only element (instruction, divider) has no column at all.
+  const isDisplay = isDisplayElement(config);
   // An extras field has no real schema column by design — only flag a *real*
   // (store:'column') field as missing when its schema field is absent.
-  const missing = !schemaField && !isExtra;
+  const missing = !schemaField && !isExtra && !isDisplay;
   const label =
     config.note || schemaField?.meta?.note || config.extra?.label || config.field;
 
@@ -110,6 +112,11 @@ export function BuilderFieldRow({
           {isExtra && (
             <Badge size="xs" color="grape" variant="light">
               {t.builderFieldRow.badge.extra}
+            </Badge>
+          )}
+          {config.kind && (
+            <Badge size="xs" color="teal" variant="light" data-testid={`builder-field-kind-${config.field}`}>
+              {t.formElements.badge[config.kind]}
             </Badge>
           )}
         </Group>

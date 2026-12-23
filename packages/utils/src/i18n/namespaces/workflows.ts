@@ -26,8 +26,17 @@
  * cannot have outgoing commands"), which the original never enforced.
  */
 import type { PluralForms } from '../primitives';
+import {
+  workflowsEngineDefaults,
+  workflowsEngineId,
+  type WorkflowsEngineTranslations,
+} from './workflows-engine';
+
+export type { WorkflowsEngineTranslations } from './workflows-engine';
 
 export interface WorkflowsTranslations {
+  /** Engine-only surfaces (versions, timers, owning team, inbox, calendars); see ./workflows-engine.ts */
+  engine: WorkflowsEngineTranslations;
   /** Marker shown in place of a missing value ("—") */
   emptyValue: string;
   /** Notification title for a client-side validation failure */
@@ -416,6 +425,7 @@ export interface WorkflowsTranslations {
 }
 
 export const workflowsDefaults: WorkflowsTranslations = {
+  engine: workflowsEngineDefaults,
   emptyValue: '—',
   validationErrorTitle: 'Validation Error',
   saveChanges: 'Save Changes',
@@ -751,6 +761,7 @@ export const workflowsDefaults: WorkflowsTranslations = {
 };
 
 export const workflowsId: WorkflowsTranslations = {
+  engine: workflowsEngineId,
   emptyValue: '—',
   validationErrorTitle: 'Kesalahan Validasi',
   saveChanges: 'Simpan Perubahan',

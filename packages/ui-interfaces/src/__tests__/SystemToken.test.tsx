@@ -103,7 +103,7 @@ describe('SystemToken', () => {
   describe('Placeholder Text', () => {
     it('shows generate prompt when no token exists', () => {
       renderWithProvider(<SystemToken onChange={mockOnChange} />);
-      expect(screen.getByPlaceholderText('Click "Generate Token" to create a new static access token')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Click "Generate Token" to create a static access token this account can use to call the API')).toBeInTheDocument();
     });
 
     it('shows "Value Securely Saved" when token exists but not in local state', () => {

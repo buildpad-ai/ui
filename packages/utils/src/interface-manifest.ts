@@ -551,6 +551,19 @@ export const INTERFACE_MANIFEST = [
     group: 'relational',
   },
 
+  {
+    // Repeating group: rows of child fields saved as a JSON list (form
+    // builder). Deliberately not an alias of the DaaS `list` id, so a field
+    // already stored with `list` keeps rendering as before.
+    id: 'repeater',
+    renders: true,
+    exportName: 'Repeater',
+    registryComponent: 'repeater',
+    types: ['json'],
+    group: 'standard',
+    loading: 'eager',
+  },
+
   // ── Presentation ────────────────────────────────────────────────────────
   {
     id: 'presentation-divider',

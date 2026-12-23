@@ -90,7 +90,8 @@ export type InterfaceType =
   | "group-accordion"
   | "group-raw"
   | "system-token"
-  | "system-permissions";
+  | "system-permissions"
+  | "repeater";
 
 export interface InterfaceConfig {
   /** Interface component type */
@@ -664,6 +665,16 @@ function getExplicitInterface(
     case "system-token":
       return {
         type: "system-token",
+        props: {
+          ...options,
+        },
+      };
+
+    // Repeating group (form builder): rows of child fields saved as a JSON
+    // array; `options.fields` describes the children.
+    case "repeater":
+      return {
+        type: "repeater",
         props: {
           ...options,
         },

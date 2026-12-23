@@ -113,6 +113,12 @@ export interface WorkflowJsonCommand {
   /** Module access keys allowed to run the command */
   module_access_keys?: string[];
 
+  /**
+   * Whether running the command needs a remark (free text stored on the
+   * history row). Absent or false: a remark is optional. Engine only.
+   */
+  remark_required?: boolean;
+
   /** Diagram handle the edge leaves its source state from */
   sourceHandle?: string;
 
@@ -124,6 +130,43 @@ export interface WorkflowJsonCommand {
 export interface WorkflowStatePosition {
   x: number;
   y: number;
+}
+
+/**
+ * How timer periods count days: `calendar` (every day, the default) or
+ * `working` (skips the non-working weekdays and holidays of a calendar).
+ */
+export type WorkflowDayCounting = 'calendar' | 'working';
+
+/**
+ * A state's timers, in whole days from the moment an instance enters the
+ * state. Engine only; computed onto the instance and published by the
+ * system-managed "Workflow timers" cron job.
+ */
+export interface WorkflowStateTimers {
+  /** The state is due this many days after entry (`workflow.overdue`). */
+  due_days?: number;
+  /** A `workflow.due_soon` point this many days before the due date, each. */
+  remind_days_before?: number[];
+  /** Inactive this many days after the instance last moved (`workflow.inactive`). Optional, off when absent. */
+  inactive_days?: number;
+  /** Overrides the document's `day_counting` for this state. */
+  day_counting?: WorkflowDayCounting;
+  /** Overrides the document's `calendar` for this state. */
+  calendar?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * The team that owns a state: `role` held at the scope node the item's
+ * `scope_field` names (any holder of the role when no scope field). Engine only.
+ */
+export interface WorkflowStateOwner {
+  /** Role id */
+  role: string;
+  /** Item field holding the scope node */
+  scope_field?: string;
+  [key: string]: unknown;
 }
 
 /** One state of the machine. Its name is its identity. */
@@ -139,6 +182,12 @@ export interface WorkflowJsonState {
 
   /** Saved diagram position; absent until the state is first dragged */
   position?: WorkflowStatePosition;
+
+  /** Per-state timers; absent: none */
+  timers?: WorkflowStateTimers | null;
+
+  /** Owning team; absent: none */
+  owner?: WorkflowStateOwner | null;
 }
 
 /**
@@ -152,6 +201,12 @@ export interface WorkflowJson {
 
   /** Every state of the machine */
   states: WorkflowJsonState[];
+
+  /** How the states' timers count days; absent is `calendar` */
+  day_counting?: WorkflowDayCounting;
+
+  /** Working calendar key, with `day_counting: working`; absent is the built-in `default` */
+  calendar?: string;
 }
 
 // ============================================================================
@@ -174,10 +229,36 @@ export interface WorkflowDefinitionRecord {
    */
   workflow_json?: WorkflowJson;
 
+  /**
+   * Opt-in versioning. False or absent: edits apply live. True:
+   * `workflow_json` is the draft and instances run published versions.
+   * Absent on a backend without versioning.
+   */
+  versioned?: boolean;
+
+  /** The published version new instances start on; null when unversioned */
+  current_version?: number | null;
+
   date_created?: string | null;
   date_updated?: string | null;
   user_created?: string | null;
   user_updated?: string | null;
+}
+
+/** One published, immutable version of a versioned definition. */
+export interface WorkflowVersionRecord {
+  id: string;
+  workflow: string;
+  version: number;
+  note: string | null;
+  published_at: string;
+  published_by: string | null;
+  /** Whether new instances start on this version */
+  current: boolean;
+  /** Live instances pinned to this version */
+  running_instances: number;
+  /** Present on the single-version read and on a publish */
+  workflow_json?: WorkflowJson;
 }
 
 /**
@@ -253,6 +334,25 @@ export interface WorkflowInstanceRecord {
   /** Version the instance governs; `null` when it governs the item itself */
   version_key: string | null;
 
+  /** Published definition version the instance runs; null/absent runs the live document */
+  definition_version?: number | null;
+
+  /** When the current state is due; null/absent when it has no due period */
+  due_at?: string | null;
+  /** The earliest reminder point not yet published */
+  next_reminder_at?: string | null;
+  /** When the instance counts as inactive in its current state */
+  inactive_at?: string | null;
+
+  /** Role id of the current state's owning team */
+  owner_role?: string | null;
+  /** Scope node (uri_path) the owning role is held at; '' is the root */
+  owner_scope?: string | null;
+  /** The instance assignee (a user id); null when unassigned */
+  assignee?: string | null;
+  /** When the current assignee was set */
+  assigned_at?: string | null;
+
   date_created?: string | null;
   date_updated?: string | null;
   user_created?: string | null;
@@ -277,6 +377,14 @@ export interface WorkflowHistoryRecord {
 
   transitioned_date: string;
 
+  /** Free text sent with the transition; null/absent when none */
+  remark?: string | null;
+
+  /** `transition` (absent on older rows), or an assignee change */
+  kind?: 'transition' | 'claim' | 'release' | 'assign';
+  assignee_from?: string | null;
+  assignee_to?: string | null;
+
   date_created?: string | null;
   date_updated?: string | null;
   user_created?: string | null;
@@ -292,6 +400,8 @@ export interface WorkflowDefinitionInput {
   name: string;
   description?: string | null;
   workflow_json: WorkflowJson;
+  /** Opt-in versioning (Engine only); leave out to keep the default */
+  versioned?: boolean;
 }
 
 /** Body of a definition update: only the keys to change. */
@@ -346,4 +456,97 @@ export interface WorkflowListResult<T> {
 
   /** Page size that was served; smaller than the request when the backend caps it */
   limit: number;
+}
+
+// ============================================================================
+// Engine-only workflow surfaces (SG Enable)
+// ============================================================================
+
+/** A command the caller may run now on an instance. */
+export interface WorkflowAvailableCommand {
+  name: string;
+  next_state: string;
+  remark_required: boolean;
+}
+
+/** An inbox entry: an instance, with `item` when record fields were asked. */
+export interface WorkflowInboxEntry extends WorkflowInstanceRecord {
+  item?: Record<string, unknown> | null;
+}
+
+/** Parameters of an inbox request. */
+export interface WorkflowInboxParams {
+  /** `mine` (default): mine plus my teams' unassigned; `team`: all of my teams' */
+  view?: 'mine' | 'team';
+  workflow_id?: string;
+  state?: string;
+  collection?: string;
+  /** Record fields to add as `item` */
+  fields?: string[];
+  page?: number;
+  limit?: number;
+}
+
+/** Outcome of a bulk reassign. */
+export interface WorkflowReassignResult {
+  reassigned: string[];
+  unchanged: string[];
+  skipped: { id: string; reason: string }[];
+}
+
+/** Filter of a bulk reassign: at least one member. */
+export interface WorkflowReassignFilter {
+  assignee?: string;
+  role?: string;
+  scope?: string;
+  state?: string;
+  workflow?: string;
+}
+
+/** A holiday of a working calendar. */
+export interface WorkflowCalendarHoliday {
+  /** YYYY-MM-DD */
+  date: string;
+  name: string;
+}
+
+/** A tenant's working calendar. */
+export interface WorkflowCalendarRecord {
+  id: string;
+  key: string;
+  name: string | null;
+  timezone: string;
+  /** ISO weekdays that count (1 = Monday .. 7 = Sunday) */
+  working_days: number[];
+  holidays: WorkflowCalendarHoliday[];
+  date_created?: string | null;
+  date_updated?: string | null;
+}
+
+/** Body of a calendar create or update (update: `key` cannot change). */
+export interface WorkflowCalendarInput {
+  key?: string;
+  name?: string | null;
+  timezone?: string;
+  working_days?: number[];
+  holidays?: WorkflowCalendarHoliday[];
+}
+
+/** Request of a due-date preview. */
+export interface WorkflowDuePreviewRequest {
+  /** RFC 3339 date-time or YYYY-MM-DD */
+  from: string;
+  days: number;
+  day_counting?: WorkflowDayCounting;
+  calendar?: string;
+}
+
+/** Answer of a due-date preview. */
+export interface WorkflowDuePreviewResult {
+  from: string;
+  days: number;
+  day_counting: WorkflowDayCounting;
+  calendar: string | null;
+  due_at: string;
+  skipped_dates: string[];
 }

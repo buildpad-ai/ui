@@ -13,6 +13,10 @@
  * `onNewFieldChoicesChange` callbacks. The **column name is read-only** (fixed
  * at the name prompt; DaaS columns aren't renamable — Req 1.2a).
  *
+ * For a **file field** (`file`, `files` or `file-image` interface) the panel
+ * edits its limits (`file_limits`: allowed types, max size, max files), which
+ * the form checks before anything is uploaded (FB-04).
+ *
  * @package @buildpad/ui-forms
  */
 
@@ -21,6 +25,7 @@
 import {
   Badge,
   Divider,
+  NumberInput,
   SegmentedControl,
   Stack,
   Switch,
@@ -31,7 +36,12 @@ import { useBuildpadTranslations } from '@buildpad/services';
 import { interpolate, type DeepPartial, type FormsTranslations } from '@buildpad/utils';
 import { ConditionsEditor } from './ConditionsEditor';
 import { ChoicesInput, type Choice } from './ChoicesInput';
-import type { Field, FieldCondition, FormFieldConfig } from '@buildpad/types';
+import type { Field, FieldCondition, FormFieldConfig, FormFileLimits } from '@buildpad/types';
+
+/** Interfaces that hold files and take `file_limits`. */
+export const FILE_INTERFACES: ReadonlySet<string> = new Set(['file', 'files', 'file-image']);
+
+const MB = 1024 * 1024;
 
 export interface FieldSettingsPanelProps {
   /** The schema field backing the selected config (for label/type display). */
@@ -77,6 +87,16 @@ export function FieldSettingsPanel({
   const displayName = schemaField.meta?.note || schemaField.field;
   const currentChoices = (schemaField.meta?.options as { choices?: Choice[] })
     ?.choices;
+  const iface = schemaField.meta?.interface ?? '';
+  const isFileField = FILE_INTERFACES.has(iface);
+  const limits = config.file_limits ?? {};
+  const setLimits = (patch: Partial<FormFileLimits>) => {
+    const next: FormFileLimits = { ...limits, ...patch };
+    (Object.keys(next) as Array<keyof FormFileLimits>).forEach((k) => {
+      if (next[k] === undefined) delete next[k];
+    });
+    onChange({ file_limits: Object.keys(next).length ? next : undefined });
+  };
 
   return (
     <Stack gap="sm">
@@ -169,6 +189,50 @@ export function FieldSettingsPanel({
           value={config.note ?? ''}
           onChange={(e) => onChange({ note: e.currentTarget.value || undefined })}
         />
+      )}
+
+      {isFileField && (
+        <Stack gap={6} data-testid="settings-file-limits">
+          <Divider my="xs" />
+          <Text size="xs" fw={500}>
+            {s.fileLimits.title}
+          </Text>
+          <TextInput
+            size="xs"
+            label={s.fileLimits.accept.label}
+            description={s.fileLimits.accept.description}
+            placeholder={iface === 'file-image' ? 'image/*' : 'image/*,.pdf'}
+            value={limits.accept ?? ''}
+            onChange={(e) => setLimits({ accept: e.currentTarget.value || undefined })}
+            data-testid="settings-file-accept"
+          />
+          <NumberInput
+            size="xs"
+            label={s.fileLimits.maxSize.label}
+            description={s.fileLimits.maxSize.description}
+            min={0}
+            decimalScale={2}
+            value={limits.max_size ? limits.max_size / MB : ''}
+            onChange={(v) =>
+              setLimits({ max_size: typeof v === 'number' && v > 0 ? Math.round(v * MB) : undefined })
+            }
+            data-testid="settings-file-max-size"
+          />
+          {iface === 'files' && (
+            <NumberInput
+              size="xs"
+              label={s.fileLimits.maxFiles.label}
+              description={s.fileLimits.maxFiles.description}
+              min={0}
+              allowDecimal={false}
+              value={limits.max_files ?? ''}
+              onChange={(v) =>
+                setLimits({ max_files: typeof v === 'number' && v > 0 ? Math.floor(v) : undefined })
+              }
+              data-testid="settings-file-max-files"
+            />
+          )}
+        </Stack>
       )}
 
       <Divider my="xs" />

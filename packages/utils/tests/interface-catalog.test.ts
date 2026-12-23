@@ -161,6 +161,9 @@ describe('PROVISIONABLE_INTERFACES vs registry.json', () => {
     // has no editor for those options, so it is not provisionable from a
     // column type alone.
     'input-autocomplete-api': 'requires an external API endpoint in meta.options',
+    // Needs its child fields (meta.options.fields); the form builder places it
+    // as a "repeating group" element (form-elements.ts), not from a column type.
+    repeater: 'requires child field definitions; placed via the form builder palette',
   };
 
   const registryInterfaces = (registryJson.components ?? [])

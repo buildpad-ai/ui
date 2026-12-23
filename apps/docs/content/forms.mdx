@@ -238,6 +238,289 @@ export default function FillFormPage({ params }: { params: Promise<{ id: string 
 
 </Steps>
 
+## Versions, drafts, print view and permission by state
+
+These features are all opt-in. A form that was never published renders from `fb_definitions`,
+exactly as before.
+
+**Extra collections.** These are ordinary user collections; create them once:
+
+| collection | fields |
+|---|---|
+| `fb_form_versions` | `id` uuid, `form` string, `form_key` string, `version` integer, `effective_date` timestamp, `definition` json, `note` text, `date_created`, `user_created` |
+| `fb_submission_drafts` | `id` uuid, `form_key` string, `form_version` integer (nullable), `data` json, `user_created`, `date_updated` |
+| `fb_submissions` (the standard submission collection, optional) | the `full` baseline (`id`, `status`, `sort`, `user_created`, `user_updated`, `date_created`, `date_updated`) plus `fb_form_key`, `fb_form_version`, `submitter` uuid, `submitting_org`, `submitted_at`, `priority`, `parent_collection`, `parent_id`, and one JSON column `extras` |
+
+`ensureFormCollections` creates the ones that are missing (it needs schema rights) and leaves the
+others as they are:
+
+```ts
+import { ensureFormCollections } from '@/lib/buildpad/services';
+
+const { created, existing, uniqueIndexSql } = await ensureFormCollections();
+// created: ['fb_submissions', 'fb_form_versions', 'fb_submission_drafts'] on a fresh project
+// Pass { submissions: 'visit_requests' } for another name (it gets the fb_ prefix),
+// or { submissions: false } to skip it.
+```
+
+Several forms can share one submission collection: `fb_form_key` says which form a row belongs to,
+and `status` is the column the permission-by-state rules filter on. The specs are in
+`@/lib/buildpad/utils` (`submissionCollectionSpec`, `formVersionsCollectionSpec`,
+`submissionDraftsCollectionSpec`) if you would rather create the collections yourself.
+
+Give `fb_form_versions` a unique index on (`form_key`, `version`). The schema API creates
+single-column indexes only, so run the statement `uniqueIndexSql` returns once (psql or a
+migration):
+
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS fb_form_versions_form_key_version_uq ON "fb_form_versions" (form_key, version);
+```
+
+Publishing picks the next number in the browser; with the index, a second publish at the same
+moment is refused and retried with a fresh number. Without it, the hook removes its own duplicate
+after the fact and retries.
+
+**Publishing is atomic on the Engine.** With permission by state, the publish is one call,
+`POST /api/permissions/sets/form:<form_key>/apply`: in one transaction the Engine replaces the
+rules tagged with the form's set key and creates the `fb_form_versions` row. A failure leaves
+neither. On a backend without that endpoint (it answers 404 or 405), the hook falls back to one
+`/api/permissions` call per rule and the builder shows a warning: a failure part way can then
+leave some rules written. In that case the id of each rule is saved on the draft straight away, so
+the next publish never mistakes a generated rule for a hand-written one. Publish again to finish.
+`publish` returns `atomic` and `warnings` so a host can tell the two apart.
+
+To stamp each submission with the form and version it was filled on, add `fb_form_key` (string)
+and `fb_form_version` (integer) to the target collection.
+
+### Publish a version
+
+The builder's **Publish** button, or `useFormVersions().publish`, freezes the draft as the next
+version, with an effective date. It is refused with `FormPublishRefusedError` in two cases: a
+`store: 'column'` field is missing from the collection, or its type differs from the previous
+version's.
+
+```tsx
+import { useFormVersions } from '@/lib/buildpad/hooks';
+
+const { publish, list } = useFormVersions();
+
+const result = await publish({
+  draft,                    // the saved FormDefinition (must have an id)
+  schema: collectionFields, // [{ field, type }] of the target collection
+  note: 'Added caregiver section',
+  effectiveDate: '2026-12-01T00:00:00Z',
+});
+// result.version is the new FormVersion { version, effective_date, note, definition, ... }
+// result.permissions is the permission-by-state plan that was applied
+```
+
+`FormVersionsPanel` lists the versions, with the current one marked:
+
+```tsx
+<FormVersionsPanel formId={definitionId} reloadKey={published} onView={(v) => open(v)} />
+```
+
+![FormVersionsPanel listing v2 (Current, Added caregiver section) and v1, with effective dates (story data)](/form-versions-panel.png)
+
+### Render a version, save drafts, print
+
+```tsx
+// New submissions: the latest version whose effective date has passed
+<DynamicForm definitionId={definitionId} version="current" enableDrafts />
+
+// A specific version, or the unpublished draft
+<DynamicForm definitionId={definitionId} version={3} />
+<DynamicForm definitionId={definitionId} version="draft" />
+
+// Read-only view and print view of a submission (rendered with the version it was stamped with)
+<DynamicForm definitionId={definitionId} itemId={submissionId} readOnly />
+<FormPrintView definitionId={definitionId} itemId={submissionId} header={<Text>Ref {submissionId}</Text>} />
+```
+
+`enableDrafts` adds **Save draft**. It stores the answers without validating them (one draft per
+user and form) and deletes them on submit. `FormPrintView` uses the same renderer, with a
+**Print** button. Its print CSS hides the app's chrome.
+
+### Permission by workflow state
+
+In the builder, pick the workflow and the status column, then fill in the state × role table with
+**View** or **Edit**. When you publish, the builder writes one `read` rule and one `update` rule
+for each policy. On the Engine they are a managed permission set (`form:<form_key>`) written in the
+same transaction as the version; elsewhere, through `/api/permissions` one at a time. Each rule
+is filtered with `{ <status>: { _in: [states] } }` and covers only the form's fields.
+
+The builder only ever updates the rules it wrote itself: the set's tagged rules, and the ids it
+keeps in `managed_permissions`. Rules made through the ordinary `/api/permissions` routes are never
+touched by the set.
+If a policy already has a hand-written rule on the collection, the builder reports it as a
+conflict and leaves it alone.
+
+```tsx
+<StatePermissionsEditor
+  workflow={{ workflow: workflowId, status_field: 'status' }}
+  value={[
+    { policy: officerPolicyId, state: 'draft', access: 'edit' },
+    { policy: supervisorPolicyId, state: 'submitted', access: 'view' },
+  ]}
+  onWorkflowChange={setWorkflow}
+  onChange={setCells}
+  workflows={workflows}
+  policies={policies}
+/>
+```
+
+![StatePermissionsEditor: workflow Case review, status column, and a draft/submitted/approved by Case officer/Supervisor table of View and Edit toggles (story data)](/form-permission-by-state.png)
+
+### Editable or read-only by the user's rights
+
+`access="auto"` decides, for one submission, whether the user may edit it, and does so field by
+field:
+
+- Fields the user may not write are disabled.
+- Fields the user may not read are hidden.
+
+The rights come from the Engine's per-item rights endpoint,
+`GET /api/permissions/me/:collection/:id`, which applies exactly the checks that the write will
+apply (row filter included) and answers per field. `DynamicForm` calls it itself
+(`fetchItemRights`); a row the Engine hides (404) or a collection the user may not read (403) is
+no access.
+
+Only on a backend without that endpoint (404 without an Engine error code, or 405) does the form
+work the rights out in the browser from `/permissions/me` (`rightsFromAccess`): an `update` rule
+whose filter matches the item, such as the status filter that permission by state writes.
+
+`resolveItemRights` still overrides both, for a host with its own source of rights:
+
+```tsx
+<DynamicForm definitionId={definitionId} itemId={caseId} access="auto" resolveItemRights={myRights} />
+```
+
+The check can only narrow what the user may do. A filter it cannot evaluate (`$CURRENT_USER`, or
+an unknown operator), or a failed lookup, makes the form read-only. `access="edit"` is the default
+and keeps the old behaviour. `access="view"` is the same as `readOnly`.
+
+### Form elements
+
+The palette's **Form elements** group adds kinds that need no new columns. Each one is an ordinary
+field config with a `kind`:
+
+| kind | stored | notes |
+|---|---|---|
+| `decimal` | extras JSON (number) | decimal input |
+| `email` | extras JSON (string) | a `_regex` email check (`EMAIL_PATTERN`) with a custom message |
+| `phone` | extras JSON (string) | a `_regex` phone pattern with a custom message; the default allows digits, spaces, dashes, dots, brackets and a leading `+`, the settings offer E.164 (`E164_PHONE_PATTERN`) or any pattern you type |
+| `repeater` | extras JSON (list of rows) | rows of child fields, rendered by the `repeater` interface |
+| `instruction` | nothing | display-only text |
+| `divider` | nothing | display-only divider with an optional title |
+
+```ts
+import { createFormElement, isDisplayElement, validateRepeaterRows } from '@/lib/buildpad/utils';
+
+const income = createFormElement('decimal', 'monthly_income', { label: 'Monthly income' });
+const members = createFormElement('repeater', 'household_members', { label: 'Household members' });
+```
+
+The email and phone checks run in the form before saving. On the Engine, a collection with
+`enforce_field_validation: true` on its meta has the same `required` and `validation` rules checked
+on the server too; a refused save answers 400 `FIELD_VALIDATION_FAILED` naming every failing
+field, and the form shows each message next to its field (`fieldValidationErrors` in
+`@/lib/buildpad/utils` does the mapping if you save through your own code).
+
+### File limits
+
+A `file`, `files` or `file-image` field has **File limits** in its settings: allowed types (MIME
+types or extensions, `image/*,.pdf`), max size (MB) and, for `files`, max files. They are saved as
+`file_limits` on the field config and passed to the interface as `accept`, `maxSize` and
+`maxFiles`. The form refuses a file outside them before anything is uploaded and says why; at the
+max count, the add buttons are turned off.
+
+```ts
+{ field: 'supporting_documents', file_limits: { accept: '.pdf,image/*', max_size: 5 * 1024 * 1024, max_files: 3 } }
+```
+
+The limits are checked in the browser. Who may open an uploaded file follows the files'
+permissions on the server.
+
+![FormPreview of the Form elements story: an instruction notice, Monthly income (decimal), Contact phone, a Household divider and a Household members repeater with Add row (story data)](/form-elements.png)
+
+## Integrations: searchable fields, search, parent/child, API groups, config transport
+
+All optional: a definition without these properties behaves as before. The
+Engine side (type-locked and immutable fields, `/api/search/items`,
+`/api/form-actions/{service}`, config collections in revisions) needs an Engine
+with the SG Enable batch 2 routes.
+
+### Searchable fields (one shared submission collection)
+
+Several forms can share one submission collection. A **searchable field** is set
+up once for it: a row in the `fb_searchable_fields` config collection plus a
+typed, indexed column on the submission collection, created through the schema
+API with field meta `type_locked: true` (the Engine then refuses a type change
+with 409 `FIELD_TYPE_LOCKED`). Create the config collection once:
+
+| field        | type    | notes                                                              |
+| ------------ | ------- | ------------------------------------------------------------------ |
+| `id`         | integer | auto                                                               |
+| `key`        | string  | unique, `^[a-z][a-z0-9_]{0,62}$`; also the column name              |
+| `label`      | string  |                                                                    |
+| `type`       | string  | `string`, `text`, `integer`, `decimal`, `date`, `datetime`, `boolean`, `uuid` |
+| `collection` | string  | the shared submission collection                                   |
+| `status`     | string  | `active` or `retired`                                              |
+| `sort`       | integer | nullable                                                           |
+
+```tsx
+import { SearchableFieldsManager, createSearchableField, retireSearchableField } from '@/components/ui/form-builder';
+
+<SearchableFieldsManager collection="fb_submissions" />  // admin screen
+await createSearchableField({ key: 'applicant_nric', label: 'Applicant NRIC', type: 'string', collection: 'fb_submissions' });
+await retireSearchableField({ key: 'applicant_nric' }); // hidden from the designer; column and values stay
+```
+
+`<FormBuilder searchableFields />` adds a **Searchable fields** group to the
+palette with the active fields of the target collection. A placed one is bound
+to its column by key (`{ field, store: 'column', searchable: key }`, the same key
+in every form), so its value is stored in that column only, never in the extras
+JSON. Creating a field whose column already exists with another type is refused.
+
+### Search across submission collections
+
+`<SubmissionSearch sources={['fb_submissions', 'fb_appeals']} onOpen={(row) => …} />`
+builds conditions on the searchable fields (operators by type), sorts, pages and
+calls `POST /api/search/items`. Each source is read with the user's own
+permissions: a source they cannot read is named as left out, a field they may
+not read is empty. `useSubmissionSearch`, `searchItems`, `buildSearchRequest` and
+`buildSearchFilter` are the parts underneath it.
+
+### Parent and child forms
+
+The builder's **Integrations** tab sets a **parent link**: the parent collection,
+the many-to-one field holding the link (default `parent`; give it field meta
+`immutable: true` so the Engine refuses changing it, 400 `FIELD_IMMUTABLE`) and
+the child collections. `<DynamicForm definitionId={id} parentId={parent.id} />`
+pre-fills the link on create and shows it read-only.
+`<RelatedForms parentId={id} childCollections={['fb_appeals']} onOpen={…} onAddChild={…} />`
+lists the children (several child collections go through the search above).
+
+### API integration groups
+
+Also on the **Integrations** tab: a group names a server-side **form action** (a
+custom service whose meta has `form_action: true`), the placed fields it may
+fill and its button text. In `DynamicForm` the button sends the current answers
+to `POST /api/form-actions/{service}`; only returned keys that are fields of the
+group are written back (through `CollectionForm`'s new `valuesPatch` prop), and
+nothing changes when it fails. Nothing is called automatically, and the
+service's credentials stay in its server-side environment.
+
+### Moving the configuration between environments
+
+`markConfigCollections()` sets collection meta `config_collection: true` and
+`config_key` on `fb_form_versions` (`["form_key", "version"]`) and
+`fb_searchable_fields` (`key`), so the Engine's revision document carries their
+rows: a promotion creates missing rows, leaves identical ones and reports a key
+whose content differs as a conflict. The searchable columns travel with the
+schema part of the revision. `FB_CONFIG_COLLECTIONS` and `configCollectionMeta`
+give the same meta for your own scripts.
+
 ## Conditions
 
 `ConditionsEditor` authors the exact `FieldCondition[]` shape the runtime already

@@ -741,6 +741,41 @@ describe("CollectionForm", () => {
       });
       expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
     });
+
+    it("shows every field named by a server-side FIELD_VALIDATION_FAILED refusal", async () => {
+      mockItemsCreateOne.mockRejectedValueOnce(
+        new ApiRequestError(
+          400,
+          JSON.stringify({
+            errors: [
+              {
+                message: "2 fields failed validation",
+                extensions: {
+                  code: "FIELD_VALIDATION_FAILED",
+                  fields: [
+                    { field: "title", rule: "validation", message: "Enter a valid email" },
+                    { field: "body", rule: "required", message: "Body is required" },
+                  ],
+                },
+              },
+            ],
+          }),
+        ),
+      );
+
+      renderForm({ mode: "create" });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toBeInTheDocument();
+      });
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "bad" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("form-field-errors")).toHaveTextContent("title: Enter a valid email");
+      });
+      expect(screen.getByTestId("form-field-errors")).toHaveTextContent("body: Body is required");
+      expect(screen.getByTestId("form-error")).toHaveTextContent("Validation failed. Please fix the highlighted fields.");
+    });
   });
 
   describe("save and create new", () => {
@@ -1147,6 +1182,31 @@ describe("CollectionForm", () => {
     });
   });
 
+  describe("transformChanges", () => {
+    const transformChanges = (c: Record<string, unknown>) => ({ ...c, token_kind: "mcp" });
+
+    it("shapes a create's fields before they are written", async () => {
+      mockItemsCreateOne.mockResolvedValueOnce({ id: 42 });
+      renderForm({ mode: "create", transformChanges });
+      await waitFor(() => expect(screen.getByTestId("vform-mock")).toBeInTheDocument());
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "New" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsCreateOne).toHaveBeenCalled());
+      expect(mockItemsCreateOne.mock.calls[0][0]).toMatchObject({ title: "New", token_kind: "mcp" });
+    });
+
+    it("shapes an edit's changed fields before they are written", async () => {
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Old", body: "Body" });
+      mockItemsUpdateOne.mockResolvedValueOnce({ id: 1 });
+      renderForm({ mode: "edit", id: 1, transformChanges });
+      await waitFor(() => expect(screen.getByTestId("field-title")).toBeInTheDocument());
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Updated" } });
+      fireEvent.click(screen.getByTestId("form-submit-btn"));
+      await waitFor(() => expect(mockItemsUpdateOne).toHaveBeenCalled());
+      expect(mockItemsUpdateOne.mock.calls[0][1]).toEqual({ title: "Updated", token_kind: "mcp" });
+    });
+  });
+
   // =====================================================================
   // Delete operation
   // =====================================================================
@@ -1411,6 +1471,60 @@ describe("CollectionForm", () => {
         await screen.findByTestId("form-permissions-error");
         expect(screen.getByTestId("field-title")).toBeDisabled();
       });
+    });
+
+    // Read-only view of a filled item (ui-forms FormPrintView / DynamicForm readOnly).
+    it("readOnly disables every field and offers no action", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+
+      renderForm({ mode: "edit", id: 1, readOnly: true });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      expect(screen.getByTestId("field-title")).toBeDisabled();
+      expect(screen.queryByTestId("form-submit-btn")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("form-delete-btn")).not.toBeInTheDocument();
+    });
+
+    it("onValuesChange receives the complete values on each edit", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+      const onValuesChange = vi.fn();
+
+      renderForm({ mode: "edit", id: 1, onValuesChange });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      fireEvent.change(screen.getByTestId("field-title"), { target: { value: "Changed" } });
+      await waitFor(() => {
+        expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Changed" }));
+      });
+    });
+
+    it("valuesPatch writes values into the form once per seq", async () => {
+      mockPermissionsGetAccess.mockResolvedValueOnce({});
+      mockItemsReadOne.mockResolvedValue({ id: 1, title: "Item" });
+      const onValuesChange = vi.fn();
+      const { rerender } = renderForm({ mode: "edit", id: 1, onValuesChange });
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("Item");
+      });
+      rerender(
+        <CollectionForm
+          collection="posts"
+          mode="edit"
+          id={1}
+          onValuesChange={onValuesChange}
+          valuesPatch={{ seq: 1, values: { title: "From service" } }}
+        />,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId("field-title")).toHaveValue("From service");
+      });
+      expect(onValuesChange).toHaveBeenLastCalledWith(expect.objectContaining({ title: "From service" }));
     });
 
     it("keeps full access for an administrator whose access map is empty", async () => {

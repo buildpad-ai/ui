@@ -7,6 +7,11 @@
  * test enforces it.
  */
 import type { PluralForms } from '../primitives';
+import {
+  formIntegrationsDefaults,
+  formIntegrationsId,
+  type FormIntegrationsTranslations,
+} from './forms-integrations';
 
 export interface FormsTranslations {
   /**
@@ -164,6 +169,13 @@ export interface FormsTranslations {
     width: { title: string; half: string; full: string };
     overrides: { required: string; readonly: string; hidden: string };
     noteOverride: { label: string; description: string };
+    /** File limits of a file / files / image field (FB-04) */
+    fileLimits: {
+      title: string;
+      accept: { label: string; description: string };
+      maxSize: { label: string; description: string };
+      maxFiles: { label: string; description: string };
+    };
   };
   formBuilder: {
     /** Title of the section created automatically for the first field */
@@ -244,6 +256,114 @@ export interface FormsTranslations {
     cancel: string;
     submit: string;
   };
+  /** Published versions, submission drafts, read-only/print view, permission by state */
+  formVersions: {
+    publish: string;
+    saveDraft: string;
+    tabs: { versions: string; permissions: string };
+    status: {
+      /** {version} */
+      draftCurrent: string;
+      draftOnly: string;
+    };
+    publishModal: {
+      /** {version} */
+      title: string;
+      effectiveDate: { label: string; description: string };
+      note: { label: string; placeholder: string };
+      cancel: string;
+      confirm: string;
+    };
+    notify: {
+      /** {version} {name} */
+      published: { title: string; message: string };
+      publishFailed: { title: string };
+      /** {count} */
+      permissionConflicts: { title: string; message: string };
+      /** The backend has no atomic permission-set endpoint: rules were written one call at a time */
+      nonAtomicPublish: { title: string; message: string };
+      /** Removing rules made by an older publish failed after the atomic publish */
+      legacyCleanupFailed: { title: string; message: string };
+      draftSaved: { title: string; message: string };
+      draftSaveFailed: { title: string };
+    };
+    problems: {
+      /** {field} */
+      missing: string;
+      /** {field} {expected} {actual} */
+      typeChanged: string;
+    };
+    versionsPanel: {
+      empty: string;
+      saveFirst: string;
+      loadFailed: string;
+      column: { version: string; effective: string; publishedBy: string; note: string };
+      current: string;
+      scheduled: string;
+      view: string;
+    };
+    permissionsEditor: {
+      intro: string;
+      workflow: { label: string; placeholder: string; none: string };
+      statusField: { label: string; description: string };
+      policies: { label: string; placeholder: string };
+      stateColumn: string;
+      none: string;
+      view: string;
+      edit: string;
+      noStates: string;
+      loadFailed: string;
+    };
+    readOnly: {
+      /** {version} */
+      shownOnVersion: string;
+      /** {version} {current} */
+      shownOnOlderVersion: string;
+      draftDefinition: string;
+      print: string;
+    };
+  };
+  formElements: {
+    /** Palette group heading */
+    title: string;
+    kinds: { decimal: string; email: string; phone: string; repeater: string; instruction: string; divider: string };
+    /** Badge on a placed element in the builder */
+    badge: { decimal: string; email: string; phone: string; repeater: string; instruction: string; divider: string };
+    /** Default text of a new instruction */
+    defaultInstruction: string;
+    /** Validation message of a phone field */
+    phoneInvalid: string;
+    /** Validation message of an email field */
+    emailInvalid: string;
+    settings: {
+      /** Format pattern of a phone field (a regular expression) */
+      pattern: { label: string; description: string; e164: string };
+      validationMessage: { label: string; description: string };
+      instructionText: string;
+      dividerTitle: string;
+      children: {
+        title: string;
+        key: string;
+        name: string;
+        type: string;
+        required: string;
+        add: string;
+        remove: string;
+        types: { string: string; text: string; integer: string; decimal: string; boolean: string; date: string };
+      };
+    };
+  };
+  itemAccess: {
+    /** {version} — shown when the item is editable, on the version it was filled on */
+    editableOnVersion: string;
+    /** Shown when the user may view but not edit the item in its current state */
+    viewOnly: string;
+    /** Shown when the user may neither view nor edit the item */
+    noAccess: string;
+    rightsFailed: string;
+  };
+  /** Searchable fields, submission search, parent link, API groups. */
+  integrations: FormIntegrationsTranslations;
 }
 
 export const formsDefaults: FormsTranslations = {
@@ -406,6 +526,12 @@ export const formsDefaults: FormsTranslations = {
       label: 'Label / help override',
       description: 'Leave blank to use the schema display name',
     },
+    fileLimits: {
+      title: 'File limits',
+      accept: { label: 'Allowed types', description: 'MIME types or extensions, comma-separated (image/*, .pdf). Empty allows any type.' },
+      maxSize: { label: 'Max size (MB)', description: 'Largest file accepted. Empty means no limit.' },
+      maxFiles: { label: 'Max files', description: 'Most files the field holds. Empty means no limit.' },
+    },
   },
   formBuilder: {
     defaultSectionTitle: 'Details',
@@ -506,6 +632,113 @@ export const formsDefaults: FormsTranslations = {
     cancel: 'Cancel',
     submit: 'Add field',
   },
+  formVersions: {
+    publish: 'Publish',
+    saveDraft: 'Save draft',
+    tabs: { versions: 'Versions', permissions: 'Permission by state' },
+    status: { draftCurrent: 'Draft · current v{version}', draftOnly: 'Draft · not published' },
+    publishModal: {
+      title: 'Publish v{version}',
+      effectiveDate: {
+        label: 'Effective from',
+        description: 'New submissions use this version from this date. Earlier submissions keep the version they were filled on.',
+      },
+      note: { label: 'Note', placeholder: 'What changed' },
+      cancel: 'Cancel',
+      confirm: 'Publish',
+    },
+    notify: {
+      published: { title: 'Published', message: '"{name}" v{version} published.' },
+      publishFailed: { title: 'Could not publish' },
+      permissionConflicts: {
+        title: 'Some state rules were not applied',
+        message: '{count} role(s) already have a hand-written rule on this collection. It was left as it is; tighten it in Access Control so the state table takes effect.',
+      },
+      nonAtomicPublish: {
+        title: 'Published without an atomic permission update',
+        message: 'This backend has no atomic permission-set endpoint, so the state rules were written one call at a time. If publishing failed part way, publish again to finish.',
+      },
+      legacyCleanupFailed: {
+        title: 'Old state rules were not removed',
+        message: '{count} rule(s) made by an earlier publish could not be removed. Remove them in Access Control.',
+      },
+      draftSaved: { title: 'Draft saved', message: 'You can come back and finish it later.' },
+      draftSaveFailed: { title: 'Could not save the draft' },
+    },
+    problems: {
+      missing: 'Column "{field}" does not exist in the collection.',
+      typeChanged: 'Column "{field}" is {actual}; the last version recorded {expected}.',
+    },
+    versionsPanel: {
+      empty: 'No published versions yet. Until you publish, submissions use the draft.',
+      saveFirst: 'Save the form to see its versions.',
+      loadFailed: 'Could not load the versions. Is the versions collection set up?',
+      column: { version: 'Version', effective: 'Effective from', publishedBy: 'Published by', note: 'Note' },
+      current: 'Current',
+      scheduled: 'Scheduled',
+      view: 'View',
+    },
+    permissionsEditor: {
+      intro: 'Rules are generated on publish and filter on the status column. They never grant more than this table, and hand-written rules are left alone.',
+      workflow: { label: 'Workflow', placeholder: 'Pick a workflow', none: 'No workflow' },
+      statusField: { label: 'Status column', description: 'Column of the collection holding the workflow state' },
+      policies: { label: 'Roles', placeholder: 'Pick the roles (policies) to grant' },
+      stateColumn: 'State',
+      none: '—',
+      view: 'View',
+      edit: 'Edit',
+      noStates: 'The workflow has no states.',
+      loadFailed: 'Could not load workflows or policies.',
+    },
+    readOnly: {
+      shownOnVersion: 'Shown as filled on form v{version}. Read-only.',
+      shownOnOlderVersion: 'Shown as filled on form v{version} (current is v{current}). Read-only.',
+      draftDefinition: 'Shown with the form draft. Read-only.',
+      print: 'Print',
+    },
+  },
+  formElements: {
+    title: 'Form elements',
+    kinds: {
+      decimal: 'Decimal',
+      email: 'Email',
+      phone: 'Phone',
+      repeater: 'Repeating group',
+      instruction: 'Instruction text',
+      divider: 'Divider',
+    },
+    badge: { decimal: 'decimal', email: 'email', phone: 'phone', repeater: 'rows', instruction: 'text', divider: 'divider' },
+    defaultInstruction: 'Instructions for the person filling in this form.',
+    phoneInvalid: 'Enter a valid phone number',
+    emailInvalid: 'Enter a valid email address',
+    settings: {
+      pattern: {
+        label: 'Format pattern',
+        description: 'Regular expression the number must match. Empty uses the default (digits, spaces, dashes, brackets, optional +).',
+        e164: 'Use E.164 (+6591234567)',
+      },
+      validationMessage: { label: 'Error message', description: 'Shown when the value does not match the format.' },
+      instructionText: 'Instruction text',
+      dividerTitle: 'Divider title',
+      children: {
+        title: 'Row fields',
+        key: 'Key',
+        name: 'Label',
+        type: 'Type',
+        required: 'Required',
+        add: 'Add row field',
+        remove: 'Remove row field',
+        types: { string: 'Text', text: 'Long text', integer: 'Whole number', decimal: 'Decimal', boolean: 'Yes/No', date: 'Date' },
+      },
+    },
+  },
+  itemAccess: {
+    editableOnVersion: 'Shown on form v{version} as filled.',
+    viewOnly: 'You can view this record but not edit it in its current state.',
+    noAccess: 'You do not have access to this record.',
+    rightsFailed: 'Could not check your access to this record, so it is shown read-only.',
+  },
+  integrations: formIntegrationsDefaults,
 };
 
 export const formsId: FormsTranslations = {
@@ -668,6 +901,12 @@ export const formsId: FormsTranslations = {
       label: 'Penimpaan label / bantuan',
       description: 'Kosongkan untuk memakai nama tampilan dari skema',
     },
+    fileLimits: {
+      title: 'Batas berkas',
+      accept: { label: 'Tipe yang diizinkan', description: 'Tipe MIME atau ekstensi, dipisah koma (image/*, .pdf). Kosong mengizinkan semua tipe.' },
+      maxSize: { label: 'Ukuran maks. (MB)', description: 'Berkas terbesar yang diterima. Kosong berarti tanpa batas.' },
+      maxFiles: { label: 'Jumlah berkas maks.', description: 'Jumlah berkas terbanyak pada kolom ini. Kosong berarti tanpa batas.' },
+    },
   },
   formBuilder: {
     defaultSectionTitle: 'Detail',
@@ -768,4 +1007,111 @@ export const formsId: FormsTranslations = {
     cancel: 'Batal',
     submit: 'Tambah kolom',
   },
+  formVersions: {
+    publish: 'Terbitkan',
+    saveDraft: 'Simpan draf',
+    tabs: { versions: 'Versi', permissions: 'Izin per status' },
+    status: { draftCurrent: 'Draf · versi aktif v{version}', draftOnly: 'Draf · belum diterbitkan' },
+    publishModal: {
+      title: 'Terbitkan v{version}',
+      effectiveDate: {
+        label: 'Berlaku mulai',
+        description: 'Kiriman baru memakai versi ini mulai tanggal ini. Kiriman sebelumnya tetap memakai versi saat diisi.',
+      },
+      note: { label: 'Catatan', placeholder: 'Apa yang berubah' },
+      cancel: 'Batal',
+      confirm: 'Terbitkan',
+    },
+    notify: {
+      published: { title: 'Diterbitkan', message: '"{name}" v{version} diterbitkan.' },
+      publishFailed: { title: 'Tidak dapat menerbitkan' },
+      permissionConflicts: {
+        title: 'Sebagian aturan status tidak diterapkan',
+        message: '{count} peran sudah memiliki aturan buatan tangan pada koleksi ini. Aturan itu dibiarkan; perketat di Kontrol Akses agar tabel status berlaku.',
+      },
+      nonAtomicPublish: {
+        title: 'Diterbitkan tanpa pembaruan izin atomik',
+        message: 'Backend ini tidak memiliki endpoint set izin atomik, sehingga aturan status ditulis satu per satu. Jika penerbitan gagal di tengah jalan, terbitkan lagi untuk menyelesaikannya.',
+      },
+      legacyCleanupFailed: {
+        title: 'Aturan status lama tidak dihapus',
+        message: '{count} aturan dari penerbitan sebelumnya tidak dapat dihapus. Hapus di Kontrol Akses.',
+      },
+      draftSaved: { title: 'Draf disimpan', message: 'Anda dapat kembali dan menyelesaikannya nanti.' },
+      draftSaveFailed: { title: 'Tidak dapat menyimpan draf' },
+    },
+    problems: {
+      missing: 'Kolom "{field}" tidak ada di koleksi.',
+      typeChanged: 'Kolom "{field}" bertipe {actual}; versi terakhir mencatat {expected}.',
+    },
+    versionsPanel: {
+      empty: 'Belum ada versi yang diterbitkan. Sebelum diterbitkan, kiriman memakai draf.',
+      saveFirst: 'Simpan formulir untuk melihat versinya.',
+      loadFailed: 'Tidak dapat memuat versi. Apakah koleksi versi sudah disiapkan?',
+      column: { version: 'Versi', effective: 'Berlaku mulai', publishedBy: 'Diterbitkan oleh', note: 'Catatan' },
+      current: 'Aktif',
+      scheduled: 'Terjadwal',
+      view: 'Lihat',
+    },
+    permissionsEditor: {
+      intro: 'Aturan dibuat saat diterbitkan dan menyaring kolom status. Aturan tidak pernah memberi lebih dari tabel ini, dan aturan buatan tangan dibiarkan.',
+      workflow: { label: 'Alur kerja', placeholder: 'Pilih alur kerja', none: 'Tanpa alur kerja' },
+      statusField: { label: 'Kolom status', description: 'Kolom koleksi yang menyimpan status alur kerja' },
+      policies: { label: 'Peran', placeholder: 'Pilih peran (kebijakan) yang diberi akses' },
+      stateColumn: 'Status',
+      none: '—',
+      view: 'Lihat',
+      edit: 'Ubah',
+      noStates: 'Alur kerja tidak memiliki status.',
+      loadFailed: 'Tidak dapat memuat alur kerja atau kebijakan.',
+    },
+    readOnly: {
+      shownOnVersion: 'Ditampilkan sesuai formulir v{version} saat diisi. Hanya baca.',
+      shownOnOlderVersion: 'Ditampilkan sesuai formulir v{version} saat diisi (versi aktif v{current}). Hanya baca.',
+      draftDefinition: 'Ditampilkan dengan draf formulir. Hanya baca.',
+      print: 'Cetak',
+    },
+  },
+  formElements: {
+    title: 'Elemen formulir',
+    kinds: {
+      decimal: 'Desimal',
+      email: 'Email',
+      phone: 'Telepon',
+      repeater: 'Grup berulang',
+      instruction: 'Teks instruksi',
+      divider: 'Pemisah',
+    },
+    badge: { decimal: 'desimal', email: 'email', phone: 'telepon', repeater: 'baris', instruction: 'teks', divider: 'pemisah' },
+    defaultInstruction: 'Petunjuk untuk orang yang mengisi formulir ini.',
+    phoneInvalid: 'Masukkan nomor telepon yang valid',
+    emailInvalid: 'Masukkan alamat email yang valid',
+    settings: {
+      pattern: {
+        label: 'Pola format',
+        description: 'Ekspresi reguler yang harus dicocokkan nomor. Kosong memakai bawaan (angka, spasi, tanda hubung, kurung, + opsional).',
+        e164: 'Pakai E.164 (+6591234567)',
+      },
+      validationMessage: { label: 'Pesan galat', description: 'Ditampilkan saat nilai tidak sesuai format.' },
+      instructionText: 'Teks instruksi',
+      dividerTitle: 'Judul pemisah',
+      children: {
+        title: 'Kolom baris',
+        key: 'Kunci',
+        name: 'Label',
+        type: 'Tipe',
+        required: 'Wajib',
+        add: 'Tambah kolom baris',
+        remove: 'Hapus kolom baris',
+        types: { string: 'Teks', text: 'Teks panjang', integer: 'Bilangan bulat', decimal: 'Desimal', boolean: 'Ya/Tidak', date: 'Tanggal' },
+      },
+    },
+  },
+  itemAccess: {
+    editableOnVersion: 'Ditampilkan sesuai formulir v{version} saat diisi.',
+    viewOnly: 'Anda dapat melihat data ini tetapi tidak dapat mengubahnya pada status saat ini.',
+    noAccess: 'Anda tidak memiliki akses ke data ini.',
+    rightsFailed: 'Akses Anda ke data ini tidak dapat diperiksa, jadi ditampilkan hanya baca.',
+  },
+  integrations: formIntegrationsId,
 };

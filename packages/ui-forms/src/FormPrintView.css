@@ -1,0 +1,24 @@
+/* Print layout of FormPrintView: only the submission is printed. */
+@media print {
+  .bp-no-print {
+    display: none !important;
+  }
+  .bp-form-print {
+    padding: 0;
+  }
+  .bp-form-print .mantine-Paper-root {
+    border: 0;
+    box-shadow: none;
+  }
+  .bp-form-print input:disabled,
+  .bp-form-print textarea:disabled,
+  .bp-form-print .mantine-Input-input[data-disabled] {
+    color: #000;
+    opacity: 1;
+    background: transparent;
+  }
+  .bp-form-print .mantine-Alert-root {
+    background: transparent;
+    border: 1px solid #999;
+  }
+}

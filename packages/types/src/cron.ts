@@ -126,6 +126,19 @@ export interface CronJobRecord {
   updated_at?: string | null;
   created_by?: string | null;
   updated_by?: string | null;
+
+  /**
+   * Set on a system-managed job (e.g. `workflow-timers`, the "Workflow
+   * timers" job the Engine creates). Such a job cannot be edited,
+   * deactivated or deleted; Run Now and clone stay allowed. Absent or null
+   * on every ordinary job, and on a backend without the column.
+   */
+  managed_by?: string | null;
+}
+
+/** Whether a job is system-managed (read-only apart from Run Now and clone). */
+export function isManagedCronJob(job: Pick<CronJobRecord, 'managed_by'> | null | undefined): boolean {
+  return typeof job?.managed_by === 'string' && job.managed_by !== '';
 }
 
 /** A `daas_cron_history` row: one run of a job. */

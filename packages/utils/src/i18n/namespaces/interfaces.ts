@@ -27,6 +27,7 @@ import { listO2MDefaults, listO2MId, type ListO2MTranslations } from './interfac
 import { mapDefaults, mapId, type MapTranslations } from './interfaces/map';
 import { relationalUIDefaults, relationalUIId, type RelationalUITranslations } from './interfaces/relational-ui';
 import { noticeDefaults, noticeId, type NoticeTranslations } from './interfaces/notice';
+import { repeaterDefaults, repeaterId, type RepeaterTranslations } from './interfaces/repeater';
 import { richTextHtmlDefaults, richTextHtmlId, type RichTextHtmlTranslations } from './interfaces/rich-text-html';
 import { richTextMarkdownDefaults, richTextMarkdownId, type RichTextMarkdownTranslations } from './interfaces/rich-text-markdown';
 import { selectDropdownDefaults, selectDropdownId, type SelectDropdownTranslations } from './interfaces/select-dropdown';
@@ -43,7 +44,7 @@ import { toggleDefaults, toggleId, type ToggleTranslations } from './interfaces/
 import { uploadDefaults, uploadId, type UploadTranslations } from './interfaces/upload';
 import { workflowButtonDefaults, workflowButtonId, type WorkflowButtonTranslations } from './interfaces/workflow-button';
 
-export type { AutocompleteApiTranslations, BooleanTranslations, CollectionItemDropdownTranslations, ColorTranslations, DateTimeTranslations, DividerTranslations, FileTranslations, FileImageTranslations, FilesTranslations, GroupAccordionTranslations, GroupDetailTranslations, GroupRawTranslations, InputTranslations, InputBlockEditorTranslations, InputCodeTranslations, InputHashTranslations, ListM2ATranslations, ListM2MTranslations, ListO2MTranslations, MapTranslations, NoticeTranslations, RelationalUITranslations, RichTextHtmlTranslations, RichTextMarkdownTranslations, SelectDropdownTranslations, SelectDropdownM2OTranslations, SelectIconTranslations, SelectMultipleCheckboxTranslations, SelectRadioTranslations, SliderTranslations, SystemPermissionsTranslations, SystemTokenTranslations, TagsTranslations, TextareaTranslations, ToggleTranslations, UploadTranslations, WorkflowButtonTranslations };
+export type { AutocompleteApiTranslations, BooleanTranslations, CollectionItemDropdownTranslations, ColorTranslations, DateTimeTranslations, DividerTranslations, FileTranslations, FileImageTranslations, FilesTranslations, GroupAccordionTranslations, GroupDetailTranslations, GroupRawTranslations, InputTranslations, InputBlockEditorTranslations, InputCodeTranslations, InputHashTranslations, ListM2ATranslations, ListM2MTranslations, ListO2MTranslations, MapTranslations, NoticeTranslations, RelationalUITranslations, RepeaterTranslations, RichTextHtmlTranslations, RichTextMarkdownTranslations, SelectDropdownTranslations, SelectDropdownM2OTranslations, SelectIconTranslations, SelectMultipleCheckboxTranslations, SelectRadioTranslations, SliderTranslations, SystemPermissionsTranslations, SystemTokenTranslations, TagsTranslations, TextareaTranslations, ToggleTranslations, UploadTranslations, WorkflowButtonTranslations };
 
 export interface InterfacesTranslations {
   autocompleteApi: AutocompleteApiTranslations;
@@ -68,6 +69,7 @@ export interface InterfacesTranslations {
   map: MapTranslations;
   notice: NoticeTranslations;
   relationalUI: RelationalUITranslations;
+  repeater: RepeaterTranslations;
   richTextHtml: RichTextHtmlTranslations;
   richTextMarkdown: RichTextMarkdownTranslations;
   selectDropdown: SelectDropdownTranslations;
@@ -108,6 +110,7 @@ export const interfacesDefaults: InterfacesTranslations = {
   map: mapDefaults,
   notice: noticeDefaults,
   relationalUI: relationalUIDefaults,
+  repeater: repeaterDefaults,
   richTextHtml: richTextHtmlDefaults,
   richTextMarkdown: richTextMarkdownDefaults,
   selectDropdown: selectDropdownDefaults,
@@ -148,6 +151,7 @@ export const interfacesId: InterfacesTranslations = {
   map: mapId,
   notice: noticeId,
   relationalUI: relationalUIId,
+  repeater: repeaterId,
   richTextHtml: richTextHtmlId,
   richTextMarkdown: richTextMarkdownId,
   selectDropdown: selectDropdownId,

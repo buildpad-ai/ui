@@ -813,10 +813,10 @@ describe('inventory', () => {
       mcpComponentMap: Object.keys(mcpComponentMap).length,
       paletteIcons: Object.keys(paletteIcons).length,
     }).toEqual({
-      interfaceTypeUnion: 41,
-      // 37 renderer ids + `upload` and `presentation-links`, which no case resolves
-      manifestEntries: 39,
-      manifestRenderedEntries: 37,
+      interfaceTypeUnion: 42,
+      // 38 renderer ids + `upload` and `presentation-links`, which no case resolves
+      manifestEntries: 40,
+      manifestRenderedEntries: 38,
       // the 3 registry aliases + the 9 legacy ids that were inline case labels
       manifestAliases: 12,
       registryInterfaceAliases: 3,
@@ -824,19 +824,19 @@ describe('inventory', () => {
       // (normalizeInterfaceId resolves them before it), so each case now names
       // exactly one renderer id. Rendering is unchanged — see the pre-manifest
       // snapshot below.
-      switchCaseLabels: 37,
-      switchReturnedIds: 37,
+      switchCaseLabels: 38,
+      switchReturnedIds: 38,
       concealing: 2,
       provisionable: 20,
       choice: 5,
       specInterfaceByType: 15,
       // 23 + 13 = the 37 rendered entries minus SystemPermissions, which vform
       // does not install (divergence (h)) and so cannot import
-      vformEagerComponents: 23,
+      vformEagerComponents: 24,
       vformLazyComponents: 13,
       csvMultiValue: 3,
-      registryInterfaceBlocks: 39,
-      vformRegistryDependencies: 37,
+      registryInterfaceBlocks: 40,
+      vformRegistryDependencies: 38,
       addAliases: 37,
       infoAliases: 21,
       mcpComponentMap: 8,
@@ -1308,6 +1308,9 @@ describe('ui-collections and hooks interface checks', () => {
  * 3.0 release has none (owner decision D6: no change to how stored records
  * render).
  */
+/** Interface ids added after the manifest snapshot: brand-new ids only, never an alias of a stored one. */
+const ADDED_SINCE_MANIFEST = ['repeater'];
+
 const PRE_MANIFEST = {
   /** field-interface-mapper REGISTRY_INTERFACE_ALIASES, entries in declaration order. */
   registryInterfaceAliases: [
@@ -1555,7 +1558,8 @@ describe('pre-manifest snapshot: every derived table keeps its value', () => {
   });
 
   test('getFieldInterface accepts exactly the same ids', () => {
-    expect(live.acceptedIds).toEqual(PRE_MANIFEST.acceptedIds);
+    // Plus the interfaces added since, each a new id (no stored id changes how it renders).
+    expect(live.acceptedIds).toEqual(sorted([...PRE_MANIFEST.acceptedIds, ...ADDED_SINCE_MANIFEST]));
   });
 
   test('every alias resolves to its target, with the same props for the same options', () => {

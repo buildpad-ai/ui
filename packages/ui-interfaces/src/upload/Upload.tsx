@@ -47,7 +47,15 @@ import {
 import { notifications } from '@mantine/notifications';
 import { getAssetUrl, getFileCategory } from '@buildpad/types';
 import { useBuildpadI18n, useBuildpadTranslations } from '@buildpad/services';
-import { interpolate, type DeepPartial, type InterfacesTranslations } from '@buildpad/utils';
+import {
+  checkFileLimits,
+  formatFileSize,
+  interpolate,
+  type DeepPartial,
+  type FileLimitOptions,
+  type FileRejection,
+  type InterfacesTranslations,
+} from '@buildpad/utils';
 
 /**
  * Locale-aware file size — the same thresholds, rounding and unit symbols as
@@ -742,6 +750,26 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
   );
 };
 
+/**
+ * One sentence per kind of refusal (type, size, count) for the files a field's
+ * limits refused before upload, from the `interfaces.upload.notifications.rejected`
+ * strings.
+ */
+export function describeFileRejections(
+  strings: InterfacesTranslations['upload']['notifications']['rejected'],
+  rejected: FileRejection[],
+  limits: FileLimitOptions,
+): string {
+  const lines = rejected.map((r) =>
+    r.reason === 'type'
+      ? interpolate(strings.type, { name: r.name, accept: limits.accept ?? '' })
+      : r.reason === 'size'
+        ? interpolate(strings.size, { name: r.name, max: formatFileSize(limits.maxSize ?? 0) })
+        : interpolate(strings.count, { max: limits.maxFiles ?? 0 }),
+  );
+  return [...new Set(lines)].join(' ');
+}
+
 export interface UploadProps {
   /** Called when files are selected/uploaded */
   onInput?: (files: FileUpload | FileUpload[] | null) => void;
@@ -757,8 +785,14 @@ export interface UploadProps {
   autoOpenLibrary?: boolean;
   /** Target folder for uploads */
   folder?: string;
-  /** Accepted file types (e.g., "image/*", ".pdf,.doc") */
+  /** Accepted file types (e.g., "image/*", ".pdf,.doc"). Files of another type are refused before upload. */
   accept?: string | string[];
+  /** Largest file accepted, in bytes. Larger files are refused before upload. */
+  maxSize?: number;
+  /** Most files accepted in all (with `existingCount`). Extra files are refused before upload. */
+  maxFiles?: number;
+  /** Files the field already holds, counted against `maxFiles`. Default 0. */
+  existingCount?: number;
   /** Upload preset */
   preset?: string;
   /** Files per page in the library picker. Default 24. */
@@ -801,6 +835,9 @@ export const Upload: React.FC<UploadProps> = ({
   autoOpenLibrary = false,
   folder,
   accept,
+  maxSize,
+  maxFiles,
+  existingCount = 0,
   preset,
   libraryPageSize: libraryPageSizeDefault = 24,
   libraryDefaultView = 'grid',
@@ -827,7 +864,25 @@ export const Upload: React.FC<UploadProps> = ({
     return accept;
   }, [accept]);
 
-  const handleFiles = useCallback(async (files: File[]) => {
+  const handleFiles = useCallback(async (picked: File[]) => {
+    if (picked.length === 0) return;
+    // The field's limits (type, size, count), checked before anything is sent.
+    const { accepted: files, rejected } = checkFileLimits(
+      picked,
+      { accept: acceptString, maxSize, maxFiles },
+      existingCount,
+    );
+    if (rejected.length > 0) {
+      notifications.show({
+        title: t.notifications.rejected.title,
+        message: describeFileRejections(t.notifications.rejected, rejected, {
+          accept: acceptString,
+          maxSize,
+          maxFiles,
+        }),
+        color: 'red',
+      });
+    }
     if (files.length === 0) return;
 
     setUploading(true);
@@ -871,7 +926,7 @@ export const Upload: React.FC<UploadProps> = ({
     } finally {
       setUploading(false);
     }
-  }, [folder, preset, multiple, onInput, onUploadFiles, t, formatCount]);
+  }, [folder, preset, multiple, onInput, onUploadFiles, t, formatCount, acceptString, maxSize, maxFiles, existingCount]);
 
   const handleFileSelect = useCallback((files: File | File[] | null) => {
     if (!files) return;
